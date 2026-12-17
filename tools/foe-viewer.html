@@ -13,7 +13,7 @@ const T=THREE,Q=new URLSearchParams(location.search),r=new T.WebGLRenderer({anti
 const sc=new T.Scene();sc.background=new T.Color('#1a1322');sc.add(new T.HemisphereLight('#c9b8e8','#3a2a30',.75));
 const sun=new T.DirectionalLight('#ffe2c0',1.1);sun.position.set(6,12,8);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12});sc.add(sun);
 const lamp=new T.PointLight('#ffb85c',1.4,14);lamp.position.set(0,2.5,4);sc.add(lamp);
-const cam=new T.PerspectiveCamera(35,innerWidth/innerHeight,.1,200),low=Q.get('cam')==='low',mo=Q.get('cam')==='moth';cam.position.set(mo?-1.5:0,mo?2.6:low?3.2:12,mo?3.2:low?16:15);cam.lookAt(mo?-1.5:0,mo?1.1:low?1.6:1,0);const under=new T.Mesh(new T.PlaneGeometry(60,40),new T.MeshStandardMaterial({color:'#2a2026'}));under.rotation.x=-Math.PI/2;under.position.y=-.02;sc.add(under);
+const cam=new T.PerspectiveCamera(35,innerWidth/innerHeight,.1,200),low=Q.get('cam')==='low',mo=Q.get('cam')==='moth',bo=Q.get('cam')==='boss';cam.position.set(bo?9.5:mo?-1.5:0,bo?3:mo?2.6:low?3.2:12,bo?8:mo?3.2:low?16:15);cam.lookAt(bo?6.5:mo?-1.5:0,bo?2:mo?1.1:low?1.6:1,0);const under=new T.Mesh(new T.PlaneGeometry(60,40),new T.MeshStandardMaterial({color:'#2a2026'}));under.rotation.x=-Math.PI/2;under.position.y=-.02;sc.add(under);
 const F=foeKit(T);const fl=F.floor(28,16,4);fl.position.set(-14,0,-8);sc.add(fl);
 const c1=F.column(.8,2.6);c1.position.set(-9,0,-4);sc.add(c1);const c2=F.column(.6,1.8);c2.position.set(9,0,-4);sc.add(c2);
 const wl=F.wall(6);wl.position.set(0,0,-6.5);sc.add(wl);

@@ -114,7 +114,7 @@ const GODS=[
 const KINDS={
  shade:{hp:34,sp:90,dmg:9,r:13,em:5},spit:{hp:30,sp:62,dmg:8,r:13,em:6},
  husk:{hp:115,sp:48,dmg:17,r:21,em:12},moth:{hp:20,sp:118,dmg:6,r:11,em:4},
- boss:{hp:1000,sp:58,dmg:20,r:42,em:0}};
+ boss:{hp:1000,sp:58,dmg:20,r:58,em:0}};
 const BOONS=[
  ['wick','Long wick','Your maximum light rises by 20.'],['glow','Wide glow','Every lamp shines 20% farther.'],
  ['quick','Quick hands','You attack 25% faster.'],['split','Split flame','Each attack throws a second spark, for the same light.'],
@@ -230,7 +230,7 @@ function step(dt,inp){
  if(inp.x||inp.y){p.mx=inp.x;p.my=inp.y;p.step+=dt*9}
  let v=190;if(p.dash>0){p.dash-=dt;v=640;if(has('step'))for(const e of S.en)if(D(e,p)<e.r+26&&!(e.burn>S.t)){e.burn=S.t+.4;fx(e.x,e.y,'#ff7a32',14,190);ring(e.x,e.y,e.r+34,'#ff7a32');hurtEnemy(e,20)}if(mode!=='play')return}
  const mm=p.dash>0&&!(inp.x||inp.y)?[p.mx||1,p.my||0]:[inp.x,inp.y];
- p.x+=mm[0]*v*dt;p.y+=mm[1]*v*dt;push(p);if(p.dash>0){p.da=Math.atan2(mm[1],mm[0]);const h=has('step');S.trail.push({x:p.x,y:p.y,a:p.da,hot:h,t:h?.6:.38,T:h?.6:.38,ph:rnd(0,9),g:S.trail.length%3===0})}p.face=inp.ang;
+ p.x+=mm[0]*v*dt;p.y+=mm[1]*v*dt;for(const e of S.en)if(e.k==='boss'){const d=D(e,p),m=e.r+p.r;if(d<m&&d>0){p.x=e.x+(p.x-e.x)/d*m;p.y=e.y+(p.y-e.y)/d*m}}push(p);/* the Snuffer is solid: you can't walk inside it */if(p.dash>0){p.da=Math.atan2(mm[1],mm[0]);const h=has('step');S.trail.push({x:p.x,y:p.y,a:p.da,hot:h,t:h?.6:.38,T:h?.6:.38,ph:rnd(0,9),g:S.trail.length%3===0})}p.face=inp.ang;
  if(inp.fire&&p.cd<=0&&p.dash<=0){const weak=p.light<=5;p.cd=(has('quick')?.21:.28);if(!weak)p.light-=.9;
   const dmg=(9+8*maxL()/100)*(weak?.5:1),k=has('split')?[-.09,.09]:[0];
   for(const o of k)S.shots.push({x:p.x+Math.cos(inp.ang)*16,y:p.y+Math.sin(inp.ang)*16,vx:Math.cos(inp.ang+o)*540,vy:Math.sin(inp.ang+o)*540,t:.8,d:k.length>1?dmg*.68:dmg,c:'255,240,200',by:'you'});snd(700,.06,'triangle',.025,420)}

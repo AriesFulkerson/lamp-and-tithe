@@ -36,7 +36,11 @@ function foeKit(T){
  function make(k){const name=key[k];if(!name||!M[name])return null;const g=new T.Group(),u=g.u={k,fk:true,paint:[],eyes:new T.Object3D(),mats:[]};
   if(k==='husk'||k==='boss'){const R=loadRig(T,M[name],H[k]);R.mat.emissiveMap=R.mat.map;R.mat.emissive=new T.Color(.16,.16,.16);u.R=R;u.mats.push(R.mat);g.add(R.root);
    u.cur=null;u.play=(n,f=.25,once)=>{if(u.cur===n)return;const a=R.act[n];a.reset();a.setLoop(once?T.LoopOnce:T.LoopRepeat);a.clampWhenFinished=!!once;a.fadeIn(f).play();if(u.cur)R.act[u.cur].fadeOut(f);u.cur=n};u.play('Walking',0);
-   if(k==='boss'){const st=staff();st.scale.setScalar(R.root.scale.x);g.add(st);u.st=st;u.hand=new T.Vector3();u.mats.push(...st.mats);
+   if(k==='boss'){const st=staff();st.scale.setScalar(R.root.scale.x);g.add(st);u.st=st;u.hand=new T.Vector3();u.arm=new T.Vector3();
+    /* legs and hips walk while the arms cast, so it never glides with stiff legs */
+    const leg=n=>/^(Hips|(Left|Right)(UpLeg|Leg|Foot|ToeBase))\./.test(n),sub=(name,c,f)=>{const k=new T.AnimationClip(name,c.duration,c.tracks.filter(x=>f(x.name)));R.act[name]=R.mixer.clipAction(k);return R.act[name]};
+    sub('WalkLegs',R.clips.Walking,leg);sub('CastUp',R.clips.Cast,n=>!leg(n));R.act.CastUp.setLoop(T.LoopOnce);R.act.CastUp.clampWhenFinished=true;R.act.Kneel.setLoop(T.LoopOnce);R.act.Kneel.clampWhenFinished=true;
+    for(const n of['Walking','WalkLegs','CastUp','Kneel']){R.act[n].play();R.act[n].setEffectiveWeight(n==='Walking'?1:0)}u.wt={Walking:1,WalkLegs:0,CastUp:0,Kneel:0};u.cur='Walking';u.mats.push(...st.mats);
     /* the kneel goes down and back up: hold it at its lowest point */
     const c=R.clips.Kneel,tr=c&&c.tracks.find(x=>x.name==='Hips.position');if(tr){let lo=1e9,ti=0;for(let i=0;i<tr.times.length;i++)if(tr.values[i*3+1]<lo){lo=tr.values[i*3+1];ti=tr.times[i]}u.kneelAt=ti}}}
   else{const S=k==='moth'?still(name,FLAP,FLAPN):still(name,SWAY),b=new T.Group(),me=S.me;u.S=S;u.mats.push(S.m);b.add(me);g.add(b);u.body=b;
@@ -58,11 +62,19 @@ function foeKit(T){
   const R=w.R,P=o.p,pd=Math.hypot(P.x-e.x,P.y-e.y);
   if(e.k==='husk'){if(br)w.play('Running',.2);else if(pd<e.r+(P.r||14)+30)w.play('Punch',.15);else w.play('Walking',.3);
    R.act.Walking.timeScale=clamp(w.spd/1.2,.4,1.6);R.act.Running.timeScale=1.1}
-  else{if(br){w.play('Kneel',.3,true);const a=R.act.Kneel;if(w.kneelAt&&a.time>=w.kneelAt){a.time=w.kneelAt;a.paused=true}}
-   else{if(R.act.Kneel.paused){R.act.Kneel.paused=false}if(e.sum<1.2||(w.cur==='Cast'&&R.act.Cast.isRunning()))w.play('Cast',.2,true);else w.play('Walking',.4);R.act.Walking.timeScale=clamp(w.spd/1.3,.25,1.4)}}
+  else{/* boss: weights move toward the state's mix; Cast and Kneel restart when their state begins */
+   const st=br?'Kneel':(e.sum<1.2||(w.cur==='Cast'&&R.act.CastUp.time<R.act.CastUp.getClip().duration-.05))?'Cast':'Walking';
+   if(st!==w.cur){if(st==='Cast')R.act.CastUp.reset().play();if(st==='Kneel')R.act.Kneel.reset().play();w.cur=st}
+   const goal=st==='Kneel'?{Kneel:1}:st==='Cast'?{WalkLegs:1,CastUp:1}:{Walking:1},f=Math.min(1,dt*6);
+   for(const n in w.wt){w.wt[n]+=((goal[n]||0)-w.wt[n])*f;R.act[n].setEffectiveWeight(w.wt[n])}
+   const ka=R.act.Kneel;if(st==='Kneel'&&w.kneelAt&&ka.time>=w.kneelAt){ka.time=w.kneelAt;ka.paused=true}else ka.paused=false;
+   /* stride check: this walk covers about 1.2 game units a second at full speed */
+   R.act.Walking.timeScale=R.act.WalkLegs.timeScale=clamp(w.spd/1.2,.3,1.4)}
   R.mixer.update(dt);
   /* the staff stays upright in the right hand: leaning forward a little, more while casting or kneeling */
-  if(w.st){v.updateMatrixWorld(true);R.bone.RightHand.getWorldPosition(w.hand);v.worldToLocal(w.hand);w.st.position.copy(w.hand);const lean=br?.55:w.cur==='Cast'?.35:.12;w.lean=(w.lean??lean)+(lean-(w.lean??lean))*Math.min(1,dt*5);w.st.rotation.set(w.lean,0,-.08)}
+  if(w.st){v.updateMatrixWorld(true);R.bone.RightHand.getWorldPosition(w.hand);R.bone.RightForeArm.getWorldPosition(w.arm);v.worldToLocal(w.hand);v.worldToLocal(w.arm);const fw=w.hand.clone().sub(w.arm),L=fw.length()||1;
+   /* grip point: past the wrist, inside the closed fist */
+   w.st.position.copy(w.hand).addScaledVector(fw,.42/L*R.root.scale.x*.35);const lean=br?.3:w.cur==='Cast'?.25:.1,side=clamp(-fw.x/L*.5,-.35,.35);w.lean=(w.lean??lean)+(lean-(w.lean??lean))*Math.min(1,dt*5);w.side=(w.side??side)+(side-(w.side??side))*Math.min(1,dt*8);w.st.rotation.set(w.lean,0,w.side)}
   /* a short flinch on a hit, laid over whatever motion is playing */
   if(w.fl>0&&R.bone.Spine)R.bone.Spine.rotateX(-w.fl*.25)}
  const clamp01=x=>x<0?0:x>1?1:x,clamp=(x,a,b)=>x<a?a:x>b?b:x;
