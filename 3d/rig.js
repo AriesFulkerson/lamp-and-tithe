@@ -1,9 +1,10 @@
 /* Turns a packed, rigged Meshy model (tools/pack_rigged.py) into a three.js body with named motions. */
 function loadRig(T,m,h){
- const buf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer,A=(a,n,norm)=>new T.BufferAttribute(a,n,norm),g=new T.BufferGeometry();
- g.setAttribute('position',A(new Float32Array(buf(m.pos)),3));g.setAttribute('normal',A(new Int16Array(buf(m.nor)),3,true));g.setAttribute('uv',A(new Float32Array(buf(m.uv)),2));
- g.setAttribute('skinIndex',A(new Uint8Array(buf(m.ji)),4));g.setAttribute('skinWeight',A(new Uint8Array(buf(m.jw)),4,true));g.setIndex(A(new Uint16Array(buf(m.idx)),1));g.computeBoundingBox();
- const tex=new T.TextureLoader().load(m.map);tex.encoding=T.sRGBEncoding;tex.flipY=false;tex.anisotropy=8;
+ const buf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer,A=(a,n,norm)=>new T.BufferAttribute(a,n,norm),fresh=!m._g,g=m._g||(m._g=new T.BufferGeometry());
+ /* the shape and picture are made once per model and shared by every copy (each copy still gets its own bones) */
+ if(fresh){g.setAttribute('position',A(new Float32Array(buf(m.pos)),3));g.setAttribute('normal',A(new Int16Array(buf(m.nor)),3,true));g.setAttribute('uv',A(new Float32Array(buf(m.uv)),2));
+ g.setAttribute('skinIndex',A(new Uint8Array(buf(m.ji)),4));g.setAttribute('skinWeight',A(new Uint8Array(buf(m.jw)),4,true));g.setIndex(A(new Uint16Array(buf(m.idx)),1));g.computeBoundingBox()}
+ const tex=m._t||(m._t=new T.TextureLoader().load(m.map));tex.encoding=T.sRGBEncoding;tex.flipY=false;tex.anisotropy=8;
  const mat=new T.MeshStandardMaterial({map:tex,roughness:.75,metalness:0}),bones=m.bones.map(b=>{const o=new T.Bone();o.name=b[0];o.position.fromArray(b[2]);o.quaternion.fromArray(b[3]);return o}),root=new T.Group(),bone={};
  m.bones.forEach((b,i)=>{bone[b[0]]=bones[i];(b[1]<0?root:bones[b[1]]).add(bones[i])});
  const inv=new Float32Array(buf(m.inv)),skel=new T.Skeleton(bones,bones.map((_,i)=>new T.Matrix4().fromArray(inv,i*16))),skin=new T.SkinnedMesh(g,mat);
