@@ -87,6 +87,8 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 <div class="ov" id="fail" hidden><div class="card"><h2>3D could not start</h2><p>This browser could not load or run 3D graphics. Try reloading, or open the page in an up-to-date Chrome, Edge, Firefox or Safari.</p></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="models/lamp-vael.js"></script>
+<script src="models/lamp-ysme.js"></script>
+<script src="models/lamp-korr.js"></script>
 <script src="models/lamplighter.js"></script>
 <script src="rig.js"></script>
 <script src="hero.js"></script>
@@ -351,8 +353,8 @@ function foe3(k){const g=new T.Group(),u=g.u={paint:[],k},add=(geo,par=g)=>{cons
 function model3(m,h){const buf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer,g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(buf(m.pos)),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(buf(m.nor)),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(buf(m.uv)),2));g.setIndex(new T.BufferAttribute(new Uint16Array(buf(m.idx)),1));
  g.computeBoundingBox();const q=g.boundingBox,k=h/(q.max.y-q.min.y);g.translate(0,-q.min.y,0);g.scale(k,k,k);g.rotateY(Math.PI/6);
  const t=new T.TextureLoader().load(m.map);t.encoding=T.sRGBEncoding;t.flipY=false;t.anisotropy=8;return{geo:g,mat:new T.MeshStandardMaterial({map:t,roughness:.7,metalness:0})}}
-const LAMPM=[window.MODELS?.vael&&{...model3(MODELS.vael,2.3),y:1.82}];
-function lamp3(l){const g=new T.Group(),c=GODS[l.g].c,m=LAMPM[l.g],b=mesh(m?m.geo:GEO.lamp[l.g],m?m.mat:paint,false),f=flame3(c,1.15);f.position.y=m?m.y:1.85;const h=sprite(c,3.2,.5);h.position.y=f.position.y+.1;const ring=flat(new T.MeshBasicMaterial({map:dots,color:c,transparent:true,opacity:.75,depthWrite:false}),.03);g.add(b,f,h,ring);g.u={f,h,ring,born:0};return g}
+const LAMPM=[window.MODELS?.vael&&{...model3(MODELS.vael,2.3),y:1.82},window.MODELS?.ysme&&{...model3(MODELS.ysme,2.3),y:1.5},window.MODELS?.korr&&{...model3(MODELS.korr,2.3),y:2.12,s:1.25}];
+function lamp3(l){const g=new T.Group(),c=GODS[l.g].c,m=LAMPM[l.g],b=mesh(m?m.geo:GEO.lamp[l.g],m?m.mat:paint,false),f=flame3(c,1.15);const fw=new T.Group();fw.position.y=m?m.y:1.85;fw.scale.setScalar(m?.s||1);const h=sprite(c,3.2,.5);h.position.y=.1;fw.add(f,h);const ring=flat(new T.MeshBasicMaterial({map:dots,color:c,transparent:true,opacity:.75,depthWrite:false}),.03);g.add(b,fw,ring);g.u={f,h,ring,born:0};return g}
 const views=new Map();function sync(list,make){for(const o of list)if(!views.has(o)){const v=make(o);v.owner=list;scene3.add(v);views.set(o,v)}}
 function prune(live){for(const[o,v]of views)if(!live.has(o)){scene3.remove(v);views.delete(o);if(v.u?.ring){v.u.ring.material.dispose();v.u.f.outer.material.dispose()}}}
 function pool(make){const a=[];return(list,up)=>{for(let i=0;i<Math.max(list.length,a.length);i++){if(i>=list.length){a[i].visible=false;continue}if(!a[i]){a[i]=make();scene3.add(a[i])}a[i].visible=true;up(a[i],list[i])}}}
