@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>The Lamp and the Tithe 3D</title>
-<meta name="claude:search" content="A playable 3D action RPG prototype with a tilted top-down camera and simple stand-in models. You are the last lamplighter: light is your health, your ammo and your building material, and each lamp you place burns a god's flame that wants kills, mercy or your pain. Survive seven nights, choosing a boon after each. Dark ruined courtyard with glowing colored lamps. Also: survival arena, roguelite, tower defense hybrid.">
+<meta name="claude:search" content="A playable 3D action RPG prototype with a tilted top-down camera and a painted, animated hero. You are the last lamplighter: light is your health, your ammo and your building material, and each lamp you place burns a god's flame that wants kills, mercy or your pain. Survive seven nights, choosing a boon after each. Dark ruined courtyard with glowing colored lamps. Also: survival arena, roguelite, tower defense hybrid.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600&family=Alegreya+Sans:wght@500;700&display=swap">
 <style>
@@ -87,6 +87,9 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 <div class="ov" id="fail" hidden><div class="card"><h2>3D could not start</h2><p>This browser could not load or run 3D graphics. Try reloading, or open the page in an up-to-date Chrome, Edge, Firefox or Safari.</p></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="models/lamp-vael.js"></script>
+<script src="models/lamplighter.js"></script>
+<script src="rig.js"></script>
+<script src="hero.js"></script>
 <script>
 try{
 const $=i=>document.getElementById(i),cv=$('c'),TAU=Math.PI*2;
@@ -337,6 +340,8 @@ const flat=(m,y)=>{const o=new T.Mesh(new T.PlaneGeometry(2,2),m);o.rotation.x=-
 function flame3(c,s){const g=new T.Group(),a=new T.Mesh(GEO.flame,basic(c)),b=new T.Mesh(GEO.flame,cream);b.scale.setScalar(.5);b.position.y=-.06;a.material=a.material.clone();a.material.transparent=true;a.material.opacity=.8;a.material.depthWrite=false;b.renderOrder=1;a.renderOrder=2;g.add(b,a);g.scale.setScalar(s);g.outer=a;return g}
 const hero3=new T.Group();{const b=mesh(GEO.hero),e=mesh(eyesGeo(.07,1.2,.27,.03),cream,false),arm=new T.Group(),a=mesh(GEO.arm),f=flame3('#ffc46a',.3);f.position.set(0,.02,.85);arm.add(a,f,sprite('#ffb85c',1.1,.6));arm.children[2].position.set(0,.05,.85);arm.position.set(.24,.8,.05);
  const l=mesh(GEO.foot),r=mesh(GEO.foot);l.position.set(-.13,.08,0);r.position.set(.13,.08,0);hero3.add(b,e,arm,l,r);hero3.u={b,arm,l,r,f};scene3.add(hero3)}
+/* The Meshy Lamplighter lives in hero.js. Without it the stand-in body is used. */
+const heroPose=window.heroBody?heroBody({T,U,TAU,G,hero3,flame3,sprite,mesh,merge,paint,clamp,turn:(o,a,k)=>turn(o,a,k),calm,now:()=>({S,mode})}):null;
 function foe3(k){const g=new T.Group(),u=g.u={paint:[],k},add=(geo,par=g)=>{const m=mesh(geo);u.paint.push(m);par.add(m);return m};
  if(k==='moth'){const b=new T.Group();add(GEO.mothBody,b);u.w=[1,-1].map(s=>{const w=new T.Group();add(GEO.wing,w);w.scale.x=s;b.add(w);return w});u.eyes=mesh(eyesGeo(.07,.05,.22,.035),goldEye,false);b.add(u.eyes);u.body=b;g.add(b)}
  else if(k==='husk'){add(GEO.huskBody);u.arms=[-1,1].map(s=>{const a=new T.Group();add(GEO.huskArm,a);a.position.set(s*.62,1.45,0);g.add(a);return a});u.legs=[-1,1].map(s=>{const a=new T.Group();add(GEO.huskLeg,a);a.position.set(s*.22,.55,0);g.add(a);return a});u.eyes=mesh(eyesGeo(.07,1.68,.35,.035),redEye,false);g.add(u.eyes)}
@@ -353,7 +358,12 @@ function prune(live){for(const[o,v]of views)if(!live.has(o)){scene3.remove(v);vi
 function pool(make){const a=[];return(list,up)=>{for(let i=0;i<Math.max(list.length,a.length);i++){if(i>=list.length){a[i].visible=false;continue}if(!a[i]){a[i]=make();scene3.add(a[i])}a[i].visible=true;up(a[i],list[i])}}}
 const shotP=pool(()=>{const g=new T.Group();g.add(new T.Mesh(GEO.ball,cream),sprite('#ffe2a0',1,.9));return g}),emberP=pool(()=>{const g=new T.Group();g.add(new T.Mesh(GEO.ember,basic('#ffdc8c')),sprite('#ffcf6a',.9,.7));return g}),
  ringP=pool(()=>{const m=new T.Mesh(new T.RingGeometry(.94,1,48),new T.MeshBasicMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}));m.rotation.x=-Math.PI/2;m.position.y=.06;return m});
-const trailP=pool(()=>{const g=flame3('#ffb04d',1);g.children[0].scale.setScalar(.3);g.add(sprite('#ffc46a',1.7,.35));return g}),ghostP=pool(()=>mesh(GEO.hero,new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending}),false));
+const trailP=pool(()=>{const g=flame3('#ffb04d',1);g.children[0].scale.setScalar(.3);g.add(sprite('#ffc46a',1.7,.35));return g}),ghostP=pool(()=>{const mat=new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending}),H=heroPose?.H;if(!H){const m=mesh(GEO.hero,mat,false);m.mat=mat;return m}
+ /* an afterimage of the Meshy body: the same mesh with a frozen copy of its bones, plus a frozen cape */
+ const g=new T.Group(),a=H.skin.skeleton,k=new T.Skeleton(a.bones,a.boneInverses),b=new T.SkinnedMesh(H.skin.geometry,mat);k.computeBoneTexture();k.update=()=>{};b.bind(k,new T.Matrix4());b.frustumCulled=false;
+ const cg=new T.BufferGeometry();cg.setIndex(H.cape.geometry.index);cg.setAttribute('position',H.cape.geometry.attributes.position.clone());const c=new T.Mesh(cg,mat);c.matrixAutoUpdate=false;c.frustumCulled=false;g.add(b,c);g.mat=mat;g.k=k;g.c=c;return g});
+if(heroPose?.H)heroPose.H.cape=heroPose.H.root.children.find(c=>c.lift);
+function freeze3(f){const H=heroPose.H,k=H.skin.skeleton;hero3.updateMatrixWorld(true);k.update();f.snap={b:k.boneMatrices.slice(0,k.bones.length*16),c:H.cape.geometry.attributes.position.array.slice(),m:H.cape.matrixWorld.clone()}}
 hero3.rotation.order='YXZ';
 const bits=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial(),260);bits.frustumCulled=false;bits.setColorAt(0,new T.Color('#fff'));scene3.add(bits);
 const tc=new T.Color(),tm=new T.Matrix4(),tv=new T.Vector3(),ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),-.6),ndc=new T.Vector2();
@@ -386,7 +396,7 @@ function draw(t,dt){
  const dist=title?17:clamp(19*Math.sqrt(1.5/eye.aspect),18,27),sway=title&&!calm?Math.sin(t*.15)*.25:0,sk=calm?0:shake;eye.position.set(focus.x+Math.sin(sway)*dist*.6+rnd(-1,1)*sk*.7,dist*(title?.6:.82),focus.z+Math.cos(sway)*dist*(title?.75:.58)+rnd(-1,1)*sk*.7);eye.lookAt(focus.x,.3,focus.z);
  if(title&&W>=1000)eye.setViewOffset(W,H,-W*.2,0,W,H);else if(eye.view?.enabled)eye.clearViewOffset();eye.updateMatrixWorld();
  /* hero */
- const u=hero3.u,mv=p.step!==u.last;u.last=p.step;hero3.position.set(p.x/U,0,p.y/U);const da=p.dash>0;u.d=(u.d||0)+((da?1:0)-(u.d||0))*Math.min(1,dt*(da?30:11));turn(hero3,Math.PI/2-(da?p.da??p.face:p.face),da?.7:Math.min(1,k*2));fall=dead?Math.min(1,fall+dt*1.6):0;hero3.rotation.x=-fall*1.45+u.d*.6;const sw=mv?Math.sin(p.step*1.4):0;u.l.position.z=sw*.22;u.r.position.z=-sw*.22;u.l.position.y=.08+Math.max(0,-sw)*.1;u.r.position.y=.08+Math.max(0,sw)*.1;u.b.position.y=Math.abs(sw)*.06;u.b.rotation.x=mv?.1:0;u.b.scale.set(1-u.d*.12,1-u.d*.12+(calm?0:Math.sin(t*2.4)*.012),1+u.d*.45);u.arm.position.z=.05+clamp(p.cd*1.2,0,.3);hero3.visible=!(p.inv>0&&mode==='play'&&Math.sin(t*40)>.3);u.f.scale.set(.3,.3*fl(1)*1.1,.3);
+ hero3.visible=!(p.inv>0&&mode==='play'&&Math.sin(t*40)>.3);const u=hero3.u;if(heroPose)heroPose(p,dt,t,fl,dead,k);else{const mv=p.step!==u.last;u.last=p.step;hero3.position.set(p.x/U,0,p.y/U);const da=p.dash>0;u.d=(u.d||0)+((da?1:0)-(u.d||0))*Math.min(1,dt*(da?30:11));turn(hero3,Math.PI/2-(da?p.da??p.face:p.face),da?.7:Math.min(1,k*2));fall=dead?Math.min(1,fall+dt*1.6):0;hero3.rotation.x=-fall*1.45+u.d*.6;const sw=mv?Math.sin(p.step*1.4):0;u.l.position.z=sw*.22;u.r.position.z=-sw*.22;u.l.position.y=.08+Math.max(0,-sw)*.1;u.r.position.y=.08+Math.max(0,sw)*.1;u.b.position.y=Math.abs(sw)*.06;u.b.rotation.x=mv?.1:0;u.b.scale.set(1-u.d*.12,1-u.d*.12+(calm?0:Math.sin(t*2.4)*.012),1+u.d*.45);u.arm.position.z=.05+clamp(p.cd*1.2,0,.3);u.f.scale.set(.3,.3*fl(1)*1.1,.3);}
  const pr=dead?1.4:(120+p.light*1.15)/U;heroLight.position.set(p.x/U,2.7,p.y/U+.15);heroLight.distance=pr*1.75;heroLight.intensity=(dead?.5:2.1+p.light*.008)*fl(0)*(1+u.d*(has('step')?.7:.25));
  /* lamps */
  sync(S.lamps,lamp3);S.lamps.forEach((l,i)=>{const v=views.get(l),q=tier(l),r=glow(l)/U,s=q<0?.65:q>0?1.5:1.1,w=v.u;w.born=Math.min(1,w.born+dt*3.5);v.position.set(l.x/U,0,l.y/U);v.scale.y=w.born;const c=q<0?'#a03a8c':GODS[l.g].c;w.f.outer.material.color.set(c);w.f.scale.set(s,s*fl(i+3)*1.08,s);w.h.material=haloMat(c,q>0?.75:.5);w.h.scale.setScalar(q>0?4:q<0?2:3);w.r=(w.r||0)+(r-(w.r||0))*k;w.ring.scale.set(w.r,w.r,1);w.ring.material.color.set(q<0?'#ff4a6c':c);w.ring.material.opacity=l.linked?.95:.6});
@@ -406,7 +416,8 @@ function draw(t,dt){
  emberP(S.embers,(m,e)=>{m.position.set(e.x/U,.4+Math.sin(e.ph)*.1,e.y/U);m.rotation.y=e.ph*.6;m.scale.setScalar((e.t<3?.6+.3*Math.sin(t*12):1)*(.8+e.v*.03))});
  ringP(S.fx.filter(f=>f.ring),(m,f)=>{m.position.x=f.x/U;m.position.z=f.y/U;m.scale.setScalar(Math.max(.01,f.r/U*(1.02-Math.max(0,f.t))));m.material.color.set(f.c);m.material.opacity=clamp(f.t*2,0,1)});
  trailP(S.trail,(m,f)=>{const q=f.t/f.T,w=(f.hot?1.5:.8)*Math.sqrt(q);m.position.set(f.x/U+Math.sin(f.ph)*.09,.28+(1-q)*.25,f.y/U+Math.cos(f.ph)*.09);m.scale.set(w,w*(1.1+(calm?0:Math.sin(t*26+f.ph)*.2)),w);m.outer.material.color.set(f.hot?'#ff5a1f':'#ffb04d');m.children[2].material=haloMat(f.hot?'#ff6a26':'#ffc46a',f.hot?.3:.25)});
- ghostP(S.trail.filter(f=>f.g),(m,f)=>{m.position.set(f.x/U,0,f.y/U);m.rotation.set(.5,Math.PI/2-f.a,0,'YXZ');m.material.color.set(f.hot?'#8a3510':'#7a5228');m.material.opacity=.4*f.t/f.T});
+ ghostP(S.trail.filter(f=>f.g),(m,f)=>{if(m.k){if(!f.snap)freeze3(f);if(m.f!==f){m.f=f;m.k.boneMatrices.set(f.snap.b);m.k.boneTexture.needsUpdate=true;const q=m.c.geometry.attributes.position;q.array.set(f.snap.c);q.needsUpdate=true;m.c.matrix.copy(f.snap.m);m.c.matrixWorldNeedsUpdate=true}}
+  else{m.position.set(f.x/U,0,f.y/U);m.rotation.set(.5,Math.PI/2-f.a,0,'YXZ')}m.mat.color.set(f.hot?'#b0430f':'#8a5c2c');m.mat.opacity=.45*f.t/f.T});
  let n=0;for(const f of S.fx)if(!f.ring&&!f.word&&n<260){f.h=Math.max(.04,(f.h??.8)+(f.vh=(f.vh??rnd(1,3.5))-9*dt)*dt);const s=f.r/U*1.1*clamp(f.t*3,.1,1);tm.makeScale(s,s,s).setPosition(f.x/U,f.h,f.y/U);bits.setMatrixAt(n,tm);bits.setColorAt(n++,tc.set(f.c))}bits.count=n;bits.instanceMatrix.needsUpdate=true;bits.instanceColor.needsUpdate=true;
  R3.render(scene3,eye);overlay(t)}
 function tickFx(dt){shake=Math.max(0,shake-dt);for(const f of S.fx){f.t-=dt;if(!f.ring){f.x+=f.vx*dt;f.y+=f.vy*dt}}S.fx=S.fx.filter(f=>f.t>0);for(const f of S.trail)f.t-=dt;S.trail=S.trail.filter(f=>f.t>0)}

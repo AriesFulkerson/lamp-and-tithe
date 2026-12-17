@@ -1,0 +1,16 @@
+/* Turns a packed, rigged Meshy model (tools/pack_rigged.py) into a three.js body with named motions. */
+function loadRig(T,m,h){
+ const buf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer,A=(a,n,norm)=>new T.BufferAttribute(a,n,norm),g=new T.BufferGeometry();
+ g.setAttribute('position',A(new Float32Array(buf(m.pos)),3));g.setAttribute('normal',A(new Int16Array(buf(m.nor)),3,true));g.setAttribute('uv',A(new Float32Array(buf(m.uv)),2));
+ g.setAttribute('skinIndex',A(new Uint8Array(buf(m.ji)),4));g.setAttribute('skinWeight',A(new Uint8Array(buf(m.jw)),4,true));g.setIndex(A(new Uint16Array(buf(m.idx)),1));g.computeBoundingBox();
+ const tex=new T.TextureLoader().load(m.map);tex.encoding=T.sRGBEncoding;tex.flipY=false;tex.anisotropy=8;
+ const mat=new T.MeshStandardMaterial({map:tex,roughness:.75,metalness:0}),bones=m.bones.map(b=>{const o=new T.Bone();o.name=b[0];o.position.fromArray(b[2]);o.quaternion.fromArray(b[3]);return o}),root=new T.Group(),bone={};
+ m.bones.forEach((b,i)=>{bone[b[0]]=bones[i];(b[1]<0?root:bones[b[1]]).add(bones[i])});
+ const inv=new Float32Array(buf(m.inv)),skel=new T.Skeleton(bones,bones.map((_,i)=>new T.Matrix4().fromArray(inv,i*16))),skin=new T.SkinnedMesh(g,mat);
+ skin.frustumCulled=false;skin.castShadow=skin.receiveShadow=true;root.add(skin);skin.bind(skel,new T.Matrix4());root.scale.setScalar(h/(g.boundingBox.max.y-g.boundingBox.min.y));
+ /* the game moves the body, so steady travel is taken out of every motion except a fall */
+ const mixer=new T.AnimationMixer(root),act={},clips={};
+ for(const[k,c]of Object.entries(m.clips)){const L=c.t.length,tr=c.tr.map(([i,v])=>{if(Array.isArray(v)){v=v.slice();if(k!=='Dead')for(const a of[0,2]){const d=v[(L-1)*3+a]-v[a];for(let q=0;q<L;q++)v[q*3+a]-=d*q/(L-1)}return new T.VectorKeyframeTrack(m.bones[i][0]+'.position',c.t,v)}
+  return new T.QuaternionKeyframeTrack(m.bones[i][0]+'.quaternion',c.t,Array.from(new Int16Array(buf(v)),x=>x/32767))});
+  clips[k]=new T.AnimationClip(k,-1,tr);act[k]=mixer.clipAction(clips[k])}
+ return{root,skin,mat,bone,bones,mixer,act,clips}}
