@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Hero viewer</title>
+<style>body{margin:0;background:#2a2230;overflow:hidden}</style></head><body>
+<!-- Model gen chat's check page for the Lamplighter, his staff and his book, run through the real hero.js.
+     ?state=idle|run|attack|roll|cast|hit &cam=front|right|left|back|top|rh|lh|game &t=seconds into the motion &rest=1 (bind pose, no motion) -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="../3d/models/lamplighter.js"></script><script src="../3d/rig.js"></script><script src="../3d/hero.js"></script>
+<script>
+const T=THREE,TAU=Math.PI*2,Q=new URLSearchParams(location.search),r=new T.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);r.outputEncoding=T.sRGBEncoding;r.shadowMap.enabled=true;document.body.appendChild(r.domElement);
+const sc=new T.Scene();sc.background=new T.Color('#2a2230');sc.add(new T.HemisphereLight('#d8d0f0','#3a2a30',.8));const d=new T.DirectionalLight('#ffe8d0',.9);d.position.set(3,6,5);d.castShadow=true;sc.add(d);
+const fl=new T.Mesh(new T.PlaneGeometry(20,20),new T.MeshStandardMaterial({color:'#5a4038'}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;sc.add(fl);
+/* the few game helpers hero.js asks for, copied from index.html */
+const G={box:(a,b,c)=>new T.BoxGeometry(a,b,c),cyl:(a,b,h,n=8)=>new T.CylinderGeometry(a,b,h,n),ball:(r,n=8)=>new T.SphereGeometry(r,n,Math.ceil(n*.7))};
+function merge(parts){const pos=[],col=[],c=new T.Color();for(const[g0,color,p=[0,0,0],r=[0,0,0],s=[1,1,1]]of parts){const g=g0.index?g0.toNonIndexed():g0.clone();g.applyMatrix4(new T.Matrix4().compose(new T.Vector3(...p),new T.Quaternion().setFromEuler(new T.Euler(...r)),new T.Vector3(...s)));c.set(color);const a=g.attributes.position.array;for(let i=0;i<a.length;i+=3){pos.push(a[i],a[i+1],a[i+2]);col.push(c.r,c.g,c.b)}}
+ const o=new T.BufferGeometry();o.setAttribute('position',new T.Float32BufferAttribute(pos,3));o.setAttribute('color',new T.Float32BufferAttribute(col,3));o.computeVertexNormals();return o}
+const paint=new T.MeshLambertMaterial({vertexColors:true}),mesh=(g,m=paint,sh=true)=>{const o=new T.Mesh(g,m);o.castShadow=sh;return o},flameG=new T.LatheGeometry([[0,-.2],[.13,-.12],[.17,.02],[.11,.22],[.04,.42],[0,.55]].map(a=>new T.Vector2(...a)),8);
+const flame3=(c,s)=>{const g=new T.Group();g.add(new T.Mesh(flameG,new T.MeshBasicMaterial({color:c})));g.scale.setScalar(s);return g},sprite=(c,s)=>new T.Group(),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const hero3=new T.Group();sc.add(hero3);const st=Q.get('state')||'idle',S={lamps:[]};
+const pose0=heroBody;
+const pose=heroBody({T,U:40,TAU,G,hero3,flame3,sprite,mesh,merge,paint,clamp,turn:(o,a)=>{o.rotation.y=a},calm:false,now:()=>({S,mode:'play'})});
+if(Q.get('K'))Object.assign(heroGear.K,JSON.parse(Q.get('K')));
+const p={x:0,y:0,step:0,dash:0,inv:0,face:Math.PI/2,mx:0,my:1,cd:0};
+const cam=new T.PerspectiveCamera(30,innerWidth/innerHeight,.01,60),cm=Q.get('cam')||'front',tgt=new T.Vector3(0,.9,0);
+const views={front:[0,1.2,5.2],right:[-5.2,1.2,.3],left:[5.2,1.2,.3],back:[0,1.2,-5.2],top:[0,7,4.5],game:[0,9,6.5]};
+let t=0;const end=+(Q.get('t')||1.2),dt=1/60;
+if(Q.get('rest')){for(const n in pose.H.act)pose.H.act[n].stop();pose.H.gear.pose(0,0)}
+else for(;t<end;t+=dt){if(st==='run')p.step++;if(st==='attack')p.cd=Math.max(0,.28-((t*3)%1)*.6);if(st==='roll'&&Math.abs(t-.3)<dt)p.dash=.2;else if(st==='roll')p.dash=Math.max(0,p.dash-dt);
+ if(st==='cast'&&Math.abs(t-.3)<dt)S.lamps.push(1);if(st==='hit'&&Math.abs(t-.3)<dt)p.inv=.9;else p.inv=Math.max(0,p.inv-dt);pose(p,dt,t,()=>1,false,1)}
+hero3.updateMatrixWorld(true);
+if(cm==='rh'||cm==='lh'){pose.H.bone[cm==='rh'?'RightHand':'LeftHand'].getWorldPosition(tgt);const sd=cm==='rh'?-1:1,vw=Q.get('v')||'a',D=+(Q.get('d')||1.4),o={a:[sd*.9,.25,1.1],f:[0,0,1],s:[sd,0,0],u:[sd*.15,1,.25],b:[0,0,-1]}[vw];cam.position.copy(tgt).add(new T.Vector3(...o).normalize().multiplyScalar(D));if(Q.get('ax'))pose.H.gear.grip[cm==='rh'?'Right':'Left'].g.add(new T.AxesHelper(.25))}else cam.position.fromArray(views[cm]);
+if(cm==='top'||cm==='game')tgt.set(0,.7,0);cam.lookAt(tgt);
+(function loop(){r.render(sc,cam);requestAnimationFrame(loop)})();window.ready=true;if(Q.get('probe2')){const B=pose.H.bone,w=n=>B[n].getWorldPosition(new T.Vector3()).toArray().map(v=>v.toFixed(2)).join(',');console.warn(['LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand'].map(n=>n+':'+w(n)).join(' | ')+' hold='+pose.H.hold.toFixed(2))}
+</script></body></html>

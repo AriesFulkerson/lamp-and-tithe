@@ -1,11 +1,10 @@
 /* Loaded by index.html through heroBody(game): everything it needs from the game is passed in. */
 function heroBody({T,U,TAU,G,hero3,flame3,sprite,mesh,merge,paint,clamp,turn,calm,now}){
-/* The Meshy Lamplighter. Legs follow where you walk, the body faces where you aim, and one arm holds the lantern. */
+/* The Meshy Lamplighter. Legs follow where you walk, the body faces where you aim, and one hand carries the lantern staff and the other the book. */
 const HERO=window.MODELS?.hero&&window.loadRig?loadRig(T,MODELS.hero,1.75):null;
 if(!HERO)return null;{hero3.clear();hero3.add(HERO.root);hero3.u={d:0};
  HERO.mat.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*(.16+smoothstep(.45,.65,diffuseColor.b)*1.3);')};/* only the pale eyes are this blue-white, so only they glow; the rest gets a small lift so he reads in the dark */
- const l=HERO.lan=new T.Group(),f=HERO.f=flame3('#ffc46a',.34),gl=sprite('#ffb85c',1.3,.6);f.position.y=gl.position.y=-.3;
- l.add(mesh(merge([[new T.TorusGeometry(.06,.016,5,10),'#c39a6a',[0,-.05,0]],[G.cyl(.02,.17,.12,6),'#c39a6a',[0,-.14,0]],[G.cyl(.16,.18,.05,6),'#c39a6a',[0,-.46,0]],...[0,1,2,3,4,5].map(i=>[G.cyl(.014,.014,.27,4),'#6b4a3a',[Math.cos(i*TAU/6)*.145,-.32,Math.sin(i*TAU/6)*.145]])]),paint,false),f,gl);const pl=new T.PointLight('#ffc98a',1.5,4,1.4);pl.position.set(.1,.25,.35);l.add(pl);hero3.add(l);
+ const GE=HERO.gear=heroGear(T,HERO,hero3,{merge,G,flame3,sprite});HERO.f=GE.f;HERO.lan=GE.staff;
  const A=HERO.act;HERO.w={};for(const n in A){A[n].play();HERO.w[n]=n==='Idle_3'?1:0;if(n!=='Idle_3'&&n!=='Running'){A[n].setLoop(T.LoopOnce);A[n].clampWhenFinished=true}}A.Dead.timeScale=1.5;A.Roll_Dodge_1.timeScale=2.6;A.mage_soell_cast_7.timeScale=1.7;A.Hit_Reaction.timeScale=1.3;
  Object.assign(HERO,{mv:0,roll:0,hit:0,cast:0,inv:0,lamps:0,legs:0,hold:1,state:''})}
 /* The cape. Worked out in the model's rest space, carried by the chest, and laid over both upper arms every frame. */
@@ -38,9 +37,50 @@ function heroPose(p,dt,t,fl,dead,k){const{S,mode}=now(),H=HERO,A=H.act,ease=1-Ma
  let sum=0;for(const n in A)sum+=H.w[n]+=((n===st?1:0)-H.w[n])*(st==='Roll_Dodge_1'||st==='Dead'?1-Math.exp(-dt*30):ease);for(const n in A)A[n].setEffectiveWeight(H.w[n]/sum);
  H.mixer.update(dt);hero3.updateMatrixWorld(true);
  H.hold+=((st==='Dead'||st==='Roll_Dodge_1'||st==='mage_soell_cast_7'||st==='Hit_Reaction'?0:1)-H.hold)*ease;
- const b=H.bone;if(H.hold>.01){/* turn the chest back toward the aim, then raise the lantern; an attack pushes it forward */
+ const b=H.bone,K=heroGear.K;if(H.hold>.01){/* turn the chest back toward the aim, then the arms hold the staff and the book */
   b.Spine.parent.getWorldQuaternion(hq2);hq.setFromAxisAngle(hup,-H.legs*H.hold);const inv=hq2.clone().invert();b.Spine.quaternion.premultiply(inv.multiply(hq).multiply(hq2));
   const f=clamp(p.cd/.2,0,1),sway=calm?0:Math.sin(t*(go?11:2))*.05;b.Head.parent.getWorldQuaternion(hq2);hv.set(1,0,0).applyQuaternion(hero3.quaternion);hq.setFromAxisAngle(hv,-.42*H.w.Idle_3*H.hold);b.Head.quaternion.premultiply(hq2.clone().invert().multiply(hq).multiply(hq2));
-  point3(b.RightArm,-.55+f*.2,-.55+f*.4,.65+f*.3,H.hold*.95);point3(b.RightForeArm,-.1,.12+sway,1,H.hold*.95)}
- drape(dt);b.RightHandMiddle1.getWorldPosition(hv);hero3.worldToLocal(hv);H.lan.position.set(hv.x,Math.max(hv.y-.02,.5),hv.z);H.f.scale.set(.34,.34*fl(1)*1.1,.34)}
+  /* the staff is carried at his side and swung forward on an attack; the book is held against his hip */
+  point3(b.RightArm,-.3,-1+f*.55,.22+f*.7,H.hold*.95);point3(b.RightForeArm,-.06,-.12+f*.35+sway,1,H.hold*.95);
+  point3(b.LeftArm,.3,-1,.22,H.hold*.9);point3(b.LeftForeArm,K.fore[0],K.fore[1],K.fore[2],H.hold*.9)}
+ /* the hands keep some hold on the staff and book through a dash, a cast or a flinch, so the props don't flail */
+ H.gear.pose(st==='Dead'?H.hold:Math.max(H.hold,st==='Roll_Dodge_1'?.45:.65),H.hold>.01?clamp(p.cd/.2,0,1):0);drape(dt);H.f.scale.set(.3,.3*fl(1)*1.1,.3)}
 heroPose.H=HERO;return heroPose}
+/* The Lamplighter's staff (right hand) and book (left hand), matched to the statue sculpt, and the grip that holds them.
+   Each hand gets a "grip frame" worked out from its own bones at rest: x runs along the knuckles (index side for the right hand),
+   y runs out along the fingers, z points out of the palm. The props sit in that frame, so they stay in the fist whatever the arm does. */
+function heroGear(T,H,hero3,{merge,G,flame3,sprite}){
+ const R=H.root,bone=H.bone,s=R.scale.x,V=()=>new T.Vector3(),wp=n=>bone[n].getWorldPosition(V());R.updateMatrixWorld(true);
+ const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.2});mat.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*.16;')};
+ const P=parts=>{const m=new T.Mesh(merge(parts),mat);m.castShadow=m.receiveShadow=true;return m},grip={};
+ for(const sd of['Right','Left']){const h=bone[sd+'Hand'],hp=wp(sd+'Hand'),Y=wp(sd+'HandMiddle3').sub(hp).normalize(),Z=V().crossVectors(Y,wp(sd+'HandIndex1').sub(wp(sd+'HandRing1'))).normalize();
+  if(Z.dot(wp(sd+'HandThumb1').sub(hp))<0)Z.negate();const X=V().crossVectors(Y,Z).normalize();Z.crossVectors(X,Y);
+  const g=new T.Group();g.quaternion.copy(h.getWorldQuaternion(new T.Quaternion()).invert().multiply(new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(X,Y,Z))));g.scale.setScalar(1/s);h.add(g);
+  const rest={};for(const n in bone)if(n.startsWith(sd+'Hand')&&n!==sd+'Hand'&&/\d$/.test(n))rest[n]=bone[n].quaternion.clone();
+  grip[sd]={g,inv:g.quaternion.clone().invert(),rest}}
+ const wood='#5a3a24',gold='#c8902e',brass='#b8862e';
+ /* the staff: built standing up, then laid along the right grip's x so the lantern rises from the index-finger side of the fist */
+ const staff=new T.Group(),up=new T.Group();up.rotation.z=-Math.PI/2;staff.add(up);grip.Right.g.add(staff);
+ up.add(P([[G.cyl(.022,.027,1.92,8),wood,[0,.1,0]],[G.cyl(.033,.03,.07,8),gold,[0,-.84,0]],[G.cyl(.031,.031,.035,8),gold,[0,-.22,0]],[G.cyl(.03,.03,.035,8),gold,[0,.2,0]],[G.cyl(.029,.029,.03,8),gold,[0,.62,0]],
+  [G.cyl(.05,.028,.07,8),gold,[0,1.04,0]],[G.box(.2,.03,.2),brass,[0,1.085,0]],...[[1,1],[1,-1],[-1,1],[-1,-1]].map(([a,b])=>[G.box(.024,.22,.024),brass,[a*.088,1.2,b*.088]]),
+  [G.box(.21,.025,.21),brass,[0,1.315,0]],[G.cyl(0,.16,.12,4),brass,[0,1.385,0],[0,Math.PI/4,0]],[G.cyl(.012,.012,.03,6),brass,[0,1.455,0]],[new T.TorusGeometry(.038,.012,6,14),brass,[0,1.5,0]]]));
+ const glass=new T.Mesh(new T.BoxGeometry(.16,.2,.16),new T.MeshBasicMaterial({color:'#ffcf7a',transparent:true,opacity:.28,depthWrite:false}));glass.position.y=1.2;
+ const f=flame3('#ffc46a',.3),gl=sprite('#ffb85c',1.3,.6),pl=new T.PointLight('#ffc98a',1.5,4,1.4);f.position.y=1.14;gl.position.y=pl.position.y=1.2;up.add(glass,f,gl,pl);
+ /* the book: leather covers, cream pages, a round spine, gold corners and clasp, and a small gold flame on the front */
+ const book=P([[G.box(.2,.27,.072),'#5c2418',[0,0,0]],[G.box(.19,.25,.056),'#e6d6ae',[.012,0,0]],[G.cyl(.038,.038,.27,8),'#4a1c12',[-.1,0,0]],
+  ...[[1,1],[1,-1],[-1,1],[-1,-1]].map(([a,b])=>[G.box(.05,.05,.082),gold,[a*.082,b*.112,0]]),[G.box(.05,.034,.084),gold,[.1,0,0]],[G.ball(.026,8),gold,[.01,.01,.038],[0,0,0],[1,1.7,.35]]]);
+ grip.Left.g.add(book);
+ /* tuning: where each prop sits in its fist, and how far each finger joint bends (1 is the knuckle, 3 the tip) */
+ const K=heroGear.K={staff:[0,0,0],book:[.02,.13,.075],curlR:[1,1.05,.85],curlL:[.35,.3,.2],thumbR:[.3,.5,.4],thumbL:[.2,.2,.1],thumbAxis:[1,0,0],fore:[-.3,.3,1],bookY:[0,-1,.15],bookZ:[-.45,0,-1]};
+ const qa=new T.Quaternion(),qb=new T.Quaternion(),qh=new T.Quaternion(),xa=new T.Vector3(1,0,0),ta=new T.Vector3(),M=new T.Matrix4(),bx=V(),by=V(),bz=V();
+ function curl(sd,fing,thumb){const r=grip[sd].rest;ta.fromArray(K.thumbAxis).normalize();for(const n in r){const j=+n.slice(-1)-1,th=n.includes('Thumb');bone[n].quaternion.copy(r[n]).multiply(qa.setFromAxisAngle(th?ta:xa,-(th?thumb:fing)[j]))}}
+ /* turn a hand so its grip frame lines up with axes given in the hero's own space (z forward); x or y is kept exact, z follows */
+ function aim(sd,a,Z,w,keepY){if(w<.01)return;const k=keepY?by:bx;k.copy(a).normalize();bz.copy(Z).addScaledVector(k,-Z.dot(k)).normalize();if(keepY)bx.crossVectors(by,bz);else by.crossVectors(bz,bx);
+  hero3.getWorldQuaternion(qh);qa.setFromRotationMatrix(M.makeBasis(bx,by,bz)).premultiply(qh).multiply(grip[sd].inv);const h=bone[sd+'Hand'];h.parent.getWorldQuaternion(qb).invert();h.quaternion.slerp(qb.multiply(qa),w);h.updateMatrixWorld(true)}
+ const sa=V(),sz=V(),c1=V(),c2=V(),cv=V();
+ /* the middle of the curled fingers, in the grip frame: halfway between each knuckle and its fingertip */
+ function hollow(sd){const g=grip[sd].g;cv.set(0,0,0);for(const n of['Index','Middle','Ring']){bone[sd+'Hand'+n+'1'].getWorldPosition(c1);bone[sd+'Hand'+n+'3'].localToWorld(c2.set(0,.034,0));cv.add(g.worldToLocal(c1.add(c2).multiplyScalar(.5)))}return cv.multiplyScalar(1/3)}
+ function pose(hold,f){curl('Right',K.curlR,K.thumbR);curl('Left',K.curlL,K.thumbL);
+  aim('Right',sa.set(-.12,1,.12+f*1.1),sz.set(1,0,.35),hold);aim('Left',sa.fromArray(K.bookY),sz.fromArray(K.bookZ),hold*.9,true);
+  const c=hollow('Right');staff.position.set(K.staff[0],c.y+K.staff[1],c.z+K.staff[2]);book.position.fromArray(K.book)}
+ return{staff,book,f,pl,grip,pose}}
