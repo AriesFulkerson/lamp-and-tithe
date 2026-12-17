@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>The Lamp and the Tithe</title>
+<meta name="claude:search" content="A playable top-down action RPG prototype. You are the last lamplighter: light is your health, your ammo and your building material, and each lamp you place burns a god's flame that wants kills, mercy or your pain. Survive seven nights, choosing a boon after each. Dark ruined courtyard with glowing colored lamps. Also: survival arena, roguelite, tower defense hybrid.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600&family=Alegreya+Sans:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#170d15;--ink:#f7ead9;--dim:#cdb5ac;--panel:#2c1922;--line:#6a4650;--v:#ff6a4a;--y:#a9e2ff;--k:#f0d23e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 "Alegreya Sans",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+h1,h2{font-family:"Grenze Gotisch",Georgia,serif;font-weight:600;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none;padding:14px 16px}
+#hud button{pointer-events:auto}
+#top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+#bars{width:min(340px,52vw)}
+.lab{display:flex;justify-content:space-between;font-size:15px;text-shadow:0 1px 3px #000}
+.bar{height:14px;background:#0c060b;border:1px solid var(--line);border-radius:3px;position:relative;overflow:hidden;margin:2px 0 8px}
+.bar i{position:absolute;inset:0 auto 0 0;width:0}
+#lightFill{background:#fff0c9}
+#held{left:auto!important;right:0;background:repeating-linear-gradient(45deg,#6a4650 0 4px,#2c1922 4px 8px)}
+#schFill{background:#ff8fb0}#bossFill{background:#d7405c}
+#right{text-align:right;text-shadow:0 1px 3px #000}#right h2{font-size:28px}
+#right button{margin-top:6px;font-size:15px}
+#flames{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:8px;padding:0 16px}
+#flames button{flex:0 1 210px;text-align:left;display:grid;grid-template-columns:30px 1fr;gap:0 10px;align-items:center;padding:8px 12px;line-height:1.15}
+#flames svg{width:30px;height:34px;grid-row:span 2}
+#flames b{font-size:17px}#flames span{font-size:14px;color:var(--dim)}
+#flames button.no{opacity:.5}
+#msg{position:absolute;left:16px;right:16px;bottom:100px;text-align:center;font-size:19px;font-weight:700;text-shadow:0 1px 4px #000,0 0 10px #000;min-height:27px}
+#touch{display:none}
+.ov{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;background:rgba(18,8,16,.62);padding:20px 16px;touch-action:pan-y}
+.card{width:min(820px,100%);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:clamp(18px,3vw,32px)}
+.card h1{font-size:clamp(36px,6vw,52px)}.card h2{font-size:34px}
+.card p{margin:8px 0 16px;max-width:64ch}
+.gods,.boons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 16px}
+.gods div{border-radius:6px;padding:12px 14px;color:#1d0f17;line-height:1.28;font-size:16px}
+.gods b{display:block;font-size:20px}
+.keys{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:16px;color:var(--dim);margin:0 0 18px}
+kbd{font:700 14px "Alegreya Sans",sans-serif;color:var(--ink);border:1px solid var(--line);border-bottom-width:3px;border-radius:4px;padding:1px 7px;background:#1d1018}
+.go{background:#fff0c9;color:#26121b;border-color:#fff0c9;font-weight:700;font-size:19px;padding:10px 24px}
+.boons button{text-align:left;padding:14px;display:block;line-height:1.3}.boons b{display:block;font-size:20px}
+@media(pointer:coarse){
+ #touch{display:grid;grid-template-columns:72px 72px;gap:8px;position:absolute;right:14px;bottom:92px}
+ #touch button{height:60px;padding:2px;font-size:15px;background:rgba(44,25,34,.85)}
+ #msg{bottom:auto;top:176px}.keys.pc{display:none}
+}
+@media(pointer:fine){.keys.tc{display:none}}
+@media(max-width:640px){.gods,.boons{grid-template-columns:1fr}#flames span{display:none}#flames button{grid-template-columns:24px 1fr;padding:6px 8px}#flames svg{width:24px;grid-row:auto}.gods div{padding:8px 12px}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+ <div id="top"><div id="bars">
+  <div class="lab"><span>Light</span><span id="lightTxt"></span></div><div class="bar"><i id="lightFill"></i><i id="held"></i></div>
+  <div id="schBox"><div class="lab"><span>Schism</span><span id="schTxt"></span></div><div class="bar"><i id="schFill"></i></div></div>
+  <div id="bossBox" hidden><div class="lab"><span>The Snuffer</span></div><div class="bar"><i id="bossFill"></i></div></div>
+ </div><div id="right"><h2 id="night"></h2><div id="left"></div><button id="pauseB">Pause</button> <button id="muteB">Sound on</button></div></div>
+ <div id="msg" role="status"></div>
+ <div id="touch"><button id="tTithe">Tithe</button><button id="tSnuff">Hold to snuff</button><button id="tDash">Dash</button><button id="tFire">Attack</button></div>
+ <div id="flames"></div>
+</div>
+<div class="ov" id="title"><div class="card">
+ <h1>The Lamp and the Tithe</h1>
+ <p>You carry the last light. It is your health and your ammo, and every lamp you plant locks some of it away. Each lamp burns for a god. Please the god and the lamp grows strong; ignore it and the lamp turns on you. Last seven nights.</p>
+ <div class="gods">
+  <div style="background:var(--v)"><b>Vael wants kills</b>The lamp shoots whatever comes near. Turned, it shoots you.</div>
+  <div style="background:var(--y)"><b>Ysme wants mercy</b>The lamp heals you. Beaten enemies turn pale and run: let them go. Turned, it drains you.</div>
+  <div style="background:var(--k)"><b>Korr wants your pain</b>The lamp slows enemies. Get hit in its glow to feed it. Turned, it speeds them up.</div>
+ </div>
+ <p>Overlap two different gods' glows and both lamps get stronger, but schism builds. When it fills, they turn together.</p>
+ <div class="keys pc"><span><kbd>W A S D</kbd> move</span><span><kbd>Mouse</kbd> aim, hold to attack</span><span><kbd>1 2 3</kbd> plant a lamp</span><span><kbd>F</kbd> tithe light to a lamp</span><span><kbd>E</kbd> hold to snuff it</span><span><kbd>Space</kbd> dash</span><span><kbd>P</kbd> pause</span></div>
+ <div class="keys tc"><span>Drag anywhere on the ground to move. Hold Attack to fire at the nearest enemy that isn't fleeing.</span></div>
+ <button class="go" id="startB">Begin night one</button> <span id="best"></span>
+</div></div>
+<div class="ov" id="boon" hidden><div class="card"><h2 id="boonH"></h2><p id="boonP"></p><div class="boons" id="boonL"></div></div></div>
+<div class="ov" id="pause" hidden><div class="card" style="width:min(420px,100%)"><h2>Paused</h2><p>The dark is waiting.</p><button class="go" id="resumeB">Resume</button> <button id="quitB">Start over</button></div></div>
+<div class="ov" id="end" hidden><div class="card" style="width:min(560px,100%)"><h2 id="endH"></h2><p id="endP"></p><button class="go" id="againB">Play again</button></div></div>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('c'),X=cv.getContext('2d'),TAU=Math.PI*2;
+const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,coarse=matchMedia('(pointer:coarse)').matches;
+const WW=1700,WH=1200,NIGHTS=7,LAMPS=5,BREAK=.35;
+const GODS=[
+ {n:'Vael',c:'#ff6a4a',rgb:'255,95,60',want:'Wants kills'},
+ {n:'Ysme',c:'#a9e2ff',rgb:'150,215,255',want:'Wants mercy'},
+ {n:'Korr',c:'#f0d23e',rgb:'240,205,50',want:'Wants your pain'}];
+const KINDS={
+ shade:{hp:34,sp:90,dmg:9,r:13,em:5},spit:{hp:30,sp:62,dmg:8,r:13,em:6},
+ husk:{hp:115,sp:48,dmg:17,r:21,em:12},moth:{hp:20,sp:118,dmg:6,r:11,em:4},
+ boss:{hp:1000,sp:58,dmg:20,r:42,em:0}};
+const BOONS=[
+ ['wick','Long wick','Your maximum light rises by 20.'],['glow','Wide glow','Every lamp shines 20% farther.'],
+ ['quick','Quick hands','You attack 25% faster.'],['split','Split flame','Each attack throws a second spark, for the same light.'],
+ ['thrift','Thrifty lamps','Each lamp locks away 4 less light.'],['patient','Patient gods','Favor fades 35% slower.'],
+ ['open','Open hand','Spared enemies leave twice the light.'],['butcher',"Butcher's share",'Kills leave 3 more light.'],
+ ['iron','Iron penance','You take 25% less damage. Korr still counts the full blow.'],['treaty','Uneasy truce','Schism builds 40% slower.'],
+ ['step','Burning step','Your dash burns enemies you pass through.']];
+const COLS=[[420,300,30],[820,210,24],[1270,330,32],[300,700,26],[1440,760,30],[640,960,30],[1080,980,24],[560,560,20],[1130,620,22]].map(a=>({x:a[0],y:a[1],r:a[2]}));
+let S=null,mode='title',cam={x:WW/2,y:WH/2,z:1},W=0,H=0,dpr=1,shake=0,muted=false,checkpoint=null,best=0;
+try{best=+localStorage.getItem('lt-best')||0;muted=localStorage.getItem('lt-mute')==='1'}catch(e){}
+const keys={},mouse={x:0,y:0,d:false},stick={on:false,id:0,ox:0,oy:0,x:0,y:0},touch={fire:false,snuff:false};
+
+/* sound */
+let AC=null;
+function snd(f,t=.1,type='triangle',v=.06,to=f){if(muted||!AC)return;const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(Math.max(20,to),n+t);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+t);o.connect(g).connect(AC.destination);o.start();o.stop(n+t)}
+function wake(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}}
+
+/* rules */
+const has=b=>S.boons.includes(b),cost=()=>has('thrift')?10:14;
+const maxL=()=>100+(has('wick')?20:0)-S.lamps.length*cost();
+const tier=l=>l.fav<15?-1:l.fav>=70?1:0;
+const glow=l=>(tier(l)>0?190:155)*(has('glow')?1.2:1);
+function fresh(){return{night:1,boons:[],p:{x:WW/2,y:WH/2+60,r:13,light:100,cd:0,dash:0,dcd:0,inv:0,face:0,step:0},lamps:[],en:[],shots:[],bolts:[],embers:[],fx:[],queue:[],t:0,sch:0,kills:0,spared:0,snuff:0,msg:'',msgT:0,calm:0}}
+function say(t,d=3){S.msg=t;S.msgT=d}
+function startNight(){
+ const n=S.night,q=[];S.t=0;S.en=[];S.bolts=[];S.shots=[];S.calm=0;
+ const count=n===NIGHTS?20:6+n*5,span=n===NIGHTS?40:20+n*2.5;
+ for(let i=0;i<count;i++){const r=Math.random();let k='shade';
+  if(n>=2&&r<.22)k='moth';else if(n>=3&&r<.42)k='spit';else if(n>=4&&r<.55)k='husk';
+  q.push({k,t:1.5+span*i/count+rnd(0,1)})}
+ if(n===NIGHTS)q.push({k:'boss',t:3});
+ S.queue=q.sort((a,b)=>a.t-b.t);
+ checkpoint=JSON.parse(JSON.stringify({night:n,boons:S.boons,lamps:S.lamps,light:S.p.light,kills:S.kills,spared:S.spared}));
+ say(n===1?(coarse?'Plant a lamp with the buttons below. Darkness slowly drains you.':'Plant a lamp with 1, 2 or 3. Darkness slowly drains you.'):n===NIGHTS?'The Snuffer is coming for your lamps.':n===2?"Moths are coming. They eat a lamp's favor.":n===3?'Spitters attack from range.':n===4?'Husks are slow, and they hit hard.':'Night '+n,5);
+ snd(140,.8,'sine',.1,70);mode='play';
+}
+function spawn(k,at){
+ const K=KINDS[k];let x,y;
+ if(at){x=at.x+rnd(-60,60);y=at.y+rnd(-60,60)}
+ else for(let i=0;i<20;i++){const a=rnd(0,TAU),d=rnd(430,560);x=clamp(S.p.x+Math.cos(a)*d,40,WW-40);y=clamp(S.p.y+Math.sin(a)*d,40,WH-40);if(Math.hypot(x-S.p.x,y-S.p.y)>330)break}
+ const hp=K.hp*(k==='boss'?1:1+(S.night-1)*.1);
+ S.en.push({k,x,y,r:K.r,hp,max:hp,cd:rnd(.5,1.5),broken:0,born:0,hit:0,ph:rnd(0,9),sum:6});
+}
+function fx(x,y,c,n=8,s=120){for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(.3,1)*s;S.fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:rnd(.3,.7),c,r:rnd(1.5,4)})}if(S.fx.length>260)S.fx.splice(0,S.fx.length-260)}
+function ring(x,y,r,c){S.fx.push({ring:1,x,y,r,c,t:.5})}
+function word(x,y,s,c){S.fx.push({word:s,x,y,vx:0,vy:-34,t:1,c})}
+function favor(l,v,why){const a=tier(l);l.fav=clamp(l.fav+v,0,100);if(why)word(l.x,l.y-62,(v>0?'+':'')+Math.round(v)+' '+why,GODS[l.g].c);const b=tier(l);
+ if(b>a){if(b===1){say(GODS[l.g].n+' is devoted to you.');snd(520,.4,'sine',.07,780)}ring(l.x,l.y,glow(l),GODS[l.g].c)}
+ if(b<a&&b===-1){say(GODS[l.g].n+"'s lamp has turned on you. Tithe to it or snuff it.",4);snd(190,.6,'sawtooth',.05,60)}}
+function ember(x,y,v){S.embers.push({x,y,v,t:14,ph:rnd(0,6)})}
+function hurtEnemy(e,d,by){
+ if(e.gone||e.safe>0)return;e.hit=.12;
+ if(!e.broken){e.hp-=d;
+  if(e.hp<=e.max*BREAK){e.hp=Math.max(1,e.max*BREAK*.6);e.broken=e.k==='boss'?9:3;e.safe=.3;e.bx=e.x;e.by=e.y;
+   if(e.k==='boss'){say('The Snuffer kneels. Strike it down, or wait and let it leave.',9);S.bolts=[];snd(300,1,'sine',.1,90)}}
+  return}
+ e.hp-=d;if(e.hp>0)return;
+ e.gone=true;S.kills++;fx(e.x,e.y,'#d7405c',e.k==='boss'?60:12,170);snd(150,.15,'square',.04,60);
+ if(e.k==='boss'){finish('kill');return}
+ ember(e.x,e.y,KINDS[e.k].em+2+(has('butcher')?3:0));
+ for(const l of S.lamps)if(D(l,e)<glow(l)){if(l.g===0)favor(l,by==='lamp'?6:11,'kill');if(l.g===1)favor(l,-9,'cruelty')}
+}
+function spare(e){
+ e.gone=true;S.spared++;snd(660,.35,'sine',.05,990);
+ if(e.k==='boss'){finish('spare');return}
+ ember(e.bx,e.by,(KINDS[e.k].em+3)*(has('open')?2:1));word(e.bx,e.by-20,'spared','#a9e2ff');
+ for(const l of S.lamps)if(l.g===1&&Math.hypot(l.x-e.bx,l.y-e.by)<glow(l))favor(l,12,'mercy');
+}
+function hurt(d,quiet){const p=S.p;
+ if(!quiet){if(p.inv>0||p.dash>0)return;p.inv=.55;shake=.25;fx(p.x,p.y,'#fff0c9',10);snd(110,.2,'sawtooth',.07,50);
+  for(const l of S.lamps)if(l.g===2&&D(l,p)<glow(l)){favor(l,d*1.7,'pain');if(tier(l)>0){ring(l.x,l.y,glow(l),GODS[2].c);for(const e of [...S.en])if(D(e,l)<glow(l)&&!(e.k==='boss'&&e.broken))hurtEnemy(e,22*power(l),'lamp')}}}
+ p.light-=d*(has('iron')&&!quiet?.75:1);if(p.light<=0)die()}
+function die(){const p=S.p,l=S.lamps.filter(l=>tier(l)>0).sort((a,b)=>b.fav-a.fav)[0];
+ if(l){S.lamps.splice(S.lamps.indexOf(l),1);p.x=l.x;p.y=l.y;p.light=maxL()*.6;p.inv=2.5;ring(l.x,l.y,240,GODS[l.g].c);for(const e of S.en)if(D(e,p)<240&&e.k!=='boss'){const a=Math.atan2(e.y-p.y,e.x-p.x);e.x+=Math.cos(a)*130;e.y+=Math.sin(a)*130}say(GODS[l.g].n+' gave a lamp to bring you back.',4);snd(220,.9,'sine',.1,880);return}
+ p.light=0;finish('dead')}
+const power=l=>l.linked?1.6:1;
+function near(){let b=null,d=75;for(const l of S.lamps){const q=D(l,S.p);if(q<d){d=q;b=l}}return b}
+function plant(g){if(mode!=='play')return;const p=S.p;
+ if(S.lamps.length>=LAMPS)return say('Five lamps is the most you can hold.');
+ if(S.lamps.some(l=>D(l,p)<70))return say('Too close to another lamp.');
+ if(p.light<=cost()+3)return say('Not enough light to plant a lamp.');
+ S.lamps.push({g,x:p.x,y:p.y-6,fav:48,cd:.5,linked:false});p.light-=cost();ring(p.x,p.y,155,GODS[g].c);snd(330,.3,'triangle',.08,500);
+ if(S.lamps.length===1)say(['Kill enemies in this glow to please Vael.','Beat enemies here, then let them run, to please Ysme.','Take hits in this glow to please Korr.'][g],4)}
+function tithe(){if(mode!=='play')return;const l=near(),p=S.p;if(!l)return say('Stand next to a lamp to tithe.');if(p.light<=14)return say('You have too little light to give.');
+ p.light-=10;favor(l,16,'tithe');S.sch=Math.max(0,S.sch-8);fx(l.x,l.y-30,GODS[l.g].c,12);snd(440,.25,'sine',.07,660)}
+function dash(){const p=S.p;if(mode!=='play'||p.dcd>0)return;p.dash=.17;p.dcd=1.1;snd(300,.12,'sine',.05,120)}
+function finish(how){mode='end';const n=S.night;if(how!=='dead')best=NIGHTS+1;else best=Math.max(best,n);try{localStorage.setItem('lt-best',best)}catch(e){}
+ $('endH').textContent=how==='dead'?'The light goes out':how==='kill'?'The dark is killed':'The dark walks away';
+ $('endP').textContent=(how==='dead'?'You fell on night '+n+' of '+NIGHTS+'.':how==='kill'?'You struck the Snuffer down while it knelt. Vael is pleased, and it is morning.':'You let the Snuffer leave. Ysme remembers it, and it is morning.')+' You killed '+S.kills+' and spared '+S.spared+'.';
+ checkpoint=null;setTimeout(()=>{if(mode==='end'){$('end').hidden=false;$('againB').focus()}},how==='dead'?500:1200)}
+function push(o){for(const c of COLS){const d=D(o,c),m=c.r+o.r;if(d<m&&d>0){o.x=c.x+(o.x-c.x)/d*m;o.y=c.y+(o.y-c.y)/d*m}}o.x=clamp(o.x,30,WW-30);o.y=clamp(o.y,30,WH-30)}
+function control(){const p=S.p;let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),y=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
+ if(stick.on){x=stick.x;y=stick.y}const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}
+ let fire=mouse.d||mouse.tap,ang=Math.atan2(mouse.y-H/2-(p.y-cam.y)*cam.z,mouse.x-W/2-(p.x-cam.x)*cam.z);
+ if(touch.fire||keys.KeyJ){let b=null,bd=430;for(const e of S.en)if(!e.broken){const d=D(e,p);if(d<bd){bd=d;b=e}}if(b){fire=true;ang=Math.atan2(b.y-p.y,b.x-p.x)}}
+ if(p.cd<=1/60)mouse.tap=false;return{x,y,fire,ang,snuff:keys.KeyE||touch.snuff}}
+function step(dt,inp){
+ const p=S.p;S.t+=dt;S.msgT-=dt;
+ p.cd-=dt;p.dcd-=dt;p.inv-=dt;
+ if(inp.x||inp.y){p.mx=inp.x;p.my=inp.y;p.step+=dt*9}
+ let v=190;if(p.dash>0){p.dash-=dt;v=640;if(has('step'))for(const e of S.en)if(D(e,p)<e.r+26&&!(e.burn>S.t)){e.burn=S.t+.4;hurtEnemy(e,20)}if(mode!=='play')return}
+ const mm=p.dash>0&&!(inp.x||inp.y)?[p.mx||1,p.my||0]:[inp.x,inp.y];
+ p.x+=mm[0]*v*dt;p.y+=mm[1]*v*dt;push(p);p.face=inp.ang;
+ if(inp.fire&&p.cd<=0&&p.dash<=0){const weak=p.light<=5;p.cd=(has('quick')?.21:.28);if(!weak)p.light-=.9;
+  const dmg=(9+8*maxL()/100)*(weak?.5:1),k=has('split')?[-.09,.09]:[0];
+  for(const o of k)S.shots.push({x:p.x+Math.cos(inp.ang)*16,y:p.y-8+Math.sin(inp.ang)*16,vx:Math.cos(inp.ang+o)*540,vy:Math.sin(inp.ang+o)*540,t:.8,d:k.length>1?dmg*.68:dmg,c:'255,240,200',by:'you'});snd(700,.06,'triangle',.025,420)}
+ const nl=near();if(inp.snuff&&nl){S.snuff+=dt;if(S.snuff>.5){S.lamps.splice(S.lamps.indexOf(nl),1);S.snuff=0;p.light=Math.min(maxL(),p.light+cost());fx(nl.x,nl.y-30,'#cdb5ac',16,70);say('Lamp snuffed. Its light is yours again.');snd(260,.3,'sine',.07,90)}}else S.snuff=0;
+ /* lamps */
+ let links=0;for(const l of S.lamps)l.linked=false;
+ for(let i=0;i<S.lamps.length;i++)for(let j=i+1;j<S.lamps.length;j++){const a=S.lamps[i],b=S.lamps[j];if(a.g!==b.g&&D(a,b)<(glow(a)+glow(b))*.8){a.linked=b.linked=true;links++}}
+ S.links=links;S.sch=clamp(S.sch+dt*(links?(2+links*.8)*(has('treaty')?.6:1):-3),0,100);
+ if(S.sch>=100){S.sch=0;shake=.5;say('Schism! The gods turn on each other, and on you.',4);snd(90,1,'sawtooth',.1,35);let hitP=false;
+  for(const l of S.lamps)if(l.linked){l.fav=8;ring(l.x,l.y,glow(l),'#ff8fb0');fx(l.x,l.y,GODS[l.g].c,24,240);if(D(l,p)<glow(l))hitP=true;for(const e of [...S.en])if(D(l,e)<glow(l)&&!(e.k==='boss'&&e.broken))hurtEnemy(e,30,'lamp')}
+  if(hitP)hurt(15);if(mode!=='play')return}
+ let lit=false;
+ for(const l of [...S.lamps]){const g=glow(l),t=tier(l),w=power(l),inn=D(l,p)<g;if(inn)lit=true;
+  favor(l,-.8*(has('patient')?.65:1)*dt);
+  if(l.g===0){l.cd-=dt;if(l.cd<=0){let b=null,bd=g+20;if(t<0){if(inn)b=p}else for(const e of S.en){const d=D(e,l);if(d<bd&&!(e.safe>0)&&e.born>.5&&!(e.k==='boss'&&e.broken)){bd=d;b=e}}
+   if(b){l.cd=(t>0?.65:1.15)/(t<0?1:w);const an=Math.atan2(b.y-l.y+30,b.x-l.x),s={x:l.x,y:l.y-34,vx:Math.cos(an)*380,vy:Math.sin(an)*380,t:.9,c:GODS[0].rgb};if(t<0)S.bolts.push({...s,vx:s.vx*.6,vy:s.vy*.6,t:1.4,d:6});else S.shots.push({...s,d:t>0?17:12,by:'lamp'})}}}
+  if(l.g===1&&inn){if(t<0)hurt(4*dt,true);else p.light=Math.min(maxL(),p.light+(t>0?2.4:1.1)*w*dt)}
+  if(mode!=='play')return}
+ if(!lit){p.light-=1*dt;if(p.light<=0)die();if(mode!=='play')return}
+ p.light=Math.min(p.light,maxL());
+ /* spawns */
+ while(S.queue.length&&S.queue[0].t<=S.t)spawn(S.queue.shift().k);
+ /* enemies */
+ for(const e of S.en){if(e.gone)continue;const K=KINDS[e.k];e.born+=dt;e.hit-=dt;e.cd-=dt;if(e.safe>0)e.safe-=dt;e.ph+=dt*5;
+  let sp=K.sp*(1+(S.night-1)*.06),tx=p.x,ty=p.y,tl=null;
+  for(const l of S.lamps)if(l.g===2&&D(l,e)<glow(l)){const t=tier(l);sp*=t<0?1.4:1-(t>0?.5:.32)*Math.min(1.4,power(l))}
+  if(e.broken){e.broken-=dt;if(e.broken<=0){spare(e);if(mode!=='play')return;continue}
+   if(e.k!=='boss'){const a=Math.atan2(e.y-p.y,e.x-p.x);e.x+=Math.cos(a)*135*dt;e.y+=Math.sin(a)*135*dt;push(e)}continue}
+  if(e.k==='moth'||e.k==='boss'){let bd=1e9;for(const l of S.lamps){const d=D(l,e);if(d<bd){bd=d;tl=l}}if(e.k==='boss'&&(bd>D(e,p)))tl=null;if(tl){tx=tl.x;ty=tl.y}}
+  const d=Math.hypot(tx-e.x,ty-e.y)||1,ux=(tx-e.x)/d,uy=(ty-e.y)/d,reach=e.r+(tl?14:p.r);
+  if(e.k==='boss'){e.sum-=dt;if(e.sum<=0){e.sum=8;for(let i=0;i<2;i++)spawn('shade',e);snd(80,.5,'sawtooth',.06,50);for(let i=0;i<10;i++){const a=i/10*TAU;S.bolts.push({x:e.x,y:e.y,vx:Math.cos(a)*150,vy:Math.sin(a)*150,t:3.5,d:9,c:'190,90,130'})}}}
+  if(e.k==='spit'){const pd=D(e,p),dir=pd>260?1:pd<190?-1:0;e.x+=ux*sp*dir*dt;e.y+=uy*sp*dir*dt;if(e.cd<=0&&pd<330){e.cd=2.3;const a=Math.atan2(p.y-e.y,p.x-e.x);S.bolts.push({x:e.x,y:e.y-8,vx:Math.cos(a)*210,vy:Math.sin(a)*210,t:2.2,d:K.dmg,c:'200,110,150'});snd(240,.12,'square',.02,160)}}
+  else if(d>reach-2){const wob=e.k==='moth'?Math.sin(e.ph)*.7:0;e.x+=(ux-uy*wob)*sp*dt;e.y+=(uy+ux*wob)*sp*dt}
+  for(const o of S.en)if(o!==e&&!o.gone){const q=D(o,e),m=o.r+e.r;if(q<m&&q>0){const f=(m-q)*.5*(e.k==='boss'?.05:.5);e.x+=(e.x-o.x)/q*f;e.y+=(e.y-o.y)/q*f}}
+  if(e.k!=='boss')push(e);
+  if(tl&&d<reach+8&&e.cd<=0){e.cd=e.k==='boss'?1:1.3;favor(tl,e.k==='boss'?-18:-7,'eaten')}
+  if(D(e,p)<e.r+p.r+3&&e.born>.5&&(e.k!=='moth'||!tl)){hurt(K.dmg*(1+(S.night-1)*.07));if(mode!=='play')return}
+ }
+ /* shots */
+ for(const s of S.shots){s.t-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;for(const c of COLS)if(D(s,c)<c.r)s.t=0;
+  if(s.t>0)for(const e of S.en)if(!e.gone&&Math.hypot(e.x-s.x,e.y-8-s.y)<e.r+7&&!(e.safe>0)&&!(s.by==='lamp'&&e.k==='boss'&&e.broken)){hurtEnemy(e,s.d,s.by);fx(s.x,s.y,'rgb('+s.c+')',4,90);s.t=0;break}if(mode!=='play')return}
+ for(const b of S.bolts){b.t-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;for(const c of COLS)if(D(b,c)<c.r)b.t=0;if(b.t>0&&Math.hypot(b.x-p.x,b.y-p.y+6)<p.r+6){b.t=0;hurt(b.d);if(mode!=='play')return}}
+ for(const m of S.embers){m.t-=dt;m.ph+=dt*4;const d=D(m,p)||1;if(d<95){m.x+=(p.x-m.x)/d*300*dt;m.y+=(p.y-m.y)/d*300*dt}if(d<20){m.t=0;p.light=Math.min(maxL(),p.light+m.v);snd(880,.08,'sine',.035,1180)}}
+ S.en=S.en.filter(e=>!e.gone);S.shots=S.shots.filter(s=>s.t>0);S.bolts=S.bolts.filter(s=>s.t>0);S.embers=S.embers.filter(m=>m.t>0);
+ if(!S.queue.length&&!S.en.length){S.calm+=dt;if(S.calm>1.6)dawn()}
+}
+function dawn(){
+ const p=S.p;for(const m of S.embers)p.light+=m.v;S.embers=[];S.bolts=[];p.light=Math.min(maxL(),p.light+35);S.sch*=.5;mode='boon';S.night++;clearIn();
+ const pool=BOONS.filter(b=>!has(b[0])).sort(()=>Math.random()-.5).slice(0,3);
+ $('boonH').textContent='Dawn after night '+(S.night-1);$('boonP').textContent='Your lamps still stand. Choose one gift to carry into night '+S.night+'.';
+ $('boonL').innerHTML=pool.map(b=>`<button data-b="${b[0]}"><b>${b[1]}</b>${b[2]}</button>`).join('');$('boon').hidden=false;snd(392,.6,'sine',.08,784);
+}
+$('boonL').onclick=e=>{const b=e.target.closest('button');if(!b||mode!=='boon')return;S.boons.push(b.dataset.b);if(b.dataset.b==='wick')S.p.light+=20;$('boon').hidden=true;startNight()};
+
+/* drawing */
+const floor=document.createElement('canvas');floor.width=WW;floor.height=WH;{
+ const f=floor.getContext('2d');f.fillStyle='#4a2f33';f.fillRect(0,0,WW,WH);let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,tones=['#8a5d52','#93665a','#7d5350','#9c7060','#845a55'];
+ for(let y=0,n=0;y<WH;y+=62,n++)for(let x=-(n%2)*50;x<WW;){const w=70+r()*70;if(r()>.05){f.fillStyle=tones[r()*5|0];f.beginPath();f.roundRect(x+2,y+2,w-4,58,5);f.fill();f.fillStyle='rgba(255,225,190,.10)';f.fillRect(x+6,y+3,w-12,3);f.fillStyle='rgba(40,15,30,.18)';f.fillRect(x+5,y+54,w-10,5);
+   if(r()<.25){f.strokeStyle='rgba(50,20,32,.5)';f.lineWidth=2;f.beginPath();let a=x+r()*w,b=y+4;f.moveTo(a,b);for(let i=0;i<3;i++){a+=(r()-.5)*30;b+=17;f.lineTo(a,b)}f.stroke()}}x+=w}
+ f.strokeStyle='rgba(247,220,180,.28)';f.lineWidth=7;for(const q of[230,205]){f.beginPath();f.arc(WW/2,WH/2,q,0,TAU);f.stroke()}f.lineWidth=4;f.beginPath();for(let j=0;j<4;j++)f.lineTo(WW/2+Math.cos(j*TAU/3-1.57)*200,WH/2+Math.sin(j*TAU/3-1.57)*200);f.stroke();
+ f.strokeStyle='#2a1620';f.lineWidth=40;f.strokeRect(0,0,WW,WH)}
+const glowSprite={};function gs(rgb){if(glowSprite[rgb])return glowSprite[rgb];const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),q=g.createRadialGradient(128,128,0,128,128,128);q.addColorStop(0,`rgba(${rgb},1)`);q.addColorStop(.35,`rgba(${rgb},.55)`);q.addColorStop(.75,`rgba(${rgb},.14)`);q.addColorStop(1,`rgba(${rgb},0)`);g.fillStyle=q;g.fillRect(0,0,256,256);return glowSprite[rgb]=c}
+const hole=document.createElement('canvas');hole.width=hole.height=256;{const g=hole.getContext('2d'),q=g.createRadialGradient(128,128,0,128,128,128);q.addColorStop(0,'#000');q.addColorStop(.6,'rgba(0,0,0,.85)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(0,0,256,256)}
+const dark=document.createElement('canvas'),K2=dark.getContext('2d');
+function size(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;dark.width=Math.max(1,Math.ceil(W/2));dark.height=Math.max(1,Math.ceil(H/2));cam.z=clamp(Math.min(W/880,H/620),.6,1.5)}
+addEventListener('resize',size);size();
+const P=(c,f,fill)=>{c.beginPath();f(c);c.fillStyle=fill;c.fill()};
+function shadow(x,y,r){P(X,c=>c.ellipse(x+5,y+r*.8,r*1.15,r*.45,0,0,TAU),'rgba(25,8,20,.45)')}
+function flame(c,x,y,s,col,t){const w=calm?0:Math.sin(t*7)*s*.12;P(c,c=>{c.moveTo(x+w,y-s*1.5);c.quadraticCurveTo(x+s*.9,y-s*.4,x+s*.5,y+s*.25);c.quadraticCurveTo(x,y+s*.65,x-s*.5,y+s*.25);c.quadraticCurveTo(x-s*.8,y-s*.4,x+w,y-s*1.5)},col);P(c,c=>c.ellipse(x,y,s*.24,s*.42,0,0,TAU),'#fffbe9')}
+function lamp(l,t){const{x,y}=l,G=GODS[l.g],q=tier(l);shadow(x,y,16);
+ P(X,c=>{c.moveTo(x-15,y+14);c.lineTo(x+15,y+14);c.lineTo(x+9,y+3);c.lineTo(x-9,y+3)},'#33202a');P(X,c=>c.rect(x-4,y-26,8,30),'#4a313b');P(X,c=>c.rect(x-4,y-26,3,30),'#7c5a60');
+ if(l.g===0){P(X,c=>{c.moveTo(x-19,y-42);c.lineTo(x-12,y-32);c.lineTo(x-4,y-40);c.lineTo(x+4,y-40);c.lineTo(x+12,y-32);c.lineTo(x+19,y-42);c.lineTo(x+10,y-22);c.lineTo(x-10,y-22)},'#33202a')}
+ else if(l.g===1){X.strokeStyle='#4a313b';X.lineWidth=5;X.beginPath();X.arc(x,y-42,20,.6,TAU-1.1);X.stroke()}
+ else{P(X,c=>{c.arc(x,y-36,17,0,Math.PI)},'#33202a');X.strokeStyle='#7c5a60';X.lineWidth=2;X.beginPath();X.moveTo(x-15,y-34);X.lineTo(x-20,y-12);X.moveTo(x+15,y-34);X.lineTo(x+20,y-12);X.stroke()}
+ flame(X,x,y-41,q<0?8:q>0?16:12,q<0?'#7b2f6a':G.c,t+x)}
+function bar(l){const x=l.x-24,y=l.y+22,q=tier(l);X.fillStyle='#14080f';X.fillRect(x-1,y-1,50,8);X.fillStyle=q<0?'#d7405c':GODS[l.g].c;X.fillRect(x,y,48*l.fav/100,6);X.fillStyle='#14080f';X.fillRect(x+48*.7,y,2,6);X.fillRect(x+48*.15,y,2,6);
+ if(q){X.font='700 14px "Alegreya Sans",sans-serif';X.textAlign='center';X.lineWidth=4;X.strokeStyle='#14080f';X.strokeText(q>0?'Devoted':'Turned',l.x,y+21);X.fillStyle=q>0?GODS[l.g].c:'#ff9db0';X.fillText(q>0?'Devoted':'Turned',l.x,y+21)}}
+function hero(p,t){const b=Math.sin(p.step)*2;shadow(p.x,p.y,13);if(p.inv>0&&Math.sin(t*40)>0)X.globalAlpha=.5;const x=p.x,y=p.y+b*.4,s=Math.cos(p.face)<0?-1:1;
+ P(X,c=>{c.moveTo(x,y-30);c.quadraticCurveTo(x+15,y-18,x+14,y+13);c.quadraticCurveTo(x,y+18,x-14,y+13);c.quadraticCurveTo(x-15,y-18,x,y-30)},'#2f5560');
+ P(X,c=>{c.moveTo(x-s*2,y-28);c.quadraticCurveTo(x-s*15,y-16,x-s*14,y+13);c.lineTo(x-s*3,y+16)},'#1f3b45');
+ P(X,c=>c.ellipse(x+s*3,y-16,7,8,0,0,TAU),'#1a0f16');P(X,c=>{c.arc(x+s*1,y-16,1.6,0,TAU);c.arc(x+s*6,y-16,1.6,0,TAU)},'#fff0c9');
+ const a=p.face,hx=x+Math.cos(a)*20,hy=y-6+Math.sin(a)*13;X.strokeStyle='#c39a6a';X.lineWidth=3;X.beginPath();X.moveTo(x+s*5,y-2);X.lineTo(hx,hy-8);X.stroke();P(X,c=>c.roundRect(hx-6,hy-9,12,15,3),'#3a2430');flame(X,hx,hy,5,'#ffd88a',t);X.globalAlpha=1}
+function foe(e,t){const pale=e.broken>0,x=e.x,y=e.y,r=e.r;X.globalAlpha=Math.min(1,e.born*2)*(pale&&e.k!=='boss'?clamp(e.broken,.25,1):1);shadow(x,y,r);
+ const c1=e.hit>0?'#fff':pale?'#b9cfd8':{shade:'#3b2148',spit:'#5d2745',husk:'#4b3a44',moth:'#6d5046',boss:'#2b1230'}[e.k],c2=pale?'#8da9b5':{shade:'#25122f',spit:'#3d162d',husk:'#30232b',moth:'#4a332d',boss:'#190819'}[e.k];
+ const w=Math.sin(e.ph)*r*.15;
+ if(e.k==='moth'){const f=Math.abs(Math.sin(e.ph*3))*.6+.4;for(const s of[-1,1])P(X,c=>{c.moveTo(x,y-8);c.quadraticCurveTo(x+s*24*f,y-30,x+s*22*f,y-8);c.quadraticCurveTo(x+s*16*f,y+10,x,y)},s<0?c1:c2);P(X,c=>c.ellipse(x,y-6,4,10,0,0,TAU),c2)}
+ else if(e.k==='husk'){P(X,c=>c.roundRect(x-22,y-26,44,42,12),c1);P(X,c=>c.roundRect(x+4,y-24,18,40,10),c2);P(X,c=>c.roundRect(x-29+w,y-18,13,30,6),c2);P(X,c=>c.roundRect(x+16-w,y-18,13,30,6),c2);P(X,c=>c.roundRect(x-10,y-38,20,18,5),c1)}
+ else{const h=e.k==='spit'?r*2.9:r*2.3,top=y-h+(e.k==='boss'&&pale?26:0);P(X,c=>{c.moveTo(x+w,top);c.quadraticCurveTo(x+r*1.25,y-r,x+r,y+r*.7);for(let i=0;i<4;i++)c.lineTo(x+r-(i+.5)*r/2,y+r*(i%2?.5:.95)+w*.3);c.lineTo(x-r,y+r*.7);c.quadraticCurveTo(x-r*1.25,y-r,x+w,top)},c1);P(X,c=>{c.moveTo(x+w,top);c.quadraticCurveTo(x+r*1.25,y-r,x+r,y+r*.7);c.lineTo(x+r*.2,y+r*.7)},c2);
+  if(e.k==='spit')P(X,c=>c.ellipse(x,y-12,5,7,0,0,TAU),'#ff8fb0');
+  if(e.k==='boss'){X.strokeStyle=pale?'#8da9b5':'#8b5d46';X.lineWidth=6;X.beginPath();X.moveTo(x+r*1.1,y+20);X.lineTo(x+r*1.1,top+10);X.stroke();P(X,c=>{c.moveTo(x+r*1.1-22,top+12);c.lineTo(x+r*1.1+22,top+12);c.lineTo(x+r*1.1,top-26)},'#c39a6a')}}
+ X.globalAlpha=1}
+function eyes(e){if(e.broken>0)return;const r=e.r,y=e.y-(e.k==='husk'?30:e.k==='spit'?r*1.75:e.k==='moth'?12:r*1.15),d=e.k==='moth'?3:r*.32;X.globalAlpha=Math.min(1,e.born);P(X,c=>{c.arc(e.x-d,y,r*.14+.8,0,TAU);c.arc(e.x+d,y,r*.14+.8,0,TAU)},e.k==='moth'?'#ffd88a':'#ff5c7a');X.globalAlpha=1}
+function column(c){shadow(c.x+6,c.y,c.r*1.2);P(X,q=>q.ellipse(c.x,c.y+4,c.r*1.15,c.r*.95,0,0,TAU),'#3c2630');P(X,q=>{q.ellipse(c.x,c.y,c.r,c.r*.7,0,0,Math.PI);q.lineTo(c.x-c.r,c.y-c.r*1.5);q.lineTo(c.x-c.r*.3,c.y-c.r*1.9);q.lineTo(c.x+c.r*.3,c.y-c.r*1.4);q.lineTo(c.x+c.r,c.y-c.r*1.7)},'#a07a6c');P(X,q=>{q.moveTo(c.x+c.r*.25,c.y+c.r*.68);q.lineTo(c.x+c.r*.3,c.y-c.r*1.4);q.lineTo(c.x+c.r,c.y-c.r*1.7);q.lineTo(c.x+c.r,c.y);q.quadraticCurveTo(c.x+c.r*.8,c.y+c.r*.6,c.x+c.r*.25,c.y+c.r*.68)},'#6d4c4c')}
+function draw(t){
+ const p=S.p,z=cam.z;cam.x+=(p.x-cam.x)*.12;cam.y+=(p.y-cam.y)*.12;
+ const hw=W/2/z,hh=H/2/z;cam.x=WW>hw*2?clamp(cam.x,hw,WW-hw):WW/2;cam.y=WH>hh*2?clamp(cam.y,hh,WH-hh):WH/2;
+ const sx=shake>0&&!calm?rnd(-6,6)*shake*3:0,sy=shake>0&&!calm?rnd(-6,6)*shake*3:0,ox=W/2-cam.x*z+sx,oy=H/2-cam.y*z+sy;
+ X.setTransform(dpr,0,0,dpr,0,0);X.fillStyle='#170d15';X.fillRect(0,0,W,H);X.setTransform(dpr*z,0,0,dpr*z,ox*dpr,oy*dpr);X.drawImage(floor,0,0);
+ for(const l of S.lamps){X.strokeStyle=tier(l)<0?'#d7405c':GODS[l.g].c;X.globalAlpha=.55;X.lineWidth=2;X.setLineDash([3,9]);X.beginPath();X.arc(l.x,l.y,glow(l),0,TAU);X.stroke();X.setLineDash([]);X.globalAlpha=1}
+ X.lineWidth=3;for(let i=0;i<S.lamps.length;i++)for(let j=i+1;j<S.lamps.length;j++){const a=S.lamps[i],b=S.lamps[j];if(a.g!==b.g&&D(a,b)<(glow(a)+glow(b))*.8){X.strokeStyle='#ff8fb0';X.globalAlpha=.35+S.sch/170;X.beginPath();X.moveTo(a.x,a.y-30);for(let k=1;k<6;k++)X.lineTo(a.x+(b.x-a.x)*k/6+Math.sin(t*9+k*2)*S.sch*.09,a.y-30+(b.y-a.y)*k/6+Math.cos(t*8+k*3)*S.sch*.09);X.lineTo(b.x,b.y-30);X.stroke();X.globalAlpha=1}}
+ const list=[...COLS.map(o=>({y:o.y,f:()=>column(o)})),...S.lamps.map(o=>({y:o.y,f:()=>lamp(o,t)})),...S.en.map(o=>({y:o.y,f:()=>foe(o,t)})),{y:p.y,f:()=>hero(p,t)}].sort((a,b)=>a.y-b.y);for(const o of list)o.f();
+ /* darkness */
+ K2.setTransform(1,0,0,1,0,0);K2.globalCompositeOperation='source-over';K2.globalAlpha=1;K2.clearRect(0,0,dark.width,dark.height);K2.fillStyle='rgba(20,8,20,.93)';K2.fillRect(0,0,dark.width,dark.height);K2.globalCompositeOperation='destination-out';K2.setTransform(z/2,0,0,z/2,ox/2,oy/2);
+ const cut=(x,y,r,a=1)=>{K2.globalAlpha=a;K2.drawImage(hole,x-r,y-r,r*2,r*2)},fl=calm?1:1+Math.sin(t*6)*.02,pr=(120+p.light*1.15)*fl;
+ cut(p.x,p.y,pr);for(const l of S.lamps)cut(l.x,l.y-10,glow(l)*1.3*fl,tier(l)<0?.6:1);for(const s of S.shots)cut(s.x,s.y,50,.6);for(const s of S.bolts)cut(s.x,s.y,40,.6);for(const m of S.embers)cut(m.x,m.y,45,.7);
+ X.setTransform(dpr,0,0,dpr,0,0);X.drawImage(dark,0,0,W,H);X.setTransform(dpr*z,0,0,dpr*z,ox*dpr,oy*dpr);
+ X.globalCompositeOperation='lighter';const gl=(x,y,r,rgb,a)=>{X.globalAlpha=a;X.drawImage(gs(rgb),x-r,y-r,r*2,r*2)};
+ gl(p.x,p.y-6,pr*.8,'255,205,130',.2);for(const l of S.lamps){const q=tier(l);gl(l.x,l.y-38,glow(l)*1.15*fl,q<0?'150,40,120':GODS[l.g].rgb,q>0?.48:.34)}
+ for(const s of S.shots)gl(s.x,s.y,24,s.c,.95);for(const s of S.bolts)gl(s.x,s.y,26,s.c,1);for(const m of S.embers)gl(m.x,m.y+Math.sin(m.ph)*3,14+m.v*.7,'255,215,140',m.t<3?.5:.95);
+ X.globalAlpha=1;X.globalCompositeOperation='source-over';
+ for(const s of S.shots)P(X,c=>c.arc(s.x,s.y,4,0,TAU),'#fffbe9');for(const s of S.bolts)P(X,c=>c.arc(s.x,s.y,5,0,TAU),'#ffd0dd');for(const e of S.en)eyes(e);for(const l of S.lamps)bar(l);
+ if(S.snuff>0){const l=near();if(l){X.strokeStyle='#f7ead9';X.lineWidth=5;X.beginPath();X.arc(l.x,l.y-38,28,-1.57,-1.57+S.snuff/.5*TAU);X.stroke()}}
+ for(const f of S.fx){X.globalAlpha=clamp(f.t*2,0,1);if(f.ring){X.strokeStyle=f.c;X.lineWidth=4;X.beginPath();X.arc(f.x,f.y,f.r*(1.02-Math.max(0,f.t)),0,TAU);X.stroke()}else if(f.word){X.font='700 17px "Alegreya Sans",sans-serif';X.textAlign='center';X.lineWidth=4;X.strokeStyle='#14080f';X.strokeText(f.word,f.x,f.y);X.fillStyle=f.c;X.fillText(f.word,f.x,f.y)}else P(X,c=>c.arc(f.x,f.y,f.r,0,TAU),f.c)}X.globalAlpha=1;
+ if(stick.on){X.setTransform(dpr,0,0,dpr,0,0);X.strokeStyle='rgba(247,234,217,.6)';X.lineWidth=3;X.beginPath();X.arc(stick.ox,stick.oy,46,0,TAU);X.stroke();P(X,c=>c.arc(stick.ox+stick.x*40,stick.oy+stick.y*40,18,0,TAU),'rgba(247,234,217,.6)')}
+}
+function tickFx(dt){shake=Math.max(0,shake-dt);for(const f of S.fx){f.t-=dt;if(!f.ring){f.x+=f.vx*dt;f.y+=f.vy*dt}}S.fx=S.fx.filter(f=>f.t>0)}
+$('flames').innerHTML=GODS.map((g,i)=>`<button data-g="${i}" style="border-color:${g.c}"><svg viewBox="0 0 30 34" aria-hidden="true"><path d="M16 1c7 9 11 13 10 21-1 7-6 11-11 11S5 29 4 22C3 15 12 10 16 1z" fill="${g.c}"/><path d="${['M15 14v15M10 24h10','M19 17a6 6 0 1 0 0 10','M10 15l6 5-3 2 6 7'][i]}" fill="none" stroke="#1d0f17" stroke-width="3" stroke-linecap="round"/></svg><b>${coarse?'':i+1+'. '}${g.n}</b><span>${g.want}</span></button>`).join('');
+$('flames').onclick=e=>{const b=e.target.closest('button');if(b){plant(+b.dataset.g);b.blur()}};
+function hud(){const p=S.p,full=100+(has('wick')?20:0),m=maxL();$('lightFill').style.width=clamp(p.light/full*100,0,100)+'%';$('held').style.width=(full-m)/full*100+'%';$('lightTxt').textContent=Math.max(0,Math.ceil(p.light))+' of '+m;
+ $('schBox').hidden=!S.links&&S.sch<1;$('schFill').style.width=S.sch+'%';$('schTxt').textContent=S.sch>70?'about to break':S.links?'building':'settling';
+ const b=S.en.find(e=>e.k==='boss');$('bossBox').hidden=!b;if(b)$('bossFill').style.width=b.hp/b.max*100+'%';
+ $('night').textContent='Night '+Math.min(S.night,NIGHTS)+' of '+NIGHTS;const n=S.en.length+S.queue.length;$('left').textContent=n+(n===1?' enemy left':' enemies left');
+ const ms=S.msgT>0?S.msg:'';if($('msg').textContent!==ms)$('msg').textContent=ms;
+ for(const b of $('flames').children)b.classList.toggle('no',S.lamps.length>=LAMPS||p.light<=cost()+3)}
+
+/* input */
+addEventListener('keydown',e=>{if(e.code==='Space'&&mode==='play')e.preventDefault();if(e.repeat)return;keys[e.code]=true;if(mode==='play'){const g=['Digit1','Digit2','Digit3'].indexOf(e.code);if(g>=0)plant(g);if(e.code==='KeyF')tithe();if(e.code==='Space')dash()}if(e.code==='KeyP'||e.code==='Escape'){if(mode==='play')pause();else if(mode==='pause')resume()}});
+addEventListener('keyup',e=>keys[e.code]=false);
+cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){mouse.x=e.clientX;mouse.y=e.clientY;mouse.d=mouse.tap=e.button===0;return}if(!stick.on){stick.on=true;stick.id=e.pointerId;stick.ox=e.clientX;stick.oy=e.clientY;stick.x=stick.y=0}});
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mouse.x=e.clientX;mouse.y=e.clientY}else if(stick.on&&e.pointerId===stick.id){const x=(e.clientX-stick.ox)/46,y=(e.clientY-stick.oy)/46,m=Math.max(1,Math.hypot(x,y));stick.x=x/m;stick.y=y/m}});
+const up=e=>{if(e.pointerType==='mouse')mouse.d=false;else if(e.pointerId===stick.id){stick.on=false;stick.x=stick.y=0}};addEventListener('pointerup',up);addEventListener('pointercancel',up);
+addEventListener('contextmenu',e=>e.preventDefault());
+for(const[i,k]of[['tFire','fire'],['tSnuff','snuff']]){$(i).onpointerdown=()=>touch[k]=true;for(const n of['pointerup','pointercancel','pointerleave'])$(i).addEventListener(n,()=>touch[k]=false)}
+$('tTithe').onpointerdown=tithe;$('tDash').onpointerdown=dash;
+function clearIn(){for(const k in keys)keys[k]=false;mouse.d=mouse.tap=stick.on=touch.fire=touch.snuff=false}
+function pause(){mode='pause';clearIn();$('pause').hidden=false;$('resumeB').focus()}
+function resume(){wake();$('pause').hidden=true;document.activeElement?.blur();mode='play'}
+addEventListener('blur',()=>{if(mode==='play')pause();else clearIn()});
+$('pauseB').onclick=()=>{if(mode==='play')pause()};$('resumeB').onclick=resume;
+const mt=()=>$('muteB').textContent=muted?'Sound off':'Sound on';mt();$('muteB').onclick=()=>{muted=!muted;mt();$('muteB').blur();try{localStorage.setItem('lt-mute',muted?'1':'0')}catch(e){}};
+function begin(){wake();S=fresh();for(const i of['title','pause','end','boon'])$(i).hidden=true;$('hud').hidden=false;document.activeElement?.blur();startNight()}
+$('startB').onclick=$('againB').onclick=$('quitB').onclick=begin;
+if(best)$('best').textContent=best>NIGHTS?'You have seen the morning.':'Best so far: night '+best;
+
+/* backdrop scene and boot */
+function scene(){S=fresh();S.lamps=[{g:0,x:640,y:470,fav:80,cd:9},{g:1,x:1050,y:450,fav:60,cd:9},{g:2,x:860,y:790,fav:60,cd:9}];for(const[k,x,y]of[['shade',560,680],['husk',1120,760],['spit',470,450],['moth',980,320],['shade',1220,520]])S.en.push({k,x,y,r:KINDS[k].r,hp:9,max:9,born:2,hit:0,ph:x,broken:0})}
+let last=0,acc=0;
+function loop(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;if(mode==='play'){acc+=dt;while(acc>=1/60&&mode==='play'){step(1/60,control());acc-=1/60}}
+ if(mode!=='pause')tickFx(dt);if(mode==='title'&&!calm)for(const e of S.en)e.ph+=dt*4;draw(n/1000);if(mode!=='title')hud();requestAnimationFrame(loop)}
+function start(d){scene();if(d&&d.night){S=fresh();Object.assign(S,{night:d.night,boons:d.boons,lamps:d.lamps,kills:d.kills,spared:d.spared});S.p.light=d.light;$('title').hidden=true;$('hud').hidden=false;startNight();pause()}requestAnimationFrame(loop)}
+window.__lt={get S(){return S},get mode(){return mode},step,plant,tithe,dash,begin,startNight,near,glow,tier,maxL,D};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>checkpoint&&mode!=='end'?checkpoint:{});
+if(hot?.ready)hot.ready(start);else start(hot?.data??{});
+}
+</script></body></html>
