@@ -91,9 +91,9 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 <div class="ov" id="end" hidden><div class="card" style="width:min(560px,100%)"><h2 id="endH"></h2><p id="endP"></p><button class="go" id="retryB"></button> <button class="go" id="againB">Play again</button></div></div>
 <div class="ov" id="fail" hidden><div class="card"><h2>3D could not start</h2><p>This browser could not load or run 3D graphics. Try reloading, or open the page in an up-to-date Chrome, Edge, Firefox or Safari.</p></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="models/lamp-vael.js?v=12180640"></script>
-<script src="models/lamp-ysme.js?v=12180640"></script>
-<script src="models/lamp-korr.js?v=12180640"></script>
+<script src="models/lamp-vael.js?v=12182200"></script>
+<script src="models/lamp-ysme.js?v=12182200"></script>
+<script src="models/lamp-korr.js?v=12182200"></script>
 <script src="models/lamplighter.js?v=12180640"></script>
 <script src="rig.js?v=12182100"></script>
 <script src="hero.js?v=12182015"></script>
@@ -115,6 +115,7 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 <script src="models/wall.js?v=12180640"></script>
 <script src="models/floor.js?v=12180640"></script>
 <script src="foes.js?v=12182100"></script>
+<script src="shots.js?v=12182200"></script>
 <script>
 try{
 const $=i=>document.getElementById(i),cv=$('c'),TAU=Math.PI*2;
@@ -544,7 +545,7 @@ function foe3(k){const fm=FOES&&FOES.make(k);if(fm)return fm;const g=new T.Group
 function model3(m,h){const buf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer,g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(buf(m.pos)),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(buf(m.nor)),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(buf(m.uv)),2));g.setIndex(new T.BufferAttribute(new Uint16Array(buf(m.idx)),1));
  g.computeBoundingBox();const q=g.boundingBox,k=h/(q.max.y-q.min.y);g.translate(0,-q.min.y,0);g.scale(k,k,k);g.rotateY(Math.PI/6);
  const t=new T.TextureLoader().load(m.map);t.encoding=T.sRGBEncoding;t.flipY=false;t.anisotropy=8;return{geo:g,mat:new T.MeshStandardMaterial({map:t,roughness:.7,metalness:0})}}
-const LAMPM=[window.MODELS?.vael&&{...model3(MODELS.vael,2.3),y:1.82},window.MODELS?.ysme&&{...model3(MODELS.ysme,2.3),y:1.5},window.MODELS?.korr&&{...model3(MODELS.korr,2.3),y:2.12,s:1.25}];
+const LAMPM=[window.MODELS?.vael&&{...model3(MODELS.vael,2.3),y:1.55},window.MODELS?.ysme&&{...model3(MODELS.ysme,2.3),y:1.47},window.MODELS?.korr&&{...model3(MODELS.korr,2.3),y:1.76,s:1.25}];
 let colG=null,zoneG=null,chestV=[],lairV=[];
 const tintAll=(o,c)=>o.traverse(m=>{if(m.material&&!m.isSprite)for(const q of[].concat(m.material))if(q.color&&!q.vertexColors){q.color.set(c);if(q.emissiveMap)q.emissive.set(c).multiplyScalar(.16)}});
 function setZone(z){const Z=ZONES[z];COLS=genCols(z);scene3.background.set(Z.bg);moon.color.set(Z.moon[0]);moon.intensity=Z.moon[1];ground.material.color.set(Z.tint);if(floorM)tintAll(floorM,Z.tint);
@@ -564,7 +565,8 @@ setZone(0);
 const views=new Map();function sync(list,make){for(const o of list)if(!views.has(o)){const v=make(o);v.owner=list;scene3.add(v);views.set(o,v)}}
 function prune(live){for(const[o,v]of views)if(!live.has(o)){scene3.remove(v);views.delete(o);v.traverse(x=>{if(x.isSkinnedMesh)x.skeleton.dispose()});if(v.u?.R){v.u.R.mixer.stopAllAction();v.u.R.mixer.uncacheRoot(v.u.R.root)}if(v.u?.ring){v.u.ring.material.dispose();v.u.f.outer.material.dispose()}}}
 function pool(make){const a=[];return(list,up)=>{for(let i=0;i<Math.max(list.length,a.length);i++){if(i>=list.length){a[i].visible=false;continue}if(!a[i]){a[i]=make();scene3.add(a[i])}a[i].visible=true;up(a[i],list[i])}}}
-const shotP=pool(()=>{const g=new T.Group();g.add(new T.Mesh(GEO.ball,cream),sprite('#ffe2a0',1,.9));return g}),emberP=pool(()=>{const g=new T.Group();g.add(new T.Mesh(GEO.ember,basic('#ffdc8c')),sprite('#ffcf6a',.9,.7));return g}),
+/* Model gen's shots.js draws the projectiles; the plain ball is the fallback */
+const shotP=pool(()=>{if(window.SHOTS)return SHOTS.make(T);const g=new T.Group();g.add(new T.Mesh(GEO.ball,cream),sprite('#ffe2a0',1,.9));return g}),emberP=pool(()=>{const g=new T.Group();g.add(new T.Mesh(GEO.ember,basic('#ffdc8c')),sprite('#ffcf6a',.9,.7));return g}),
  ringP=pool(()=>{const m=new T.Mesh(new T.RingGeometry(.94,1,48),new T.MeshBasicMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}));m.rotation.x=-Math.PI/2;m.position.y=.06;return m});
 const fireP=pool(()=>flame3('#ff6a26',.5)),trailP=pool(()=>{const g=flame3('#ffb04d',1);g.children[0].scale.setScalar(.3);g.add(sprite('#ffc46a',1.7,.35));return g}),ghostP=pool(()=>{const mat=new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending}),H=heroPose?.H;if(!H){const m=mesh(GEO.hero,mat,false);m.mat=mat;return m}
  /* an afterimage of the Meshy body: the same mesh with a frozen copy of its bones, plus a frozen cape */
@@ -638,7 +640,7 @@ function draw(t,dt){
   else{v.position.y=.1+bob*.07;v.rotation.z=bob*.05}}
  prune(new Set([...S.lamps,...S.en]));
  /* small things */
- shotP([...S.shots,...S.bolts],(m,s)=>{m.position.set(s.x/U,.95,s.y/U);const bad=S.bolts.includes(s),c='rgb('+s.c+')';m.children[0].material=basic(bad?'#ffc2d4':'#fff3cf');m.children[1].material=haloMat(bad&&s.c!==GODS[0].rgb?'#ff5f92':c,.95);m.children[1].scale.setScalar(bad?1.5:1.2)});
+ shotP([...S.shots,...S.bolts],(m,s)=>{m.position.set(s.x/U,.95,s.y/U);const bad=S.bolts.includes(s);if(window.SHOTS)return SHOTS.pose(m,s,{bad,t});const c='rgb('+s.c+')';m.children[0].material=basic(bad?'#ffc2d4':'#fff3cf');m.children[1].material=haloMat(bad&&s.c!==GODS[0].rgb?'#ff5f92':c,.95);m.children[1].scale.setScalar(bad?1.5:1.2)});
  emberP(S.embers,(m,e)=>{m.position.set(e.x/U,.4+Math.sin(e.ph)*.1,e.y/U);m.rotation.y=e.ph*.6;m.scale.setScalar((e.t<3?.6+.3*Math.sin(t*12):1)*(.8+e.v*.03))});
  ringP(S.fx.filter(f=>f.ring),(m,f)=>{m.position.x=f.x/U;m.position.z=f.y/U;m.scale.setScalar(Math.max(.01,f.r/U*(1.02-Math.max(0,f.t))));m.material.color.set(f.c);m.material.opacity=clamp(f.t*2,0,1)});
  fireP(S.fires,(m,f)=>{const q=Math.min(1,f.t/.5,(f.T-f.t)*4+.2);m.position.set(f.x/U,.05,f.y/U);m.scale.set(.42*q,.5*q*fl(f.ph),.42*q)});
@@ -730,7 +732,7 @@ function warm(){const tmp=[],p=S.p,put=(v,i)=>{v.position.set(p.x/U+(i%6-2.5)*.9
  const G=heroPose?.H?.gear,old=S.gear&&[S.gear.t,S.gear.g];
  try{for(let t=0;t<3;t++){if(G?.set)G.set(t,t%3);R3.compile(scene3,eye);R3.render(scene3,eye)}}catch(e){}
  /* a dash afterimage too: draw one frame with a fake afterimage in the trail, then drop it */
- try{const tr=S.trail;S.trail=[{x:p.x,y:p.y+60,a:0,hot:false,t:.3,T:.38,ph:0,g:true}];draw(0,0);S.trail=tr}catch(e){}
+ try{const tr=S.trail;S.trail=[{x:p.x,y:p.y+60,a:0,hot:false,t:.3,T:.38,ph:0,g:true}];const sh=S.shots,bo=S.bolts;S.shots=[0,1,2].map(g=>({x:p.x+40*g,y:p.y+80,vx:300,vy:0,c:GODS[g].rgb,by:g?'lamp':'you'}));S.bolts=[{x:p.x,y:p.y+120,vx:-200,vy:0,c:'255,95,146'}];draw(0,0);S.trail=tr;S.shots=sh;S.bolts=bo}catch(e){}
  for(const v of tmp)scene3.remove(v);try{if(G?.set&&old)G.set(old[0],old[1])}catch(e){}}
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();try{if(checkpoint&&mode!=='end')sessionStorage.setItem('lt-resume',JSON.stringify(checkpoint))}catch(x){}
  const m=document.createElement('div');m.textContent='The graphics card reset. Reloading your night...';m.style.cssText='position:fixed;inset:0;display:grid;place-items:center;background:#0d060c;color:#f3dcae;font:20px Georgia,serif;z-index:99';document.body.append(m);setTimeout(()=>location.reload(),1200)});
