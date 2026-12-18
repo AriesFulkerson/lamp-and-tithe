@@ -3,7 +3,17 @@ function heroBody({T,U,TAU,G,hero3,flame3,sprite,mesh,merge,paint,clamp,turn,cal
 /* The Meshy Lamplighter. Legs follow where you walk, the body faces where you aim, and one hand carries the lantern staff and the other the book. */
 const HERO=window.MODELS?.hero&&window.loadRig?loadRig(T,MODELS.hero,1.75):null;
 if(!HERO)return null;{hero3.clear();hero3.add(HERO.root);hero3.u={d:0};
- HERO.mat.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*(.16+smoothstep(.45,.65,diffuseColor.b)*1.3);')};/* only the pale eyes are this blue-white, so only they glow; the rest gets a small lift so he reads in the dark */
+ /* gear dyes: the teal hood (head bones), the teal robe (everything else) and the bare hands (hand bones) can each be recolored. w = 0 keeps the model's own color */
+ const dye=HERO.dye={uHood:{value:new T.Vector4()},uCloak:{value:new T.Vector4()},uGlove:{value:new T.Vector4()}},ix=n=>HERO.bones.findIndex(b=>b.name===n);
+ const headB=['Neck','Head','HeadTop_End','headfront'].map(ix).filter(i=>i>=0),handB=HERO.bones.map((b,i)=>/Hand/.test(b.name)?i:-1).filter(i=>i>=0);
+ const has=(v,L)=>'('+L.map(i=>v+'=='+i+'.').join('||')+'?1.:0.)',wsum=L=>[0,1,2,3].map(k=>'skinWeight['+k+']*'+has('skinIndex['+k+']',L)).join('+');
+ HERO.mat.onBeforeCompile=q=>{Object.assign(q.uniforms,dye);
+  q.vertexShader='varying float vHd;varying float vHn;\n'+q.vertexShader.replace('#include <skinning_vertex>','#include <skinning_vertex>\nvHd='+wsum(headB)+';vHn='+wsum(handB)+';');
+  q.fragmentShader='uniform vec4 uHood;uniform vec4 uCloak;uniform vec4 uGlove;varying float vHd;varying float vHn;\n'+q.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  {vec3 c=diffuseColor.rgb;float L=dot(c,vec3(.2126,.7152,.0722));float teal=step(c.r*2.,c.g)*step(c.r*2.,c.b);float brown=step(c.g*1.5,c.r)*step(c.b,c.g)*step(L,.3);
+   vec4 cl=vHd>.5?uHood:uCloak;if(teal>.5&&vHn<.5&&cl.w>.5)diffuseColor.rgb=cl.rgb*(L/.258);
+   if(brown>.5&&vHn>.5&&uGlove.w>.5)diffuseColor.rgb=uGlove.rgb*(L/.13);}`)
+  .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*(.16+smoothstep(.45,.65,diffuseColor.b)*1.3);')};/* only the pale eyes are this blue-white, so only they glow; the rest gets a small lift so he reads in the dark */
  const GE=HERO.gear=heroGear(T,HERO,hero3,{merge,G,flame3,sprite});HERO.f=GE.f;HERO.lan=GE.staff;
  const A=HERO.act;HERO.w={};for(const n in A){A[n].play();HERO.w[n]=n==='Idle_3'?1:0;if(n!=='Idle_3'&&n!=='Running'){A[n].setLoop(T.LoopOnce);A[n].clampWhenFinished=true}}A.Dead.timeScale=1.5;A.Roll_Dodge_1.timeScale=2.6;A.mage_soell_cast_7.timeScale=1.7;A.Hit_Reaction.timeScale=1.3;
  Object.assign(HERO,{mv:0,roll:0,hit:0,cast:0,inv:0,lamps:0,legs:0,hold:1,state:''})}
@@ -13,6 +23,8 @@ const CN=40,CR=[[0,0],[.22,0],[.44,0],[.66,0],[.88,0],[.88,1],[.96,1],[1,1],[.95
  g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('color',new T.BufferAttribute(col,3));g.setIndex(idx);
  const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:0,side:T.DoubleSide}));m.material.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*.16;')};
  m.frustumCulled=false;m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;HERO.root.add(m);m.lift=new Float32Array(n);return m})();
+/* cloak items recolor the cape: main cloth and trim (the gear kit calls this) */
+HERO.gear.capeTint=(main,trim,lin)=>{const col=cape.geometry.attributes.color.array,c=new T.Color();CR.forEach(([s,tr],r)=>{for(let i=0;i<CN;i++){const fold=Math.cos(i/CN*TAU*10);c.set(tr?trim:main);if(lin)c.convertSRGBToLinear();c.multiplyScalar(tr?1:.86+.16*s+.05*fold);col.set([c.r,c.g,c.b],(r*CN+i)*3)}});cape.geometry.attributes.color.needsUpdate=true};
 const cM=new T.Matrix4(),cI=new T.Matrix4(),ca=new T.Vector3(),cb=new T.Vector3(),cInv=HERO.skin.skeleton.boneInverses[HERO.bones.indexOf(HERO.bone.Spine2)];
 function drape(dt){const b=HERO.bone,P=cape.geometry.attributes.position.array,L=cape.lift,n=L.length,want=new Float32Array(n),R=.15;
  HERO.root.updateMatrixWorld(true);cM.multiplyMatrices(b.Spine2.matrixWorld,cInv);cI.copy(HERO.root.matrixWorld).invert();cape.matrix.multiplyMatrices(cI,cM);cape.matrixWorldNeedsUpdate=true;cI.copy(cM).invert();
@@ -44,7 +56,7 @@ function heroPose(p,dt,t,fl,dead,k){const{S,mode}=now(),H=HERO,A=H.act,ease=1-Ma
   point3(b.RightArm,-.3,-1+f*.55,.22+f*.7,H.hold*.95);point3(b.RightForeArm,-.06,-.12+f*.35+sway,1,H.hold*.95);
   point3(b.LeftArm,.3,-1,.22,H.hold*.9);point3(b.LeftForeArm,K.fore[0],K.fore[1],K.fore[2],H.hold*.9)}
  /* the hands keep some hold on the staff and book through a dash, a cast or a flinch, so the props don't flail */
- H.gear.pose(st==='Dead'?H.hold:Math.max(H.hold,st==='Roll_Dodge_1'?.45:.65),H.hold>.01?clamp(p.cd/.2,0,1):0);drape(dt);H.f.scale.set(.3,.3*fl(1)*1.1,.3)}
+ H.gear.pose(st==='Dead'?H.hold:Math.max(H.hold,st==='Roll_Dodge_1'?.45:.65),H.hold>.01?clamp(p.cd/.2,0,1):0);drape(dt);const fq=.3*(H.gear.fs||1);H.f.scale.set(fq,fq*fl(1)*1.1,fq)}
 heroPose.H=HERO;return heroPose}
 /* The Lamplighter's staff (right hand) and book (left hand), matched to the statue sculpt, and the grip that holds them.
    Each hand gets a "grip frame" worked out from its own bones at rest: x runs along the knuckles (index side for the right hand),
@@ -83,4 +95,55 @@ function heroGear(T,H,hero3,{merge,G,flame3,sprite}){
  function pose(hold,f){curl('Right',K.curlR,K.thumbR);curl('Left',K.curlL,K.thumbL);
   aim('Right',sa.set(-.12,1,.12+f*1.1),sz.set(1,0,.35),hold);aim('Left',sa.fromArray(K.bookY),sz.fromArray(K.bookZ),hold*.9,true);
   const c=hollow('Right');staff.position.set(K.staff[0],c.y+K.staff[1],c.z+K.staff[2]);book.position.fromArray(K.book)}
- return{staff,book,f,pl,grip,pose}}
+
+ /* ---- lantern looks: HERO.gear.set(tier, god). tier 0 Ash (plain), 1 Ember, 2 Pyre; god -1 none, 0 Vael, 1 Ysme, 2 Korr.
+    Only the flame (and Pyre's faint halo) is bright; each tier makes the lantern bigger and the flame larger. */
+ const dec=new T.Group();up.add(dec);if(gl.material)gl.material=gl.material.clone();let lk='';const api={staff,book,f,pl,grip,pose,set,kit,fs:1};
+ const FL=['#ffc46a','#ff7a3a','#cdeeff','#ffe066'],MET=['#4a3a2e','#2a2024','#cfe0ea','#d9a92e'],B=c=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:.55,depthWrite:false,side:T.DoubleSide});
+ const ring=(r,t,c,y)=>[new T.TorusGeometry(r,t,6,20),c,[0,y,0],[Math.PI/2,0,0]];
+ function set(t,g){t=Math.max(0,Math.min(2,t|0));g=g==null||g<0?-1:g|0;const k=t+','+g;if(k===lk)return;lk=k;dec.clear();
+  const gi=g+1,met=t===2&&g<0?gold:MET[gi],fc=FL[gi],parts=[];
+  f.outer?.material.color.set(fc);gl.material?.color?.set(fc);pl.color.set(fc);glass.material.color.set(g===1?'#a9e2ff':'#ffcf7a');glass.material.opacity=g===1?.4:.28;
+  api.fs=[1,1.25,1.5][t];pl.intensity=[1.5,1.8,2.1][t];pl.distance=[4,4.6,5.2][t];
+  if(t>=1){/* Ember: a heavier outer cage with two rings and wax running off the roof */
+   for(const[a,b]of[[1,1],[1,-1],[-1,1],[-1,-1]])parts.push([G.box(.03,.31,.03),met,[a*.128,1.2,b*.128]]);parts.push(ring(.18,.016,met,1.055),ring(.18,.016,met,1.345));
+   for(const[x,z,l]of[[.1,.105,.07],[-.06,.105,.11],[-.105,-.03,.06],[.105,-.08,.09],[.02,-.105,.05]])parts.push([G.cyl(.013,.009,l,6),'#efe3c2',[x,1.3-l/2,z]],[G.ball(.014,6),'#efe3c2',[x,1.3-l,z]])}
+  if(t>=2){/* Pyre: a crown of points, a tall finial, gold leaf on the pole and a faint halo behind the flame */
+   for(let i=0;i<6;i++){const a=i/6*Math.PI*2;parts.push([G.cyl(0,.026,.13,5),met,[Math.cos(a)*.11,1.47,Math.sin(a)*.11]])}
+   parts.push([G.cyl(0,.03,.24,6),met,[0,1.62,0]],[G.cyl(.033,.033,.045,8),gold,[0,.85,0]],[G.cyl(.033,.033,.045,8),gold,[0,.45,0]],[G.cyl(.034,.034,.05,8),gold,[0,.05,0]]);
+   const h=new T.Mesh(new T.TorusGeometry(.3,.012,6,32),B(fc));h.position.y=1.2;dec.add(h)}
+  if(t>=1&&g===0){/* Vael: black iron, spikes thrust out of the corners, red ember cracks on the roof */
+   for(const[a,b]of[[1,1],[1,-1],[-1,1],[-1,-1]])parts.push([G.cyl(0,.022,.16,5),met,[a*.17,1.37,b*.17],[b*.7,0,-a*.7]]);
+   for(const[x,z,r]of[[.04,.02,.4],[-.05,-.03,-.6],[.0,.07,1.2]]){const m=new T.Mesh(new T.BoxGeometry(.09,.006,.012),new T.MeshBasicMaterial({color:'#ff5a2a'}));m.position.set(x,1.33,z);m.rotation.y=r;dec.add(m)}}
+  if(t>=1&&g===1){/* Ysme: pale glass-blue metal and a pair of moth wings on the cage */
+   for(const sd of[1,-1])parts.push([G.ball(.1,10),'#e8f4fa',[sd*.21,1.25,0],[0,0,sd*.45],[1.3,.85,.12]],[G.ball(.035,8),'#7fb6d6',[sd*.23,1.27,.012],[0,0,0],[1,1,.3]])}
+  if(t>=1&&g===2){/* Korr: gold, with short chains hanging from the lower ring */
+   for(const[x,z]of[[.13,.1],[-.13,.1],[0,-.16]])for(let i=0;i<4;i++)parts.push([new T.TorusGeometry(.018,.005,5,10),met,[x,1.03-i*.034,z],[0,i%2?Math.PI/2:0,0]])}
+  if(parts.length)dec.add(P(parts))}
+ /* ---- clothing looks: HERO.gear.kit({hood,cloak,gloves}) with item ids from the game's ITEMS, or null */
+ const matD=mat.clone();matD.side=T.DoubleSide;matD.onBeforeCompile=mat.onBeforeCompile;const PD=parts=>{const m=new T.Mesh(merge(parts),matD);m.castShadow=true;return m};
+ const veilM=new T.MeshStandardMaterial({color:'#dfeaee',transparent:true,opacity:.55,roughness:.5,side:T.DoubleSide,depthWrite:false});
+ const head=new T.Group(),hands={Right:new T.Group(),Left:new T.Group()};bone.Head.add(head);bone.RightHand.add(hands.Right);bone.LeftHand.add(hands.Left);
+ /* sizes below are in the model's own units, around the head bone (front is +z, the hood's face hole is at z .27) and the hand bone (fingers along +y) */
+ const shell=(r,gap,th,c,p,sc)=>[new T.SphereGeometry(r,24,14,Math.PI/2+gap/2,Math.PI*2-gap,0,th),c,p,[0,0,0],sc];
+ const arc=(r,len,h,c,y,open)=>[new T.CylinderGeometry(r,r,h,24,1,true,-len/2,len),c,[0,y,0]];
+ /* each item: a dye for the model's own hood / robe / hands, plus a few small pieces where the item has them */
+ const HOOD={
+  cowl:{c:'#7a7168',m:()=>[PD([[G.cyl(.1,.015,.3,10),'#7a7168',[0,.02,-.34],[-.55,0,0]]])]},
+  khood:{c:'#4a2c1c',m:()=>[PD([arc(.3,2.1,.17,'#3a2216',.13),[G.box(.3,.012,.02),'#b8501e',[0,.15,.3]],...[-.09,0,.09].map(x=>[G.box(.012,.12,.02),'#b8501e',[x,.14,.3]])])]},
+  veil:{c:'#3c5468',m:()=>{const v=new T.Mesh(new T.CylinderGeometry(.3,.34,.36,24,1,true,-1.05,2.1),veilM);v.position.y=.22;return[v,PD([[G.ball(.035,8),'#a9e2ff',[0,.42,.3]]])]}},
+  bhelm:{c:'#8a6c32',m:()=>{const pts=[[.31,-.04],[.37,-.02],[.36,.08],[.33,.3],[.28,.48],[.19,.62],[.07,.7],[0,.72]].map(a=>new T.Vector2(a[0],a[1]));
+   return[PD([[new T.LatheGeometry(pts,24,.75,Math.PI*2-1.5),'#9a7a3a',[0,0,-.04]],[G.ball(.06,8),'#7a5e2a',[0,.75,-.04]]])]}}};
+ const GLOVE={
+  awraps:{c:'#d6ccb8',m:()=>[...[.03,.07].map((y,i)=>[new T.TorusGeometry(.07,.008,5,16),'#a89c86',[.015,y,.012],[Math.PI/2,0,(i-.5)*.25],[1,.8,1]])]},
+  kgaunt:{c:'#3e2618',m:()=>[[G.cyl(.09,.066,.1,12),'#3e2618',[.015,-.01,.012]],[new T.TorusGeometry(.09,.012,6,18),'#b8501e',[.015,-.06,.012],[Math.PI/2,0,0]]]},
+  cgloves:{c:'#22343a',m:()=>[[G.cyl(.072,.066,.045,12),'#e8e6dc',[.015,.02,.012]]]},
+  fists:{c:'#55555e',m:()=>[[new T.TorusGeometry(.085,.016,6,16),'#8a8a94',[.015,.145,.012],[Math.PI/2,0,0],[1,.75,1]],[new T.TorusGeometry(.075,.012,6,16),'#6a6a74',[.015,.04,.012],[Math.PI/2,0,0],[1,.8,1]]]}};
+ const CAPE={pmantle:['#7d746b','#b5aa9a'],kcoat:['#5a3524','#c2662e'],dmantle:['#2e5560','#a7cfc6'],rcloak:['#7a6038','#d4b25a']};let kk='';
+ const dv=(u,c)=>{if(c){const k=new T.Color(c).convertSRGBToLinear();u.value.set(k.r,k.g,k.b,1)}else u.value.w=0};
+ function kit(eq){eq=eq||{};const k=[eq.hood,eq.cloak,eq.gloves].join();if(k===kk)return;kk=k;const D=H.dye||{},h=HOOD[eq.hood],g=GLOVE[eq.gloves],c=CAPE[eq.cloak];
+  head.clear();if(h)for(const o of h.m())head.add(o);
+  for(const sd of['Right','Left']){hands[sd].clear();if(g){const m=P(g.m());if(sd==='Left'){m.scale.x=-1;m.material=matD}hands[sd].add(m)}}
+  if(D.uHood){dv(D.uHood,h?.c);dv(D.uCloak,c?.[0]);dv(D.uGlove,g?.c)}
+  api.capeTint?.(...(c?[c[0],c[1],1]:['#3d97a3','#c99a4a']))}
+ return api}
