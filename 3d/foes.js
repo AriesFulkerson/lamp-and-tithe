@@ -36,12 +36,6 @@ function foeKit(T){
  /* a small candle flame: a glow card that always faces the camera */
  let flameTex;const flame=()=>{if(!flameTex){const c=document.createElement('canvas');c.width=32;c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(16,40,1,16,36,26);g.addColorStop(0,'rgba(255,250,220,1)');g.addColorStop(.3,'rgba(255,200,100,.9)');g.addColorStop(1,'rgba(255,120,30,0)');x.fillStyle=g;x.fillRect(0,0,32,64);flameTex=new T.CanvasTexture(c)}
   const s=new T.Sprite(new T.SpriteMaterial({map:flameTex,color:'#ffd08a',transparent:true,depthWrite:false,blending:T.AdditiveBlending}));return s};
- /* the Tallow Knight's tower shield: a slab of pale wax with a rim and drips (game units) */
- function shield(){const g=new T.Group(),wax=new T.MeshStandardMaterial({color:'#8a7650',roughness:.75,emissive:'#0e0a05'}),rim=new T.MeshStandardMaterial({color:'#7a6440',roughness:.7,emissive:'#0c0804'});
-  const slab=new T.Mesh(new T.BoxGeometry(.95,1.35,.12,1,1,1),wax);const top=new T.Mesh(new T.CylinderGeometry(.475,.475,.12,16,1,false,-Math.PI/2,Math.PI),wax);top.rotation.x=Math.PI/2;top.position.y=.675;
-  const band=new T.Mesh(new T.BoxGeometry(1.01,.1,.16),rim);band.position.y=.2;const boss=new T.Mesh(new T.SphereGeometry(.12,12,8),rim);boss.position.set(0,.45,.08);boss.scale.z=.6;g.add(slab,top,band,boss);
-  for(const[x,l]of[[-.36,.22],[-.12,.34],[.15,.18],[.33,.28]]){const d=new T.Mesh(new T.CylinderGeometry(.035,.028,l,6),wax);d.position.set(x,-.675-l/2+.03,.05);const b=new T.Mesh(new T.SphereGeometry(.045,8,6),wax);b.position.set(x,-.675-l+.03,.05);g.add(d,b)}
-  g.traverse(o=>{if(o.isMesh)o.castShadow=true});g.mats=[wax,rim];return g}
  /* tips of the candles on the knight's crown, found once from the model: the highest point of each little cluster at the top */
  function tips(R){const p=R.skin.geometry.attributes.position,bb=R.skin.geometry.boundingBox,top=bb.max.y-(bb.max.y-bb.min.y)*.06,pts=[];
   for(let i=0;i<p.count;i++){const y=p.getY(i);if(y<top)continue;const x=p.getX(i),z=p.getZ(i),c=pts.find(q=>Math.hypot(q.x-x,q.z-z)<(bb.max.y-bb.min.y)*.03);if(!c)pts.push(new T.Vector3(x,y,z));else if(y>c.y)c.set(x,y,z)}
@@ -58,8 +52,8 @@ function foeKit(T){
   if(k==='husk'||k==='boss'||k==='knight'||k==='thief'){const R=loadRig(T,M[name],bn?BOSS[bn]:H[k]);R.mat.emissiveMap=R.mat.map;R.mat.emissive=new T.Color(.16,.16,.16);u.R=R;u.mats.push(R.mat);g.add(R.root);
    if(R.act.Punch_Forward_with_Both_Fists)R.act.Punch=R.act.Punch_Forward_with_Both_Fists;
    u.cur=null;u.play=(n,f=.25,once)=>{if(u.cur===n)return;const a=R.act[n];a.reset();a.setLoop(once?T.LoopOnce:T.LoopRepeat);a.clampWhenFinished=!!once;a.fadeIn(f).play();if(u.cur)R.act[u.cur].fadeOut(f);u.cur=n};u.play(k==='thief'?'Running':'Walking',0);
-   if(k==='knight'){/* the game shows u.shield while the armor holds and hides it once it melts */
-    u.shield=shield();u.shield.scale.setScalar(.75);u.shield.position.set(.42,1.05,.62);u.shield.rotation.y=.3;g.add(u.shield);u.mats.push(...u.shield.mats);
+   if(k==='knight'){
+    /* the game shows u.shield while the wax armor holds: here that lights the whole body a warm wax amber instead of a prop */u.shield=new T.Object3D();g.add(u.shield);
     /* a flame on each candle of the crown, riding the neck bone so they move with the body */
     R.root.updateMatrixWorld(true);const nb=R.bone.Neck||R.bone.Spine2,s=R.root.scale.x;u.crown=tips(R).map(p=>{const f=flame();p.applyMatrix4(R.skin.matrixWorld);nb.worldToLocal(p);f.position.copy(p);f.position.y+=.07/s;f.scale.set(.13/s,.22/s,1);nb.add(f);return f})}
    if(k==='thief'){u.hand=new T.Vector3();u.top=null}
@@ -75,11 +69,11 @@ function foeKit(T){
    const bb=geo(name).boundingBox,s=k==='moth'?H.moth/(bb.max.x-bb.min.x):H[k]/(bb.max.y-bb.min.y);me.scale.setScalar(s);
    me.position.y=k==='moth'?0:-bb.min.y*s}
   return g}
- const pale=new T.Color('#cfc6dc'),white=new T.Color(1,1,1),dim=new T.Color(.16,.16,.16),tmp=new T.Color();
+ const pale=new T.Color('#cfc6dc'),white=new T.Color(1,1,1),wax=new T.Color('#4a3010'),dim=new T.Color(.16,.16,.16),tmp=new T.Color();
  function pose(v,e,o){const w=v.u,dt=o.dt,br=o.br;
   /* a hit flashes the body white, a broken foe goes pale */
   const hit=e.hit>0?1:0;w.fl=Math.max(hit,(w.fl||0)-dt*8);
-  for(const m of w.mats){if(!m.map){m.emissiveIntensity=1+w.fl*2;continue}m.color.copy(br?pale:white);m.emissive.copy(tmp.copy(dim).lerp(white,w.fl*.85+(br?.12:0)))}
+  for(const m of w.mats){if(!m.map){m.emissiveIntensity=1+w.fl*2;continue}m.color.copy(br?pale:white);tmp.copy(dim);if(w.shield){w.wx=(w.wx||0)+((w.shield.visible&&!br?1:0)-(w.wx||0))*Math.min(1,dt*4);tmp.lerp(wax,w.wx*(.8+.2*Math.sin((o.t||0)*3)))}m.emissive.copy(tmp.lerp(white,w.fl*.85+(br?.12:0)))}
   const x=v.position.x,z=v.position.z,sp=w.px==null?0:Math.hypot(x-w.px,z-w.pz)/Math.max(dt,1e-3);w.px=x;w.pz=z;w.spd=(w.spd||0)+(sp-(w.spd||0))*Math.min(1,dt*6);
   if(w.S){const S=w.S;S.u.uT.value=o.t+(e.ph||0);
    if(e.k==='moth'){w.body.position.y=1.1+o.bob*.16;S.u.uF.value=Math.sin(e.ph*3.2)*.75+.15;w.body.rotation.x=.12}
@@ -119,7 +113,7 @@ function foeKit(T){
   if(w.hand&&w.carry){v.updateMatrixWorld(true);R.bone.RightHand.getWorldPosition(w.hand);v.worldToLocal(w.hand);
    if(w.carry!==w.top?.c){w.carry.rotation.set(0,0,0);w.carry.position.set(0,0,0);v.updateMatrixWorld(true);const b=new T.Box3().setFromObject(w.carry);w.top={c:w.carry,h:(b.max.y-v.getWorldPosition(new T.Vector3()).y)/v.scale.y}}
    w.carry.position.set(w.hand.x,w.hand.y-w.top.h*.92,w.hand.z+.05);w.carry.rotation.set(0,0,Math.sin(o.t*9)*.15)}
-  if(w.shield){/* the shield rides with the stride */w.shield.position.y=.95+Math.abs(Math.sin(o.t*4))*.04*clamp(w.spd,0,1);w.shield.rotation.x=-.05}
+  
   /* the staff stays upright in the right hand: leaning forward a little, more while casting or kneeling */
   if(w.st&&w.boss==='snuffer'){v.updateMatrixWorld(true);R.bone.RightHand.getWorldPosition(w.hand);R.bone.RightForeArm.getWorldPosition(w.arm);v.worldToLocal(w.hand);v.worldToLocal(w.arm);const fw=w.hand.clone().sub(w.arm),L=fw.length()||1;
    /* grip point: past the wrist, inside the closed fist */
