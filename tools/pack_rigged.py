@@ -39,7 +39,7 @@ if os.environ.get('ROBE'):  # ROBE=1: legs hidden under a robe, so leg bones han
         for q,x in zip(a,b):q=hip if leg(q) else q;acc_[q]=acc_.get(q,0)+x
         top=sorted(acc_.items(),key=lambda x:-x[1])[:4];top+=[(0,0)]*(4-len(top));nj.append(tuple(a for a,_ in top));nw.append(tuple(b for _,b in top))
     jo,we=nj,nw
-if name=='hero':
+if name=='hero' and os.environ.get('CUTCAPE'):  # CUTCAPE=1 only for the first Lamplighter, whose short cape sat under his sleeves
     import fix_cloak;pos,nor,jo,we=fix_cloak.fix(pos,nor,jo,we,ind,{N[i]['name'].replace('mixamorig:',''):q for q,i in enumerate(J)})
 w=[]
 for t in we:
@@ -60,7 +60,8 @@ for a in j['animations']:
         rest=bones[bi][3 if path=='rotation' else 2]
         if all(max(abs(x-y) for x,y in zip(k,rest))<.002 for k in v):continue
         tr.append([bi,e64('h',map(q16,flat(v))) if path=='rotation' else [round(x,4) for x in flat(v)]])
-    clips[{'Hit_Reaction':'Hit','Kneel_on_One_Knee_and_Stand':'Kneel','mage_soell_cast':'Cast','Charged_Ground_Slam':'Slam','Male_Head_Down_Charge':'Charge','Shouting_Angrily':'Roar'}.get(a['name'],a['name'])]={'t':T,'tr':tr}  # short names the game uses
+    ren={} if name=='hero' else {'Hit_Reaction':'Hit','Kneel_on_One_Knee_and_Stand':'Kneel','mage_soell_cast':'Cast','Charged_Ground_Slam':'Slam','Male_Head_Down_Charge':'Charge','Shouting_Angrily':'Roar'}  # short names the game uses (hero.js keeps the full names)
+    clips[ren.get(a['name'],a['name'])]={'t':T,'tr':tr}
     h=[t[1] for t in tr if isinstance(t[1],list)]
     print(a['name'],'keys',len(T),'tracks',len(tr),'hips start/end',h and (h[0][:3],h[0][-3:]))
 d=tempfile.mkdtemp();fi,fo=os.path.join(d,'i.png'),os.path.join(d,'o.jpg')

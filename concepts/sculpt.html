@@ -1,6 +1,6 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>Concept sculpts</title><style>body{margin:0;background:#cfcac6}canvas{display:block}</style></head><body><canvas id="c"></canvas>
 <script>
-// Sculpts drawn as math shapes. shape: 0 lamplighter, 1 Vael, 2 Ysme, 3 Korr, 4-11 foes and arena, 12 Wick-Eater, 13 Tallow Knight, 14 Lantern Thief, 15 Ashen Abbot, 16 Kiln-Mother, 17 Bellringer, 18 Hollow Organist, 19 Drowned Cantor, 20 chest
+// Sculpts drawn as math shapes. shape: 0 lamplighter, 1 Vael, 2 Ysme, 3 Korr, 4-11 foes and arena, 12 Wick-Eater, 13 Tallow Knight, 14 Lantern Thief, 15 Ashen Abbot, 16 Kiln-Mother, 17 Bellringer, 18 Hollow Organist, 19 Drowned Cantor, 20 chest, 21-23 Ash, Ember and Pyre staffs
 const head=`#version 300 es
 precision highp float;out vec4 o;uniform vec2 res,off;uniform float yaw,pitch,zoom,cy;
 float hash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -398,6 +398,56 @@ vec2 map(vec3 p){vec2 r=vec2(1e3,0);vec3 q=vec3(abs(p.x),p.y,abs(p.z));float n=n
  r=U(r,box(q-vec3(.41,.02,.27),vec3(.04,.04,.04),.01),8.);r=U(r,box(q-vec3(.41,.37,.27),vec3(.04,.03,.04),.01),8.);
  r=U(r,box(p-vec3(0,.37,.29),vec3(.06,.07,.015),.01),8.);r=U(r,box(p-vec3(0,.36,.302),vec3(.01,.025,.01),.002),6.);
  return r;}
+`,`// 21 Ash staff: a plain wooden pole with brass bands, and a square brass lantern with a pointed roof and a hanging ring (as on the statue)
+float lantern(vec3 l){vec3 q=vec3(abs(l.x),l.y,abs(l.z));float d=cone(l,-.07,.03,.048,.07,.01);
+ d=min(d,box(l-vec3(0,.05,0),vec3(.13,.02,.13),.01));d=min(d,box(q-vec3(.105+.02*l.y,.2,.105+.02*l.y),vec3(.014,.15,.014),.004));
+ d=min(d,box(l-vec3(0,.37,0),vec3(.155,.02,.155),.008));d=min(d,pcone(l,4.,.38,.52,.185,.02,.008));
+ d=min(d,cap(l,vec3(0,.5,0),vec3(0,.57,0),.016,.016));d=min(d,tor(vec3(l.x,l.z,l.y-.625),.042,.012));
+ d=min(d,box(vec3(q.x,l.y,l.z)-vec3(.115,.2,0),vec3(.006,.14,.005),.002));d=min(d,box(vec3(l.x,l.y,q.z)-vec3(0,.2,.115),vec3(.005,.14,.006),.002));
+ return d;}
+vec2 map(vec3 p){vec2 r=vec2(1e3,0);float n=noise(p*vec3(40.,3.,40.))-.5;
+ r=U(r,cap(p,vec3(0,.04,0),vec3(0,1.74,0),.044,.038)-n*.004,1.);
+ for(int i=0;i<4;i++){float y=float[4](.06,.72,1.12,1.5)[i];r=U(r,cone(p-vec3(0,y,0),-.03,.03,.054,.052,.01),8.);}
+ r=U(r,lantern(p-vec3(0,1.74,0)),8.);r=U(r,cap(p,vec3(0,1.8,0),vec3(0,1.85,0),.03,.026),2.);
+ return r;}
+`,`// 22 Ember staff: charred wood with glowing cracks, iron collars, a leather-wrapped grip, an iron foot spike, and a heavier iron lantern with an outer cage, two rings and wax running off the roof
+float lantern(vec3 l){vec3 q=vec3(abs(l.x),l.y,abs(l.z));float d=cone(l,-.08,.03,.05,.075,.01);
+ d=min(d,box(l-vec3(0,.05,0),vec3(.14,.022,.14),.01));d=min(d,box(q-vec3(.115,.2,.115),vec3(.016,.15,.016),.004));
+ d=min(d,box(q-vec3(.165,.2,.165),vec3(.016,.19,.016),.005));
+ d=min(d,tor(l-vec3(0,.06,0),.2,.016));d=min(d,tor(l-vec3(0,.35,0),.2,.016));
+ d=min(d,box(l-vec3(0,.38,0),vec3(.165,.022,.165),.008));d=min(d,pcone(l,4.,.39,.55,.2,.02,.008));
+ d=min(d,cap(l,vec3(0,.53,0),vec3(0,.6,0),.017,.017));d=min(d,tor(vec3(l.x,l.z,l.y-.655),.045,.013));
+ d=min(d,box(vec3(q.x,l.y,l.z)-vec3(.125,.2,0),vec3(.007,.14,.006),.002));d=min(d,box(vec3(l.x,l.y,q.z)-vec3(0,.2,.125),vec3(.006,.14,.007),.002));
+ return d;}
+float wax(vec3 l){float d=1e3;for(int i=0;i<6;i++){float a=float(i)*1.05+.3,rr=.175;vec3 c=vec3(clamp(cos(a)*rr*1.3,-.17,.17),.385,clamp(sin(a)*rr*1.3,-.17,.17));float len=.05+.04*fract(float(i)*.61);d=min(d,cap(l,c,c-vec3(0,len,0),.017,.012));d=min(d,length(l-c+vec3(0,len,0))-.017);}return d;}
+vec2 map(vec3 p){vec2 r=vec2(1e3,0);float n=noise(p*vec3(40.,3.,40.))-.5,a=atan(p.z,p.x);
+ float pole=cap(p,vec3(0,.1,0),vec3(0,1.74,0),.047,.04)-n*.006;r=U(r,pole,1.);
+ float cr=abs(fract(a/6.2831853*5.+p.y*1.7+.3*noise(p*vec3(3.,9.,3.)))-.5);float crack=max(pole+.004,.02-(.5-cr)*.0+(cr-.025));
+ r=U(r,max(pole-.003,cr-.035),9.);
+ r=U(r,cone(p,-.08,.14,.0,.05,.004),8.);r=U(r,cone(p-vec3(0,.14,0),-.04,.04,.058,.056,.01),8.);
+ for(int i=0;i<3;i++){float y=float[3](.5,1.06,1.48)[i];r=U(r,cone(p-vec3(0,y,0),-.025,.025,.06,.06,.01),8.);}
+ vec3 g=p-vec3(0,.78,0);float wr=abs(fract(g.y*28.+a/6.2831853)-.5)*.036;r=U(r,max(length(p.xz)-.056-wr*.5,abs(g.y)-.16),2.);
+ vec3 l=p-vec3(0,1.74,0);r=U(r,lantern(l),8.);r=U(r,wax(l),3.);
+ return r;}
+`,`// 23 Pyre staff: dark wood in gold sleeves with a gold strand spiralling up, a set red gem, a gold foot spike, and a gold lantern with a crown of points, a tall finial and a ring
+float lantern(vec3 l){vec3 q=vec3(abs(l.x),l.y,abs(l.z));float d=cone(l,-.1,.03,.05,.08,.01);
+ d=min(d,box(l-vec3(0,.05,0),vec3(.15,.024,.15),.01));d=min(d,box(q-vec3(.12+.025*l.y,.2,.12+.025*l.y),vec3(.017,.15,.017),.004));
+ d=min(d,tor(l-vec3(0,.2,0),.215,.014));
+ d=min(d,box(l-vec3(0,.38,0),vec3(.175,.024,.175),.008));d=min(d,pcone(l,4.,.39,.56,.2,.03,.008));
+ vec3 f=fold(l,6.);d=min(d,cone(f-vec3(.17,0,0),.39,.52,.03,.0,.004));
+ d=min(d,cone(l,.54,.78,.032,.0,.005));d=min(d,length(l-vec3(0,.6,0))-.035);d=min(d,tor(vec3(l.x,l.z,l.y-.83),.045,.013));
+ d=min(d,box(vec3(q.x,l.y,l.z)-vec3(.13,.2,0),vec3(.007,.14,.006),.002));d=min(d,box(vec3(l.x,l.y,q.z)-vec3(0,.2,.13),vec3(.006,.14,.007),.002));
+ return d;}
+vec2 map(vec3 p){vec2 r=vec2(1e3,0);float n=noise(p*vec3(40.,3.,40.))-.5,a=atan(p.z,p.x);
+ r=U(r,cap(p,vec3(0,.12,0),vec3(0,1.74,0),.048,.042)-n*.004,1.);
+ r=U(r,cone(p,-.14,.16,.0,.052,.004),8.);
+ for(int i=0;i<5;i++){float y=float[5](.18,.42,1.0,1.32,1.6)[i];r=U(r,cone(p-vec3(0,y,0),-.035,.035,.062,.06,.012),8.);}
+ float t=(p.y-.15)*3.2;float sp=length(vec2(length(p.xz)-.05,0.))+0.;vec3 s=vec3(cos(a),0,sin(a));
+ float ph=fract((a/6.2831853)-t);float sd=length(vec2(length(p.xz)-.051,(min(ph,1.-ph))/3.2*1.))-.009;r=U(r,max(sd,max(.15-p.y,p.y-1.7)),8.);
+ vec3 g=p-vec3(0,.78,0);float wr=abs(fract(g.y*28.+a/6.2831853)-.5)*.036;r=U(r,max(length(p.xz)-.058-wr*.5,abs(g.y)-.16),2.);
+ r=U(r,cone(p-vec3(0,.98,0),-.05,.05,.07,.066,.01),8.);r=U(r,ell(p-vec3(0,.98,.07),vec3(.03,.04,.02)),9.);
+ r=U(r,lantern(p-vec3(0,1.74,0)),8.);
+ return r;}
 `];
 const colors=[`
 vec3 pal(float m,vec3 p){if(m<1.2)return vec3(.05,.225,.265);if(m<1.8)return vec3(.033,.155,.20);if(m<2.2)return vec3(.33,.17,.10);if(m<2.8)return vec3(.23,.115,.075);if(m<3.2)return vec3(.78,.49,.16);if(m<3.8)return vec3(.60,.37,.13);if(m<4.5)return vec3(1.,.62,.2);if(m<5.5)return vec3(1.,.93,.72);if(m<6.5)return vec3(.022,.014,.024);return vec3(.12,.085,.09);}`,`
@@ -423,6 +473,9 @@ vec3 pal(float m,vec3 p){if(m<1.5)return vec3(.16,.18,.11);if(m<2.5)return vec3(
 `,`vec3 pal(float m,vec3 p){if(m<1.5)return mix(vec3(.34,.27,.46),vec3(.2,.16,.3),smoothstep(.4,.8,noise(p*3.)));if(m<3.5)return vec3(.8,.78,.72);if(m<4.5)return vec3(.84,.82,.78);if(m<6.5)return vec3(.03,.02,.04);if(m<8.5)return vec3(.62,.48,.22);return vec3(1.6,1.1,2.4);}
 `,`vec3 pal(float m,vec3 p){if(m<1.5)return mix(vec3(.12,.28,.32),vec3(.07,.17,.2),smoothstep(.4,.8,noise(p*3.)));if(m<2.5)return vec3(.18,.32,.16);if(m<3.5)return mix(vec3(.72,.76,.73),vec3(.5,.58,.55),smoothstep(.5,.8,noise(p*4.)));if(m<4.5)return vec3(.55,.66,.68);if(m<6.5)return vec3(.02,.03,.04);return vec3(.6,1.8,2.2);}
 `,`vec3 pal(float m,vec3 p){if(m<1.5)return mix(vec3(.46,.29,.15),vec3(.3,.18,.09),smoothstep(.3,.8,noise(vec3(p.x*2.,p.y*30.,p.z*2.))));if(m<6.5)return vec3(.03,.02,.01);return vec3(.7,.52,.22);}
+`,`vec3 pal(float m,vec3 p){if(m<1.5)return mix(vec3(.5,.32,.17),vec3(.33,.2,.1),smoothstep(.3,.8,noise(vec3(p.x*30.,p.y*2.,p.z*30.))));if(m<2.5)return vec3(.92,.86,.7);return vec3(.72,.53,.22);}
+`,`vec3 pal(float m,vec3 p){if(m<1.5)return mix(vec3(.17,.11,.08),vec3(.09,.06,.05),smoothstep(.3,.8,noise(vec3(p.x*30.,p.y*2.,p.z*30.))));if(m<2.5)return vec3(.36,.2,.11);if(m<3.5)return vec3(.93,.88,.74);if(m>8.8)return vec3(1.,.42,.12);return vec3(.12,.11,.12);}
+`,`vec3 pal(float m,vec3 p){if(m<1.5)return mix(vec3(.2,.11,.07),vec3(.12,.07,.05),smoothstep(.3,.8,noise(vec3(p.x*30.,p.y*2.,p.z*30.))));if(m<2.5)return vec3(.42,.1,.1);if(m>8.8)return vec3(1.,.16,.12);return vec3(.85,.62,.2);}
 `];
 const tail=`
 vec3 nor(vec3 p){vec2 e=vec2(.0015,0);return normalize(vec3(map(p+e.xyy).x-map(p-e.xyy).x,map(p+e.yxy).x-map(p-e.yxy).x,map(p+e.yyx).x-map(p-e.yyx).x));}
@@ -445,5 +498,5 @@ const cv=document.getElementById('c'),g=cv.getContext('webgl2',{preserveDrawingB
 function prog(i){if(progs[i])return progs[i];const P=g.createProgram();for(const[t,s]of[[g.VERTEX_SHADER,'#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}'],[g.FRAGMENT_SHADER,head.replace('precision','#define SHAPE '+i+'\nprecision')+shapes[i]+colors[i]+tail]]){const x=g.createShader(t);g.shaderSource(x,s);g.compileShader(x);if(!g.getShaderParameter(x,g.COMPILE_STATUS))throw new Error('shape '+i+': '+g.getShaderInfoLog(x));g.attachShader(P,x)}g.linkProgram(P);if(!g.getProgramParameter(P,g.LINK_STATUS))throw new Error(g.getProgramInfoLog(P));return progs[i]=P}
 g.bindVertexArray(g.createVertexArray());
 // draw one view in small tiles so the graphics card never stalls
-window.render=async(shape,yaw,pitch,size)=>{cv.width=cv.height=size;const P=prog(shape);g.useProgram(P);const u=n=>g.getUniformLocation(P,n);const z=[3.5,3.1,3.3,2.7,2.25,3.1,2.0,2.7,5.4,3.0,2.9,3.0,2.5,3.0,2.0,3.3,3.3,3.5,3.5,3.5,1.35][shape],cy=[1.42,1.22,1.36,.95,.88,1.22,1.0,1.03,2.2,1.15,.8,0.,.97,1.18,.78,1.25,1.2,1.2,1.32,1.3,.3][shape];g.uniform2f(u('res'),size,size);g.uniform2f(u('off'),0,0);g.uniform1f(u('yaw'),yaw);g.uniform1f(u('pitch'),pitch);g.uniform1f(u('zoom'),z);g.uniform1f(u('cy'),cy);g.viewport(0,0,size,size);g.enable(g.SCISSOR_TEST);const T=128;for(let y=0;y<size;y+=T)for(let x=0;x<size;x+=T){g.scissor(x,y,T,T);g.drawArrays(g.TRIANGLES,0,3);g.finish();if(x===0)await new Promise(r=>setTimeout(r))}return cv.toDataURL('image/png')};
+window.render=async(shape,yaw,pitch,size)=>{cv.width=cv.height=size;const P=prog(shape);g.useProgram(P);const u=n=>g.getUniformLocation(P,n);const z=[3.5,3.1,3.3,2.7,2.25,3.1,2.0,2.7,5.4,3.0,2.9,3.0,2.5,3.0,2.0,3.3,3.3,3.5,3.5,3.5,1.35,2.85,2.85,2.85][shape],cy=[1.42,1.22,1.36,.95,.88,1.22,1.0,1.03,2.2,1.15,.8,0.,.97,1.18,.78,1.25,1.2,1.2,1.32,1.3,.3,1.3,1.3,1.3][shape];g.uniform2f(u('res'),size,size);g.uniform2f(u('off'),0,0);g.uniform1f(u('yaw'),yaw);g.uniform1f(u('pitch'),pitch);g.uniform1f(u('zoom'),z);g.uniform1f(u('cy'),cy);g.viewport(0,0,size,size);g.enable(g.SCISSOR_TEST);const T=128;for(let y=0;y<size;y+=T)for(let x=0;x<size;x+=T){g.scissor(x,y,T,T);g.drawArrays(g.TRIANGLES,0,3);g.finish();if(x===0)await new Promise(r=>setTimeout(r))}return cv.toDataURL('image/png')};
 </script></body></html>
