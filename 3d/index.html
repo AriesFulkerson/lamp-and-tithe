@@ -291,7 +291,7 @@ function ember(x,y,v){S.embers.push({x,y,v,t:14,ph:rnd(0,6)})}
 function hurtEnemy(e,d,by){
  if(e.gone||e.safe>0)return;e.hit=.12;
  if(!e.broken){e.hp-=d;
-  if(e.hp<=e.max*BREAK){e.hp=Math.max(1,e.max*BREAK*.6);e.broken=e.k==='boss'?9:3;e.safe=.3;e.bx=e.x;e.by=e.y;if(e.lamp)elitEnd({x:e.x,y:e.y,lamp:e.lamp,done:1},0),e.lamp=null;
+  if(e.hp<=e.max*BREAK){e.hp=Math.max(1,e.max*(e.k==='boss'?.06:BREAK*.6));/* a kneeling boss must be killable in its 9 s with no build */e.broken=e.k==='boss'?9:3;e.safe=.3;e.bx=e.x;e.by=e.y;if(e.lamp)elitEnd({x:e.x,y:e.y,lamp:e.lamp,done:1},0),e.lamp=null;
    if(e.k==='boss'){e.atk=null;e.ch=0;const B=e.b||ZONES[0].boss;say(B.kneel||B.n+' kneels. Strike it down, or let it go. Either way, it leaves what it guarded.',9);S.bolts=[];snd(300,1,'sine',.1,90)}}
   return}
  e.hp-=d;if(e.hp>0)return;
