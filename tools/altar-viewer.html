@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Altar viewer</title>
+<style>body{margin:0;background:#15101c;overflow:hidden;font:14px sans-serif;color:#ddd}#s{position:fixed;left:10px;top:8px}</style></head>
+<body><div id="s">Vael · Ysme · Korr altars, loaded the way the game loads them (height 2.3, turned 30°), with a stand-in god flame at each LAMPM y</div>
+<!-- Model gen chat's check page for the god lamps (altars). ?y=1.55,1.47,1.76 to try flame heights; ?near=0|1|2 to look at one -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="../3d/models/lamp-vael.js?v=12182300"></script><script src="../3d/models/lamp-ysme.js?v=12182300"></script><script src="../3d/models/lamp-korr.js?v=12182300"></script>
+<script src="../3d/models/floor.js?v=12182200"></script><script src="../3d/rig.js?v=12182100"></script><script src="../3d/foes.js?v=12182200"></script>
+<script>
+const T=THREE,Q=new URLSearchParams(location.search),r=new T.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);r.setPixelRatio(1);r.outputEncoding=T.sRGBEncoding;r.shadowMap.enabled=true;document.body.appendChild(r.domElement);
+const sc=new T.Scene();sc.background=new T.Color('#1a1322');sc.add(new T.HemisphereLight('#c9b8e8','#3a2a30',.7));
+const sun=new T.DirectionalLight('#ffe2c0',1);sun.position.set(6,12,8);sun.castShadow=true;sc.add(sun);
+/* same as index.html model3() */
+function model3(m,h){const buf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer,g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(buf(m.pos)),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(buf(m.nor)),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(buf(m.uv)),2));g.setIndex(new T.BufferAttribute(new Uint16Array(buf(m.idx)),1));
+ g.computeBoundingBox();const q=g.boundingBox,k=h/(q.max.y-q.min.y);g.translate(0,-q.min.y,0);g.scale(k,k,k);g.rotateY(Math.PI/6);
+ const t=new T.TextureLoader().load(m.map);t.encoding=T.sRGBEncoding;t.flipY=false;t.anisotropy=8;return{geo:g,mat:new T.MeshStandardMaterial({map:t,roughness:.7,metalness:0})}}
+const F=foeKit(T);const fl=F.floor(16,10,4);fl.position.set(-8,0,-5);sc.add(fl);
+const ys=(Q.get('y')||'1.55,1.47,1.76').split(',').map(Number),cols=['#ff6a4a','#a9e2ff','#f0d23e'],names=['vael','ysme','korr'];
+const flameGeo=new T.ConeGeometry(.16,.55,12);flameGeo.translate(0,.275,0);
+names.forEach((n,i)=>{const M=model3(MODELS[n],2.3),me=new T.Mesh(M.geo,M.mat);me.castShadow=true;me.position.x=(i-1)*2.6;sc.add(me);
+ const f=new T.Mesh(flameGeo,new T.MeshBasicMaterial({color:cols[i],transparent:true,opacity:.85}));f.position.set((i-1)*2.6,ys[i],0);f.scale.setScalar(1.15);sc.add(f)});
+const cam=new T.PerspectiveCamera(35,innerWidth/innerHeight,.1,100),nr=Q.get('near');
+if(nr!=null){const x=(+nr-1)*2.6;cam.position.set(x+1.6,2.8,3.4);cam.lookAt(x,1.2,0)}else{cam.position.set(0,4.2,8.5);cam.lookAt(0,1.1,0)}
+setTimeout(()=>r.render(sc,cam),600);(function loop(){r.render(sc,cam);requestAnimationFrame(loop)})();
+</script></body></html>

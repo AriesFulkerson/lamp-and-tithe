@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Shot viewer</title>
+<style>body{margin:0;background:#15101c;overflow:hidden;font:14px sans-serif;color:#ddd}#s{position:fixed;left:10px;top:8px}</style></head>
+<body><div id="s">your fire (cream) · Vael · Ysme · Korr lamp fire · enemy bolts (pink)</div>
+<!-- Model gen chat's check page for 3d/shots.js: shots fly in circles over the Cloister floor. ?t=seconds freezes time; ?near=1 for a close look -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="../3d/models/floor.js?v=12182200"></script><script src="../3d/rig.js?v=12182100"></script><script src="../3d/foes.js?v=12182200"></script><script src="../3d/shots.js?v=12182220"></script>
+<script>
+const T=THREE,Q=new URLSearchParams(location.search),r=new T.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);r.setPixelRatio(1);r.outputEncoding=T.sRGBEncoding;document.body.appendChild(r.domElement);
+const sc=new T.Scene();sc.background=new T.Color('#1a1322');sc.add(new T.HemisphereLight('#c9b8e8','#3a2a30',.55));
+const sun=new T.DirectionalLight('#ffe2c0',.6);sun.position.set(6,12,8);sc.add(sun);
+const cam=new T.PerspectiveCamera(35,innerWidth/innerHeight,.1,200),near=Q.get('near');
+if(near){cam.position.set(1.2,2.2,4.2);cam.lookAt(0,.9,0)}else{cam.position.set(0,9,10);cam.lookAt(0,.5,0)}
+const F=foeKit(T);const fl=F.floor(20,14,4);fl.position.set(-10,0,-7);sc.add(fl);
+const U=40,kinds=[{c:'255,240,200',by:'you'},{c:'255,95,60',by:'lamp'},{c:'150,215,255',by:'lamp'},{c:'240,205,50',by:'lamp'},{c:'200,110,150',bad:1},{c:'190,90,130',bad:1}];
+const shots=[];kinds.forEach((k,i)=>{for(let j=0;j<(near?1:3);j++){const g=SHOTS.make(T);sc.add(g);shots.push({g,k,a:j*2.1+i,r:near?0:1.4+i*.55,sp:k.bad?.9:2.2,x0:near?(i-2.5)*.9:0})}});
+let t0=performance.now();
+function frame(){const t=Q.get('t')?+Q.get('t'):(performance.now()-t0)/1000;
+ for(const s of shots){const a=s.a+t*s.sp/(s.r||1)*(s.k.bad?.6:1);let x,z,vx,vy;
+  if(near){x=s.x0;z=Math.sin(t)*.05;vx=1;vy=0;const sp=s.k.bad?150:540;vx=sp;vy=0}
+  else{x=Math.cos(a)*s.r;z=Math.sin(a)*s.r;const sp=s.k.bad?150:(s.k.by==='you'?540:380);vx=-Math.sin(a)*sp;vy=Math.cos(a)*sp}
+  s.g.position.set(x,.95,z);SHOTS.pose(s.g,{...s.k,vx,vy},{bad:!!s.k.bad,t})}
+ r.render(sc,cam);requestAnimationFrame(frame)}
+frame();
+</script></body></html>
