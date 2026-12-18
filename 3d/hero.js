@@ -1,6 +1,6 @@
 /* Loaded by index.html through heroBody(game): everything it needs from the game is passed in. */
 /* The three Meshy staffs (Ash, Ember, Pyre) load from models/ beside this file; set() swaps them in as each arrives. */
-window.STAFFS_READY=window.STAFFS_READY||Promise.all(['ash','ember','pyre'].map(n=>window.MODELS?.['staff_'+n]?0:new Promise(r=>{const e=document.createElement('script');e.src=new URL('models/staff-'+n+'.js',document.currentScript.src).href;e.onload=e.onerror=r;document.head.appendChild(e)})));
+window.STAFFS_READY=window.STAFFS_READY||Promise.all(['ash','ember','pyre'].map(n=>window.MODELS?.['staff_'+n]?0:new Promise(r=>{const e=document.createElement('script');e.src=new URL('models/staff-'+n+'.js?v=12172334',document.currentScript.src).href;e.onload=e.onerror=r;document.head.appendChild(e)})));
 function heroBody({T,U,TAU,G,hero3,flame3,sprite,mesh,merge,paint,clamp,turn,calm,now}){
 /* The Meshy Lamplighter. Legs follow where you walk, the body faces where you aim, and one hand carries the lantern staff and the other the book. */
 const HERO=window.MODELS?.hero&&window.loadRig?loadRig(T,MODELS.hero,1.75):null;
@@ -67,8 +67,8 @@ function heroGear(T,H,hero3,{merge,G,flame3,sprite}){
  const book=P([[G.box(.2,.27,.072),'#5c2418',[0,0,0]],[G.box(.19,.25,.056),'#e6d6ae',[.012,0,0]],[G.cyl(.038,.038,.27,8),'#4a1c12',[-.1,0,0]],
   ...[[1,1],[1,-1],[-1,1],[-1,-1]].map(([a,b])=>[G.box(.05,.05,.082),gold,[a*.082,b*.112,0]]),[G.box(.05,.034,.084),gold,[.1,0,0]],[G.ball(.026,8),gold,[.01,.01,.038],[0,0,0],[1,1.7,.35]]]);
  /* carried by a leather strap: its handle runs through the left fist like the staff, and the book hangs below on two short straps, cover out */
- const bookH=new T.Group();book.position.y=.275;book.rotation.y=Math.PI;
- bookH.add(book,P([[G.cyl(.017,.017,.22,10),'#4a2a1a',[0,0,0],[0,0,Math.PI/2]],...[-1,1].map(e=>[G.box(.026,.15,.007),'#4a2a1a',[e*.085,.07,0],[0,0,e*.18]]),...[-1,1].map(e=>[G.cyl(.012,.012,.012,8),gold,[e*.07,.145,0],[Math.PI/2,0,0]])]));grip.Left.g.add(bookH);
+ const bookH=new T.Group();book.scale.setScalar(1.6);book.position.y=.33;book.rotation.y=Math.PI;/* a real tome, about as tall as his forearm */
+ bookH.add(book,P([[G.cyl(.019,.019,.24,10),'#4a2a1a',[0,0,0],[0,0,Math.PI/2]],...[-1,1].map(e=>[G.box(.03,.15,.008),'#4a2a1a',[e*.1,.07,0],[0,0,e*.3]]),...[-1,1].map(e=>[G.cyl(.012,.012,.012,8),gold,[e*.07,.145,0],[Math.PI/2,0,0]])]));grip.Left.g.add(bookH);
  /* tuning: where each prop sits in its fist (offset from the curled middle finger), and how far each finger joint bends (1 is the knuckle, 3 the tip) */
  /* his fists are modeled closed, so the fingers stay at rest (0) and the props are placed into the fists */
  const K=heroGear.K={staff:[0,-.031,-.067],staffTilt:[2,6],book:[0,-.031,-.064],bookTilt:[8,14],curlR:[0,0,0],curlL:[0,0,0],thumbR:[0,0,0],thumbL:[0,0,0],thumbAxis:[1,0,0],fore:[.1,-1,.15],bookY:[0,-1,0],bookZ:[-1,0,0],
