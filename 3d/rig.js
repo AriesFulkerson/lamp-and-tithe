@@ -10,8 +10,9 @@ function loadRig(T,m,h){
  const inv=new Float32Array(buf(m.inv)),skel=new T.Skeleton(bones,bones.map((_,i)=>new T.Matrix4().fromArray(inv,i*16))),skin=new T.SkinnedMesh(g,mat);
  skin.frustumCulled=false;skin.castShadow=skin.receiveShadow=true;root.add(skin);skin.bind(skel,new T.Matrix4());root.scale.setScalar(h/(g.boundingBox.max.y-g.boundingBox.min.y));
  /* the game moves the body, so steady travel is taken out of every motion except a fall */
- const mixer=new T.AnimationMixer(root),act={},clips={};
- for(const[k,c]of Object.entries(m.clips)){const L=c.t.length,tr=c.tr.map(([i,v])=>{if(Array.isArray(v)){v=v.slice();if(k!=='Dead')for(const a of[0,2]){const d=v[(L-1)*3+a]-v[a];for(let q=0;q<L;q++)v[q*3+a]-=d*q/(L-1)}return new T.VectorKeyframeTrack(m.bones[i][0]+'.position',c.t,v)}
+ /* the motions are built once per model and shared by every copy (rebuilding them stalled each spawn) */
+ const mixer=new T.AnimationMixer(root),act={},fresh2=!m._c,clips=m._c||(m._c={});
+ for(const[k,c]of Object.entries(m.clips)){if(!fresh2){act[k]=mixer.clipAction(clips[k]);continue}const L=c.t.length,tr=c.tr.map(([i,v])=>{if(Array.isArray(v)){v=v.slice();if(k!=='Dead')for(const a of[0,2]){const d=v[(L-1)*3+a]-v[a];for(let q=0;q<L;q++)v[q*3+a]-=d*q/(L-1)}return new T.VectorKeyframeTrack(m.bones[i][0]+'.position',c.t,v)}
   return new T.QuaternionKeyframeTrack(m.bones[i][0]+'.quaternion',c.t,Array.from(new Int16Array(buf(v)),x=>x/32767))});
   clips[k]=new T.AnimationClip(k,-1,tr);act[k]=mixer.clipAction(clips[k])}
  return{root,skin,mat,bone,bones,mixer,act,clips}}
