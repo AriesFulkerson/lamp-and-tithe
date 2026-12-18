@@ -102,6 +102,9 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 <script src="models/moth.js"></script>
 <script src="models/husk.js"></script>
 <script src="models/snuffer.js"></script>
+<script src="models/wick.js"></script>
+<script src="models/knight.js"></script>
+<script src="models/thief.js"></script>
 <script src="models/column.js"></script>
 <script src="models/wall.js"></script>
 <script src="models/floor.js"></script>
@@ -500,7 +503,7 @@ function elite3(e){const own=FOES&&FOES.make(e.k),v=own||foe3(BASE[e.k]||e.k),w=
  return v}
 function eliteDraw(v,e,t,fl){const w=v.u;
  if(w.belly){const q=Math.min(1,(e.eat||0)/40);w.belly.scale.setScalar(.6+q*1.2);w.belly.material=haloMat('#ffb04d',.35+q*.5)}
- if(w.crown)w.crown.forEach((f,i)=>f.scale.set(.18,.18*fl(i)*1.15,.18));
+ if(w.crown&&!w.fk)w.crown.forEach((f,i)=>f.scale.set(.18,.18*fl(i)*1.15,.18));
  if(w.shield)w.shield.visible=!!e.shield&&!(e.broken>0);
  if(e.k==='thief'){if(e.lamp&&!w.carry){w.carry=lamp3(e.lamp);w.carry.scale.setScalar(.45);w.carry.position.set(.2,1.1,-.4);w.carry.rotation.z=.5;v.add(w.carry);if(w.carry.u?.ring)w.carry.u.ring.visible=false}
   if(!e.lamp&&w.carry){v.remove(w.carry);w.carry=null}if(w.sack)w.sack.visible=!w.carry}
