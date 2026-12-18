@@ -73,8 +73,9 @@ function heroGear(T,H,hero3,{merge,G,flame3,sprite}){
  const wood='#5a3a24',gold='#c8902e',brass='#b8862e';
  /* the staff: built standing up, then laid along the right grip's x so the lantern rises from the index-finger side of the fist */
  const staff=new T.Group(),up=new T.Group();up.rotation.z=-Math.PI/2;staff.add(up);grip.Right.g.add(staff);
- up.add(P([[G.cyl(.022,.027,1.92,8),wood,[0,.1,0]],[G.cyl(.033,.03,.07,8),gold,[0,-.84,0]],[G.cyl(.031,.031,.035,8),gold,[0,-.22,0]],[G.cyl(.03,.03,.035,8),gold,[0,.2,0]],[G.cyl(.029,.029,.03,8),gold,[0,.62,0]],
-  [G.cyl(.05,.028,.07,8),gold,[0,1.04,0]],[G.box(.2,.03,.2),brass,[0,1.085,0]],...[[1,1],[1,-1],[-1,1],[-1,-1]].map(([a,b])=>[G.box(.024,.22,.024),brass,[a*.088,1.2,b*.088]]),
+ /* the pole itself is rebuilt by set() for each staff tier (poleG); this is the lantern on top */
+ const poleG=new T.Group();up.add(poleG);
+ up.add(P([[G.cyl(.05,.028,.07,8),gold,[0,1.04,0]],[G.box(.2,.03,.2),brass,[0,1.085,0]],...[[1,1],[1,-1],[-1,1],[-1,-1]].map(([a,b])=>[G.box(.024,.22,.024),brass,[a*.088,1.2,b*.088]]),
   [G.box(.21,.025,.21),brass,[0,1.315,0]],[G.cyl(0,.16,.12,4),brass,[0,1.385,0],[0,Math.PI/4,0]],[G.cyl(.012,.012,.03,6),brass,[0,1.455,0]],[new T.TorusGeometry(.038,.012,6,14),brass,[0,1.5,0]]]));
  const glass=new T.Mesh(new T.BoxGeometry(.16,.2,.16),new T.MeshBasicMaterial({color:'#ffcf7a',transparent:true,opacity:.28,depthWrite:false}));glass.position.y=1.2;
  const f=flame3('#ffc46a',.3),gl=sprite('#ffb85c',1.3,.6),pl=new T.PointLight('#ffc98a',1.5,4,1.4);f.position.y=1.14;gl.position.y=pl.position.y=1.2;up.add(glass,f,gl,pl);
@@ -104,13 +105,14 @@ function heroGear(T,H,hero3,{merge,G,flame3,sprite}){
  function set(t,g){t=Math.max(0,Math.min(2,t|0));g=g==null||g<0?-1:g|0;const k=t+','+g;if(k===lk)return;lk=k;dec.clear();
   const gi=g+1,met=t===2&&g<0?gold:MET[gi],fc=FL[gi],parts=[];
   f.outer?.material.color.set(fc);gl.material?.color?.set(fc);pl.color.set(fc);glass.material.color.set(g===1?'#a9e2ff':'#ffcf7a');glass.material.opacity=g===1?.4:.28;
+  poleG.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material!==mat)o.material.dispose()}});poleG.clear();poleG.add(pole(t,g));
   api.fs=[1,1.25,1.5][t];pl.intensity=[1.5,1.8,2.1][t];pl.distance=[4,4.6,5.2][t];
   if(t>=1){/* Ember: a heavier outer cage with two rings and wax running off the roof */
    for(const[a,b]of[[1,1],[1,-1],[-1,1],[-1,-1]])parts.push([G.box(.03,.31,.03),met,[a*.128,1.2,b*.128]]);parts.push(ring(.18,.016,met,1.055),ring(.18,.016,met,1.345));
    for(const[x,z,l]of[[.1,.105,.07],[-.06,.105,.11],[-.105,-.03,.06],[.105,-.08,.09],[.02,-.105,.05]])parts.push([G.cyl(.013,.009,l,6),'#efe3c2',[x,1.3-l/2,z]],[G.ball(.014,6),'#efe3c2',[x,1.3-l,z]])}
   if(t>=2){/* Pyre: a crown of points, a tall finial, gold leaf on the pole and a faint halo behind the flame */
    for(let i=0;i<6;i++){const a=i/6*Math.PI*2;parts.push([G.cyl(0,.026,.13,5),met,[Math.cos(a)*.11,1.47,Math.sin(a)*.11]])}
-   parts.push([G.cyl(0,.03,.24,6),met,[0,1.62,0]],[G.cyl(.033,.033,.045,8),gold,[0,.85,0]],[G.cyl(.033,.033,.045,8),gold,[0,.45,0]],[G.cyl(.034,.034,.05,8),gold,[0,.05,0]]);
+   parts.push([G.cyl(0,.03,.24,6),met,[0,1.62,0]]);
    const h=new T.Mesh(new T.TorusGeometry(.3,.012,6,32),B(fc));h.position.y=1.2;dec.add(h)}
   if(t>=1&&g===0){/* Vael: black iron, spikes thrust out of the corners, red ember cracks on the roof */
    for(const[a,b]of[[1,1],[1,-1],[-1,1],[-1,-1]])parts.push([G.cyl(0,.022,.16,5),met,[a*.17,1.37,b*.17],[b*.7,0,-a*.7]]);
@@ -120,6 +122,33 @@ function heroGear(T,H,hero3,{merge,G,flame3,sprite}){
   if(t>=1&&g===2){/* Korr: gold, with short chains hanging from the lower ring */
    for(const[x,z]of[[.13,.1],[-.13,.1],[0,-.16]])for(let i=0;i<4;i++)parts.push([new T.TorusGeometry(.018,.005,5,10),met,[x,1.03-i*.034,z],[0,i%2?Math.PI/2:0,0]])}
   if(parts.length)dec.add(P(parts))}
+ /* ---- staff looks, one per lantern tier (the pole runs y -.86 .. 1.06; the fist holds it near y 0):
+    Ash: plain wood and brass bands. Ember: charred wood, iron collars, a leather grip, an iron foot spike and glowing cracks.
+    Pyre: dark wood in gold sleeves, a gold strand spiralling up, glowing marks, a set gem and a gold foot spike.
+    From Ember up the god you pleased most adds its touch: Vael thorns and black wood, Ysme pale wood and blue glass beads, Korr a gold chain. */
+ function pole(t,g){const gi=g+1,gc=FL[gi],parts=[],glow=[],out=new T.Group(),A=[0,1.1,2.3,3.5,4.6,5.6];
+  const wd=t===0?wood:g===0?'#211719':g===1?'#cbbfa8':t===2?'#2e1c14':'#3a2418',band=t===0?gold:t===1?(g<0||g===0?'#3a3034':MET[gi]):(g===1?'#dfeef5':gold);
+  parts.push([G.cyl(t?.024:.022,t?.03:.027,1.92,8),wd,[0,.1,0]]);
+  if(t===0)parts.push([G.cyl(.033,.03,.07,8),gold,[0,-.84,0]],[G.cyl(.031,.031,.035,8),gold,[0,-.22,0]],[G.cyl(.03,.03,.035,8),gold,[0,.2,0]],[G.cyl(.029,.029,.03,8),gold,[0,.62,0]]);
+  else{/* foot spike, collars and the wrapped grip */
+   parts.push([G.cyl(.034,.034,.07,8),band,[0,-.82,0]],[G.cyl(0,.026,t===2?.17:.12,6),band,[0,t===2?-.94:-.92,0],[Math.PI,0,0]]);
+   for(const y of t===2?[-.6,-.3,.3,.6,.88]:[-.4,.3,.68])parts.push([G.cyl(.035,.035,t===2?.06:.045,8),band,[0,y,0]]);
+   for(let i=0;i<9;i++)parts.push([new T.TorusGeometry(.029,.0065,5,12),t===2?'#5a1a1c':'#2a1a12',[0,-.13+i*.031,0],[Math.PI/2+.28,0,0]]);
+   /* glowing cracks (Ember) or marks (Pyre) in the flame's color */
+   const ys=t===2?[-.7,-.5,-.4,.12,.2,.42,.5,.75,.8,.95]:[-.65,-.5,.25,.45,.55,.85];
+   ys.forEach((y,i)=>{const a=A[i%6]+i,r=t?.027:.024;glow.push([G.box(.006,t===2?.035:.07,.006),gc,[Math.cos(a)*r,y,Math.sin(a)*r],[0,-a,t===2?0:.35]])})}
+  if(t===2){/* the gold strand: five turns up the pole; a gem set in a gold mount at the grip's top */
+   const pts=[];for(let i=0;i<=80;i++){const q=i/80,a=q*Math.PI*10;pts.push(new T.Vector3(Math.cos(a)*.031,-.72+q*1.66,Math.sin(a)*.031))}
+   parts.push([new T.TubeGeometry(new T.CatmullRomCurve3(pts),160,.0055,5),g===1?'#dfeef5':gold,[0,0,0]],[G.cyl(.04,.04,.05,8),gold,[0,.19,0]]);
+   glow.push([G.ball(.022,8),gc,[0,.19,.036],[0,0,0],[1,1.3,.7]])}
+  if(t>=1&&g===0)/* Vael: black thorns jut from the pole */
+   [[-.55,.4],[-.1,2.5],[.4,4.4],[.55,1.2],[.78,3.3],[.95,5.4]].forEach(([y,a])=>parts.push([G.cyl(0,.011,.07,5),'#141012',[Math.cos(a)*.045,y,Math.sin(a)*.045],[Math.sin(a)*1.25,0,-Math.cos(a)*1.25]]));
+  if(t>=1&&g===1)/* Ysme: two short cords of blue glass beads below the lantern */
+   for(const sd of[1,-1]){parts.push([G.cyl(.003,.003,.16,4),'#e8f4fa',[sd*.04,.9,0]]);for(let i=0;i<4;i++)glow.push([G.ball(.012+(i===3?.006:0),6),'#a9e2ff',[sd*.04,.97-i*.05,0]])}
+  if(t>=1&&g===2)/* Korr: a gold chain wound loosely around the upper pole */
+   for(let i=0;i<14;i++){const a=i*.9,y=.95-i*.035;parts.push([new T.TorusGeometry(.014,.004,5,10),'#d9a92e',[Math.cos(a)*.036,y,Math.sin(a)*.036],[i%2?Math.PI/2:0,a,0]])}
+  out.add(P(parts));if(glow.length){const m=new T.Mesh(merge(glow),new T.MeshBasicMaterial({vertexColors:true}));out.add(m)}return out}
+ set(0,-1);
  /* ---- clothing looks: HERO.gear.kit({hood,cloak,gloves}) with item ids from the game's ITEMS, or null */
  const matD=mat.clone();matD.side=T.DoubleSide;matD.onBeforeCompile=mat.onBeforeCompile;const PD=parts=>{const m=new T.Mesh(merge(parts),matD);m.castShadow=true;return m};
  const veilM=new T.MeshStandardMaterial({color:'#dfeaee',transparent:true,opacity:.55,roughness:.5,side:T.DoubleSide,depthWrite:false});

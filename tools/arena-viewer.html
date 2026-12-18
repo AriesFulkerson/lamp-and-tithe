@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Arena pieces</title><style>body{margin:0;background:#15101c;overflow:hidden}</style></head><body>
+<!-- Model gen chat's check page for the floor tiles, wall and columns from foes.js, with a triangle count. /tools/arena-viewer.html?wire=1 shows the mesh lines -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="../3d/models/column.js"></script><script src="../3d/models/wall.js"></script><script src="../3d/models/floor.js"></script>
+<script src="../3d/rig.js"></script><script src="../3d/foes.js"></script>
+<script>
+const T=THREE,Q=new URLSearchParams(location.search),r=new T.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);r.outputEncoding=T.sRGBEncoding;document.body.appendChild(r.domElement);
+const sc=new T.Scene();sc.background=new T.Color('#1a1322');sc.add(new T.HemisphereLight('#c9b8e8','#3a2a30',.8));
+const sun=new T.DirectionalLight('#ffe2c0',1.1);sun.position.set(6,12,8);sc.add(sun);const lamp=new T.PointLight('#ffb85c',2.4,12);lamp.position.set(0,1.5,1);sc.add(lamp);
+const F=foeKit(T),fl=F.floor(12,8,4);fl.position.set(-6,0,-4);sc.add(fl);const wl=F.wall(8);wl.position.set(0,0,-3.6);sc.add(wl);const c=F.column(.8,2.6);c.position.set(3,0,-2.6);sc.add(c);
+if(Q.get('wire'))sc.traverse(o=>{if(o.isMesh){const m=[].concat(o.material).map(x=>{x=x.clone();x.wireframe=true;return x});o.material=Array.isArray(o.material)?m:m[0]}});
+const cam=new T.PerspectiveCamera(40,innerWidth/innerHeight,.1,100);cam.position.set(1.5,3.2,4.2);cam.lookAt(0,.6,-2);r.render(sc,cam);
+r.info.autoReset=false;r.info.reset();r.render(sc,cam);document.title='tris '+r.info.render.triangles;window.ready=1;
+</script></body></html>

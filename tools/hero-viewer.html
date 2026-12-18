@@ -22,7 +22,7 @@ if(Q.get('K'))Object.assign(heroGear.K,JSON.parse(Q.get('K')));
 if(Q.get('tier')||Q.get('god'))pose.H.gear.set(+(Q.get('tier')||0),+(Q.get('god')??-1));if(Q.get('kit')){const [hood,cloak,gloves]=Q.get('kit').split(',');pose.H.gear.kit({hood:hood||null,cloak:cloak||null,gloves:gloves||null})}
 const p={x:0,y:0,step:0,dash:0,inv:0,face:Math.PI/2,mx:0,my:1,cd:0};
 const cam=new T.PerspectiveCamera(30,innerWidth/innerHeight,.01,60),cm=Q.get('cam')||'front',tgt=new T.Vector3(0,.9,0);
-const views={front:[0,1.2,5.2],right:[-5.2,1.2,.3],left:[5.2,1.2,.3],back:[0,1.2,-5.2],top:[0,7,4.5],game:[0,9,6.5]};
+const views={front:[0,1.2,5.2],right:[-5.2,1.2,.3],left:[5.2,1.2,.3],back:[0,1.2,-5.2],top:[0,7,4.5],game:[0,9,6.5],staff:[0,1.2,5.2]};
 let t=0;const end=+(Q.get('t')||1.2),dt=1/60;
 if(Q.get('rest')){for(const n in pose.H.act)pose.H.act[n].stop();pose.H.gear.pose(0,0)}
 else for(;t<end;t+=dt){if(st==='run')p.step++;if(st==='attack')p.cd=Math.max(0,.28-((t*3)%1)*.6);if(st==='roll'&&Math.abs(t-.3)<dt)p.dash=.2;else if(st==='roll')p.dash=Math.max(0,p.dash-dt);
@@ -30,5 +30,9 @@ else for(;t<end;t+=dt){if(st==='run')p.step++;if(st==='attack')p.cd=Math.max(0,.
 hero3.updateMatrixWorld(true);
 if(cm==='rh'||cm==='lh'){pose.H.bone[cm==='rh'?'RightHand':'LeftHand'].getWorldPosition(tgt);const sd=cm==='rh'?-1:1,vw=Q.get('v')||'a',D=+(Q.get('d')||1.4),o={a:[sd*.9,.25,1.1],f:[0,0,1],s:[sd,0,0],u:[sd*.15,1,.25],b:[0,0,-1]}[vw];cam.position.copy(tgt).add(new T.Vector3(...o).normalize().multiplyScalar(D));if(Q.get('ax'))pose.H.gear.grip[cm==='rh'?'Right':'Left'].g.add(new T.AxesHelper(.25))}else cam.position.fromArray(views[cm]);
 if(cm==='top'||cm==='game')tgt.set(0,.7,0);cam.lookAt(tgt);
+if(cm==='staff'){/* the staff alone: everything else hidden, framed from the side (z: 'zoom' to the grip and lantern with &v=top) */
+ const st=pose.H.gear.staff,inS=o=>{for(;o;o=o.parent)if(o===st)return true;return false};hero3.traverse(o=>{if((o.isMesh||o.isSprite||o.isPoints)&&!inS(o))o.visible=false});
+ const bb=new T.Box3().setFromObject(st),c=bb.getCenter(new T.Vector3()),L=bb.getSize(new T.Vector3()).length(),top=Q.get('v')==='top';
+ if(top)c.lerp(bb.max,.55);cam.position.copy(c).add(new T.Vector3(.55,.15,1).normalize().multiplyScalar(L*(top?.55:1.05)));cam.lookAt(c)}
 (function loop(){r.render(sc,cam);requestAnimationFrame(loop)})();window.ready=true;if(Q.get('probe2')){const B=pose.H.bone,w=n=>B[n].getWorldPosition(new T.Vector3()).toArray().map(v=>v.toFixed(2)).join(',');console.warn(['LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand'].map(n=>n+':'+w(n)).join(' | ')+' hold='+pose.H.hold.toFixed(2))}
 </script></body></html>
