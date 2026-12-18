@@ -140,10 +140,10 @@ const GEAR=['Ash','Ember','Pyre'],gt=()=>S.gear.t,gg=g=>S.gear.t>0&&S.gear.g===g
 const ZONES=[
  {n:'The Ash Cloister',short:'Ash Cloister',sub:'Where the Order lived, and where every Lamplighter wakes.',bg:'#0d060c',tint:'#ffffff',moon:['#8d9be0',.12],
   elites:{3:['wick'],4:['knight'],5:['thief'],6:['wick','knight'],7:['thief']},
-  boss:{n:'The Snuffer',hp:1000,sum:'shade',n2:2,ring:10,c:'190,90,130',every:8,arrive:'The Snuffer is coming for your lamps.',kneel:'The Snuffer kneels. Strike it down, or wait and let it leave.',
+  boss:{n:'The Snuffer',hp:3000,sum:'shade',n2:2,ring:10,c:'190,90,130',every:8,arrive:'The Snuffer is coming for your lamps.',kneel:'The Snuffer kneels. Strike it down, or wait and let it leave.',
    spared:'He walks into the dark without looking back. You think you hear him say: Go down. See for yourself.',killed:'His bell rings once and goes still. Vael is pleased. Something else is not.'},
-  lairs:[{n:'The Ashen Abbot',at:[300,300],hp:520,sum:'shade',n2:3,ring:8,c:'170,160,190',every:6,sz:.85,col:'#b9a9d9',drop:'cowl',found:'Among the urns, something in a hood lifts its head.',falls:'The urns are quiet. The Abbot leaves its hood behind.'},
-   {n:'The Kiln-Mother',at:[2300,1500],hp:560,sum:'spit',n2:1,ring:12,c:'255,120,60',every:7,fire:1,sz:.9,col:'#ff7a32',drop:'kgaunt',found:'The oven door is open. It is warm inside.',falls:'The kiln cools for the first time in a hundred years.'}],
+  lairs:[{n:'The Ashen Abbot',at:[300,300],hp:2000,sum:'shade',n2:3,ring:8,c:'170,160,190',every:6,sz:.85,col:'#b9a9d9',drop:'cowl',found:'Among the urns, something in a hood lifts its head.',falls:'The urns are quiet. The Abbot leaves its hood behind.'},
+   {n:'The Kiln-Mother',at:[2300,1500],hp:2200,sum:'spit',n2:1,ring:12,c:'255,120,60',every:7,fire:1,sz:.9,col:'#ff7a32',drop:'kgaunt',found:'The oven door is open. It is warm inside.',falls:'The kiln cools for the first time in a hundred years.'}],
   chests:[[2380,230,'pmantle'],[210,1590,'kcoat'],[1300,1660,'awraps'],[1320,140,'khood']],
   lore:['The ash in these halls is not from the fires. It is from the Lamplighters who came before you.',
    'Ledger, page one: one lamp, one tithe, one night held. The arithmetic was simple, once.',
@@ -157,10 +157,10 @@ const ZONES=[
    'The Warden carved one line above his door: "A lamp that is never lit cannot be stolen."']},
  {n:'The Sunken Choir',short:'Sunken Choir',sub:'The bells rang here to call the light home.',bg:'#04090d',tint:'#6f9fb4',moon:['#6fc0d8',.22],
   elites:{1:['wick'],2:['knight'],3:['thief'],4:['wick','thief'],5:['knight','wick'],6:['thief','knight'],7:['wick']},
-  boss:{n:'The Drowned Cantor',hp:1300,sum:'moth',n2:3,ring:14,c:'120,200,220',every:7,arrive:'The Drowned Cantor rises, still singing.',kneel:'The song breaks. The Cantor kneels in the water. Strike, or let it sink.',
+  boss:{n:'The Drowned Cantor',hp:3600,sum:'moth',n2:3,ring:14,c:'120,200,220',every:7,arrive:'The Drowned Cantor rises, still singing.',kneel:'The song breaks. The Cantor kneels in the water. Strike, or let it sink.',
    spared:'He sinks back under the water, humming. The bells above you shiver once.',killed:'The song stops. For the first time in a long time, the Choir is silent.'},
-  lairs:[{n:'The Bellringer',at:[2300,300],hp:650,sum:'husk',n2:1,ring:10,c:'220,190,120',every:8,sz:1.05,col:'#e0c070',hush:1,drop:'rcloak',found:'A rope runs up into the dark. Something on the other end pulls back.',falls:'The rope goes slack, and the bell above stays silent.'},
-   {n:'The Hollow Organist',at:[300,1500],hp:600,sum:'moth',n2:4,ring:6,c:'160,130,210',every:6,sz:.9,col:'#9a86c8',drop:'veil',found:'A low chord fills the water, and the Moths turn toward it.',falls:'The last chord fades. The Moths drift, lost.'}],
+  lairs:[{n:'The Bellringer',at:[2300,300],hp:2600,sum:'husk',n2:1,ring:10,c:'220,190,120',every:8,sz:1.05,col:'#e0c070',hush:1,drop:'rcloak',found:'A rope runs up into the dark. Something on the other end pulls back.',falls:'The rope goes slack, and the bell above stays silent.'},
+   {n:'The Hollow Organist',at:[300,1500],hp:2300,sum:'moth',n2:4,ring:6,c:'160,130,210',every:6,sz:.9,col:'#9a86c8',drop:'veil',found:'A low chord fills the water, and the Moths turn toward it.',falls:'The last chord fades. The Moths drift, lost.'}],
   chests:[[200,900,'dmantle'],[2400,900,'fists'],[900,1660,'cgloves'],[1750,150,'bhelm']],
   lore:['The bells rang for forty days after the sun went out. Then the bell-ringers stopped, one by one.',
    'Ledger: the Choir paid its tithe in song. The gods did not want song.',
@@ -240,7 +240,7 @@ function spawn(k,at,mark,b){
  const hp=K.hp*(k==='boss'?1:1+lv()*.1);
  const e={k,x,y,r:K.r,hp,max:hp,cd:rnd(.5,1.5),broken:0,born:0,hit:0,ph:rnd(0,9),sum:6,sz:ESC[k]||1,fa:0,mark:mark||null};
  if(k==='knight')e.shield=true;
- if(b){e.b=b;e.hp=e.max=b.hp*(1+S.zone*.4);e.sz=b.sz||1;e.r=K.r*e.sz;e.sum=b.every||8;if(b.li!=null){e.lair=b.li;e.home={x:at.x,y:at.y};e.x=at.x;e.y=at.y}}
+ if(b){e.b=b;e.hp=e.max=b.hp*(1+S.zone*.6);e.acd=3;e.sz=b.sz||1;e.r=K.r*e.sz;e.sum=b.every||8;if(b.li!=null){e.lair=b.li;e.home={x:at.x,y:at.y};e.x=at.x;e.y=at.y}}
  if(mark){e.hp=e.max=hp*1.5;e.fd=0}
  S.en.push(e);
  if(mark==='bound'){const o={...e,x:clamp(x+rnd(-50,50),40,WW-40),y:clamp(y+rnd(-50,50),40,WH-40),ph:rnd(0,9)};e.mate=o;o.mate=e;S.en.push(o)}
@@ -254,6 +254,20 @@ function spawn(k,at,mark,b){
 /* gear: optional bosses and chests give pieces; an empty slot puts the piece on at once */
 function give(id){const it=ITEMS[id];if(!it||S.inv.includes(id))return;S.inv.push(id);const on=!S.eq[it.slot];if(on)S.eq[it.slot]=id;gearLook();snd(392,.8,'sine',.09,784);buzz(260,.5,.5);ring(S.p.x,S.p.y,160,'#ffd28a');
  setTimeout(()=>say('You found the '+it.n+' ('+SLOT[it.slot]+', '+SETS[it.set][0]+' set). '+(on?'You put it on.':'Change gear from the pause menu.'),6),S.msgT>0?2600:0)}
+/* boss attacks. e.atk = {k:'slam'|'charge', t: wind-up left}; e.ch > 0 while charging. Returns true while it is busy attacking. */
+function bossAtk(e,dt,sp){const p=S.p,B=e.b||ZONES[0].boss,pd=D(e,p),home=e.home;if(home&&Math.hypot(p.x-home.x,p.y-home.y)>700){e.atk=null;e.ch=0;return false}
+ if(!e.p2&&e.hp<e.max*.6){e.p2=1;say((B.n||'The Snuffer')+' rises in fury.',4);shake=.5;buzz(400,.9,.7);snd(60,1,'sawtooth',.09,40);ring(e.x,e.y,200,'#ff5a3a');e.acd=1}
+ const dmg=KINDS.boss.dmg*(1+lv()*.07);
+ if(e.ch>0){e.ch-=dt;const v=560*(e.p2?1.15:1);e.x=clamp(e.x+Math.cos(e.ca)*v*dt,40,WW-40);e.y=clamp(e.y+Math.sin(e.ca)*v*dt,40,WH-40);if(Math.random()<.5)fx(e.x,e.y,'#cdb5ac',2,60);
+  for(const c of COLS)if(D(e,c)<c.r+e.r*.6){e.ch=0;shake=.35;fx(e.x,e.y,'#cdb5ac',16,160);snd(90,.3,'square',.05,50)}
+  if(!e.hitP&&pd<e.r+p.r+6){e.hitP=1;hurt(dmg*1.4);const a=Math.atan2(p.y-e.y,p.x-e.x);p.x+=Math.cos(a)*90;p.y+=Math.sin(a)*90;push(p)}return true}
+ if(e.atk){const A=e.atk;A.t-=dt;if(A.k==='charge'&&A.t>.3)e.ca=Math.atan2(p.y-e.y,p.x-e.x);
+  if(A.t<=0){e.atk=null;e.acd=rnd(3,4.5)*(e.p2?.65:1);
+   if(A.k==='slam'){shake=.6;buzz(300,1,.8);snd(70,.5,'square',.09,35);ring(e.x,e.y,170,'#ff8a5a');fx(e.x,e.y,'#cdb5ac',30,260);if(pd<170+p.r){hurt(dmg*1.3);const a=Math.atan2(p.y-e.y,p.x-e.x);p.x+=Math.cos(a)*110;p.y+=Math.sin(a)*110;push(p)}}
+   else{e.ch=.6;e.hitP=0;snd(140,.5,'sawtooth',.07,60)}}
+  return true}
+ e.acd-=dt;if(e.acd<=0&&e.born>1.5){if(pd<190){e.atk={k:'slam',t:e.p2?.6:.8};snd(200,.7,'sine',.05,80)}else if(pd<560){e.atk={k:'charge',t:e.p2?.6:.75};e.ca=Math.atan2(p.y-e.y,p.x-e.x);snd(260,.6,'sine',.05,120)}else e.acd=.5;return!!e.atk}
+ return false}
 function bossEnd(e,how){if(e.lair!=null){S.done['L'+S.zone+'-'+e.lair]=1;S.lairSt[e.lair].awake=0;say(e.b.falls,6);fx(e.x,e.y,e.b.col,50,220);ember(e.x,e.y,30);give(e.b.drop);return}
  if(S.zone===0&&how==='spare')S.spared0=1;const B=ZONES[S.zone].boss;
  if(S.zone<ZONES.length-1){const p=S.p;S.embers=[];S.bolts=[];S.fires=[];S.en=[];S.queue=[];p.light=maxL();S.next=1;mode='boon';clearIn();
@@ -278,7 +292,7 @@ function hurtEnemy(e,d,by){
  if(e.gone||e.safe>0)return;e.hit=.12;
  if(!e.broken){e.hp-=d;
   if(e.hp<=e.max*BREAK){e.hp=Math.max(1,e.max*BREAK*.6);e.broken=e.k==='boss'?9:3;e.safe=.3;e.bx=e.x;e.by=e.y;if(e.lamp)elitEnd({x:e.x,y:e.y,lamp:e.lamp,done:1},0),e.lamp=null;
-   if(e.k==='boss'){const B=e.b||ZONES[0].boss;say(B.kneel||B.n+' kneels. Strike it down, or let it go. Either way, it leaves what it guarded.',9);S.bolts=[];snd(300,1,'sine',.1,90)}}
+   if(e.k==='boss'){e.atk=null;e.ch=0;const B=e.b||ZONES[0].boss;say(B.kneel||B.n+' kneels. Strike it down, or let it go. Either way, it leaves what it guarded.',9);S.bolts=[];snd(300,1,'sine',.1,90)}}
   return}
  e.hp-=d;if(e.hp>0)return;
  e.gone=true;S.kills++;fx(e.x,e.y,'#d7405c',e.k==='boss'?60:12,170);elitEnd(e,0);
@@ -392,8 +406,9 @@ function step(dt,inp){
    if(e.esc>14&&(e.x<60||e.x>WW-60||e.y<60||e.y>WH-60)||e.esc>20){e.gone=true;say('The thief got away with your '+GODS[e.lamp.g].n+' lamp.',4);snd(150,.6,'sawtooth',.05,60);fx(e.x,e.y,'#8a7a9a',20,120);e.lamp=null;continue}}
   if(e.k==='knight'){const want=Math.atan2(p.y-e.y,p.x-e.x),o=Math.atan2(Math.sin(want-e.fa),Math.cos(want-e.fa));e.fa+=clamp(o,-1.25*dt,1.25*dt)}else e.fa=Math.atan2(ty-e.y,tx-e.x);
   const d=Math.hypot(tx-e.x,ty-e.y)||1,ux=(tx-e.x)/d,uy=(ty-e.y)/d,reach=e.r+(tl?14:p.r);
-  if(e.k==='boss'){const B=e.b||ZONES[0].boss;e.sum-=dt;if(e.sum<=0){e.sum=B.every||8;for(let i=0;i<(B.n2||2);i++)spawn(B.sum||'shade',e);snd(80,.5,'sawtooth',.06,50);const nr=B.ring||10,o=rnd(0,1);for(let i=0;i<nr;i++){const a=(i+o)/nr*TAU;S.bolts.push({x:e.x,y:e.y,vx:Math.cos(a)*150,vy:Math.sin(a)*150,t:3.5,d:9,c:B.c||'190,90,130'})}
-   if(B.hush)for(const l of S.lamps)if(D(l,e)<340){favor(l,-12,'hushed');ring(l.x,l.y,glow(l),'#e0c070')}}}
+  if(e.k==='boss'){const B=e.b||ZONES[0].boss;e.sum-=dt;if(e.sum<=0){e.sum=(B.every||8)*(e.p2?.6:1);for(let i=0;i<(B.n2||2);i++)spawn(B.sum||'shade',e);snd(80,.5,'sawtooth',.06,50);const nr=Math.round((B.ring||10)*(e.p2?1.5:1)),o=rnd(0,1);for(let i=0;i<nr;i++){const a=(i+o)/nr*TAU;S.bolts.push({x:e.x,y:e.y,vx:Math.cos(a)*150,vy:Math.sin(a)*150,t:3.5,d:12,c:B.c||'190,90,130'})}
+   if(B.hush)for(const l of S.lamps)if(D(l,e)<340){favor(l,-12,'hushed');ring(l.x,l.y,glow(l),'#e0c070')}}
+   if(bossAtk(e,dt,sp)){if(mode!=='play')return;continue}}
   if(e.k==='spit'){const pd=D(e,p),dir=pd>260?1:pd<190?-1:0;e.x+=ux*sp*dir*dt;e.y+=uy*sp*dir*dt;if(e.cd<=0&&pd<330){e.cd=2.3;const a=Math.atan2(p.y-e.y,p.x-e.x);S.bolts.push({x:e.x,y:e.y,vx:Math.cos(a)*210,vy:Math.sin(a)*210,t:2.2,d:K.dmg,c:'200,110,150'});snd(240,.12,'square',.02,160)}}
   else if(d>reach-2){const wob=e.k==='moth'?Math.sin(e.ph)*.7:0;e.x+=(ux-uy*wob)*sp*dt;e.y+=(uy+ux*wob)*sp*dt}
   for(const o of S.en)if(o!==e&&!o.gone){const q=D(o,e),m=o.r+e.r;if(q<m&&q>0){const f=(m-q)*.5*(e.k==='boss'?.05:.5);e.x+=(e.x-o.x)/q*f;e.y+=(e.y-o.y)/q*f}}
@@ -568,6 +583,11 @@ function overlay(t){
  X.setTransform(over.d,0,0,over.d,0,0);X.clearRect(0,0,W,H);if(mode==='title')return;
  for(let i=0;i<S.lamps.length;i++)for(let j=i+1;j<S.lamps.length;j++){const a=S.lamps[i],b=S.lamps[j];if(a.g===b.g||D(a,b)>=(glow(a)+glow(b))*.8)continue;X.strokeStyle='#ffa9c2';X.globalAlpha=.4+S.sch/170;X.lineWidth=2+S.sch*.025;X.shadowColor='#ff5f92';X.shadowBlur=10;X.beginPath();for(let k=0;k<=8;k++){const e=k%8?1:0,q=at(a.x+(b.x-a.x)*k/8,a.y+(b.y-a.y)*k/8,1.95);X.lineTo(q.x+Math.sin(t*13+k*2.3)*S.sch*.12*e,q.y+Math.cos(t*11+k*3.1)*S.sch*.12*e)}X.stroke();X.shadowBlur=0;X.globalAlpha=1}
  X.textAlign='center';X.lineWidth=4;X.lineJoin='round';
+ for(const e of S.en){const A=e.atk;if(!A||e.gone)continue;X.save();
+  if(A.k==='slam'){const R=170,q=1-A.t/.8;X.beginPath();for(let i=0;i<=40;i++){const a=i/40*TAU,c=at(e.x+Math.cos(a)*R,e.y+Math.sin(a)*R,.05);i?X.lineTo(c.x,c.y):X.moveTo(c.x,c.y)}X.fillStyle=`rgba(255,80,50,${.12+.25*clamp(q,0,1)})`;X.fill();X.strokeStyle='#ff6a4a';X.lineWidth=3;X.stroke()}
+  else{const L=420,w=e.r,a=e.ca,ux=Math.cos(a),uy=Math.sin(a),px=-uy*w,py=ux*w,P=[[px,py],[px+ux*L,py+uy*L],[-px+ux*L,-py+uy*L],[-px,-py]].map(([dx,dy])=>at(e.x+dx,e.y+dy,.05));
+   X.beginPath();P.forEach((c,i)=>i?X.lineTo(c.x,c.y):X.moveTo(c.x,c.y));X.closePath();X.fillStyle='rgba(255,80,50,.28)';X.fill();X.strokeStyle='#ff6a4a';X.lineWidth=3;X.stroke()}
+  X.restore()}
  for(const e of S.en){if(e.gone||e.hid)continue;if(e.mate&&!e.mate.gone&&!e.mate.hid&&e.x<e.mate.x){const a=at(e.x,e.y,.9),b=at(e.mate.x,e.mate.y,.9);X.strokeStyle='#e0b04a';X.globalAlpha=.55;X.lineWidth=2;X.setLineDash([6,6]);X.beginPath();X.moveTo(a.x,a.y);X.lineTo(b.x,b.y);X.stroke();X.setLineDash([]);X.globalAlpha=1;X.lineWidth=4}
   const nm=e.b?.n||ELITE[e.k]||(e.mark&&MARKS[e.mark][0]);if(!nm||e.broken>0)continue;const big=!!ELITE[e.k]||!!e.b,c=at(e.x,e.y,(e.k==='boss'?4.9:big?2.6:1.9)*(e.sz||1)),x=c.x-30;X.font=`700 ${big?15:13}px "Alegreya Sans",sans-serif`;X.strokeStyle='#14080f';X.strokeText(nm,c.x,c.y-8);X.fillStyle=big?'#ffd28a':MARKS[e.mark][1];X.fillText(nm,c.x,c.y-8);
   if(big&&!e.b){X.fillStyle='#14080f';X.fillRect(x-1,c.y-3,62,7);X.fillStyle='#d7405c';X.fillRect(x,c.y-2,60*clamp(e.hp/e.max,0,1),5);X.fillStyle='#14080f';X.fillRect(x+60*BREAK,c.y-2,2,5)}}
