@@ -2,7 +2,7 @@
 <html><head><meta charset="utf-8"><title>Foe viewer</title>
 <style>body{margin:0;background:#15101c;overflow:hidden;font:14px sans-serif;color:#ddd}#s{position:fixed;left:10px;top:8px}</style></head>
 <body><div id="s"></div>
-<!-- Model gen chat's check page: every foe body and arena piece from foes.js. Open via a local server at /tools/foe-viewer.html?state=walk|attack|broken|hit|cast&cam=low|game|near&set=elite|boss&lid=0..1.9 -->
+<!-- Model gen chat's check page: every foe body and arena piece from foes.js. Open via a local server at /tools/foe-viewer.html?state=walk|attack|broken|hit|cast|slam|charge|roar&cam=low|game|near&set=elite|boss&lid=0..1.9 -->
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="../3d/models/shade.js"></script><script src="../3d/models/spitter.js"></script><script src="../3d/models/moth.js"></script>
 <script src="../3d/models/husk.js"></script><script src="../3d/models/snuffer.js"></script><script src="../3d/models/wick.js"></script><script src="../3d/models/knight.js"></script><script src="../3d/models/thief.js"></script>
@@ -27,7 +27,7 @@ const ch=F.chest();if(ch){ch.position.set(bs?0:-11,0,bs?4:3);ch.lid.rotation.x=-
 const st=Q.get('state')||'walk';let t=0,last=performance.now();document.getElementById('s').textContent='state: '+st;
 window.ready=false;
 (function loop(){const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
- for(const f of foes){const e=f.e,v=f.v;e.ph+=dt*5;e.hit=st==='hit'&&(t%1)<.12?.12:0;e.broken=st==='broken'?3:0;e.sum=st==='cast'?(1.1-(t%3)*.5):8;e.cd=st==='attack'?2.3-(t%2.3):3;
+ for(const f of foes){const e=f.e,v=f.v;e.ph+=dt*5;e.hit=st==='hit'&&(t%1)<.12?.12:0;e.broken=st==='broken'?3:0;e.sum=st==='cast'?(1.1-(t%3)*.5):8;e.cd=st==='attack'?2.3-(t%2.3):3;const ph=t%2.2;e.atk=st==='slam'&&ph<.8?{k:'slam',t:.8-ph}:st==='charge'&&ph<.75?{k:'charge',t:.75-ph}:null;e.ch=st==='charge'&&ph>=.75&&ph<1.35?1.35-ph:0;e.p2=st==='roar'?1:0;
   const walk=st==='walk'||st==='hit'?1.2*dt:0;v.position.x=e.x/40;v.position.z=(f.z=(f.z||0)+(Math.sin(t*.6)>0?walk:-walk)*0);
   const p=st==='attack'?{x:e.x,y:e.y+40,r:14}:P;v.rotation.y=st==='broken'&&e.k!=='boss'?Math.PI:0;
   if(st==='eat')e.eat+=dt*5;F.pose(v,e,{dt,t,br:e.broken>0,boss:e.k==='boss',bob:Math.sin(e.ph*.9),p});if(st==='walk'&&v.u.spd!==undefined)v.u.spd=1.2}

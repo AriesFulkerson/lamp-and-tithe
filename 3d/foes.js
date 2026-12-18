@@ -4,7 +4,7 @@
    const FOES=window.foeKit?foeKit(T):null;
    FOES.make(k,e) -> a Group for foe kind k ('shade','spit','moth','husk','boss', elites 'wick','knight','thief'), or null when its model is missing.
                     For 'boss' pass the enemy (or its boss entry): its name picks the body (Abbot, Kiln-Mother, Bellringer, Organist, Cantor, else the Snuffer).
-                    Only the Snuffer carries the snuffer staff.
+                    Only the Snuffer carries the snuffer staff. Bosses also read e.atk ({k:'slam'|'charge',t}), e.ch (charging) and e.p2 (fury: one roar).
                     Knight: .u.shield (shown by the game while the armor holds) and its own crown flames. Thief: pose moves the game's .u.carry lamp into its hand.
                     Its .u has fk:true, an empty paint list and a stand-in eyes object, so the old paint/eyes lines do no harm.
    FOES.pose(v,e,o) moves that body each frame. o={dt,t,br,boss,bob,p}: p is the player (pixels), br = broken.
@@ -67,7 +67,8 @@ function foeKit(T){
     /* legs and hips walk while the arms cast, so it never glides with stiff legs */
     const leg=n=>/^(Hips|(Left|Right)(UpLeg|Leg|Foot|ToeBase))\./.test(n),sub=(name,c,f)=>{const k=new T.AnimationClip(name,c.duration,c.tracks.filter(x=>f(x.name)));R.act[name]=R.mixer.clipAction(k);return R.act[name]};
     sub('WalkLegs',R.clips.Walking,leg);sub('CastUp',R.clips.Cast,n=>!leg(n));R.act.CastUp.setLoop(T.LoopOnce);R.act.CastUp.clampWhenFinished=true;R.act.Kneel.setLoop(T.LoopOnce);R.act.Kneel.clampWhenFinished=true;
-    for(const n of['Walking','WalkLegs','CastUp','Kneel']){R.act[n].play();R.act[n].setEffectiveWeight(n==='Walking'?1:0)}u.wt={Walking:1,WalkLegs:0,CastUp:0,Kneel:0};u.cur='Walking';
+    const all=['Walking','WalkLegs','CastUp','Kneel',...['Slam','Charge','Roar'].filter(n=>R.act[n])];
+    for(const n of all){R.act[n].play();R.act[n].setEffectiveWeight(n==='Walking'?1:0)}u.wt=Object.fromEntries(all.map(n=>[n,n==='Walking'?1:0]));u.cur='Walking';
     /* the kneel goes down and back up: hold it at its lowest point */
     const c=R.clips.Kneel,tr=c&&c.tracks.find(x=>x.name==='Hips.position');if(tr){let lo=1e9,ti=0;for(let i=0;i<tr.times.length;i++)if(tr.values[i*3+1]<lo){lo=tr.values[i*3+1];ti=tr.times[i]}u.kneelAt=ti}}}
   else{const S=k==='moth'?still(name,FLAP,FLAPN):still(name,SWAY),b=new T.Group(),me=S.me;u.S=S;u.mats.push(S.m);b.add(me);g.add(b);u.body=b;
@@ -98,9 +99,17 @@ function foeKit(T){
    w.crown.forEach((f,i)=>{const q=.85+.25*Math.sin(o.t*13+i*2.1)+.1*Math.sin(o.t*29+i);f.scale.y=f.scale.x*1.7*q;f.material.opacity=br?.3:1})}
   else if(e.k==='thief'){w.play('Running',.2);R.act.Running.timeScale=clamp(w.spd/3.2,.6,1.5)}
   else{/* boss: weights move toward the state's mix; Cast and Kneel restart when their state begins */
-   const st=br?'Kneel':(e.sum<1.2||(w.cur==='Cast'&&R.act.CastUp.time<R.act.CastUp.getClip().duration-.05))?'Cast':'Walking';
-   if(st!==w.cur){if(st==='Cast')R.act.CastUp.reset().play();if(st==='Kneel')R.act.Kneel.reset().play();w.cur=st}
-   const goal=st==='Kneel'?{Kneel:1}:st==='Cast'?{WalkLegs:1,CastUp:1}:{Walking:1},f=Math.min(1,dt*6);
+   /* attacks (game's e.atk / e.ch): the slam's hands reach the floor (1.8 s into its motion) exactly when the wind-up ends,
+      then it stays down 0.7 s; the charge crouches head-down slowly, then runs; fury (e.p2) roars once, arms thrown up */
+   const A=R.act,ak=!br&&e.atk&&e.atk.k;w.slamT=Math.max(0,(w.slamT||0)-dt);w.roarT=Math.max(0,(w.roarT||0)-dt);
+   if(A.Slam){if(ak==='slam'){if(w.ak!=='slam'){w.slam0=Math.max(.2,e.atk.t);A.Slam.reset().play();w.slamT=0}A.Slam.timeScale=0;A.Slam.time=1.8-Math.min(1,Math.max(0,e.atk.t/w.slam0))*1.6}
+    else if(w.ak==='slam'&&!br){w.slamT=.7;A.Slam.time=1.8;A.Slam.timeScale=1}}
+   if(A.Roar&&e.p2&&!w.roared&&!br){w.roared=1;w.roarT=2.4;A.Roar.reset().play();A.Roar.time=.3;A.Roar.timeScale=1.3}
+   w.ak=ak;
+   const st=br?'Kneel':A.Slam&&(ak==='slam'||w.slamT>0)?'Slam':A.Charge&&(e.ch>0||ak==='charge')?'Charge':w.roarT>0?'Roar':(e.sum<1.2||(w.cur==='Cast'&&R.act.CastUp.time<R.act.CastUp.getClip().duration-.05))?'Cast':'Walking';
+   if(st!==w.cur){if(st==='Cast')R.act.CastUp.reset().play();if(st==='Kneel')R.act.Kneel.reset().play();if(st==='Charge')A.Charge.reset().play();w.cur=st}
+   if(st==='Charge')A.Charge.timeScale=e.ch>0?1.4:.35;
+   const goal=st==='Kneel'?{Kneel:1}:st==='Cast'?{WalkLegs:1,CastUp:1}:st==='Walking'?{Walking:1}:{[st]:1},f=Math.min(1,dt*(st==='Slam'||st==='Charge'?12:6));
    for(const n in w.wt){w.wt[n]+=((goal[n]||0)-w.wt[n])*f;R.act[n].setEffectiveWeight(w.wt[n])}
    const ka=R.act.Kneel;if(st==='Kneel'&&w.kneelAt&&ka.time>=w.kneelAt){ka.time=w.kneelAt;ka.paused=true}else ka.paused=false;
    /* stride check: this walk covers about 1.2 game units a second at full speed */
@@ -114,7 +123,7 @@ function foeKit(T){
   /* the staff stays upright in the right hand: leaning forward a little, more while casting or kneeling */
   if(w.st&&w.boss==='snuffer'){v.updateMatrixWorld(true);R.bone.RightHand.getWorldPosition(w.hand);R.bone.RightForeArm.getWorldPosition(w.arm);v.worldToLocal(w.hand);v.worldToLocal(w.arm);const fw=w.hand.clone().sub(w.arm),L=fw.length()||1;
    /* grip point: past the wrist, inside the closed fist */
-   w.st.position.copy(w.hand).addScaledVector(fw,.42/L*R.root.scale.x*.35);const lean=br?.3:w.cur==='Cast'?.25:.1,side=clamp(-fw.x/L*.5,-.35,.35);w.lean=(w.lean??lean)+(lean-(w.lean??lean))*Math.min(1,dt*5);w.side=(w.side??side)+(side-(w.side??side))*Math.min(1,dt*8);w.st.rotation.set(w.lean,0,w.side)}
+   w.st.position.copy(w.hand).addScaledVector(fw,.42/L*R.root.scale.x*.35);const lean=br?.3:w.cur==='Cast'||w.cur==='Slam'?.25:w.cur==='Charge'?.6:.1,side=clamp(-fw.x/L*.5,-.35,.35);w.lean=(w.lean??lean)+(lean-(w.lean??lean))*Math.min(1,dt*5);w.side=(w.side??side)+(side-(w.side??side))*Math.min(1,dt*8);w.st.rotation.set(w.lean,0,w.side)}
   /* a short flinch on a hit, laid over whatever motion is playing */
   if(w.fl>0&&R.bone.Spine)R.bone.Spine.rotateX(-w.fl*.25)}
  const clamp01=x=>x<0?0:x>1?1:x,clamp=(x,a,b)=>x<a?a:x>b?b:x;

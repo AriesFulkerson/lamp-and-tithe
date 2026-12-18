@@ -60,7 +60,7 @@ for a in j['animations']:
         rest=bones[bi][3 if path=='rotation' else 2]
         if all(max(abs(x-y) for x,y in zip(k,rest))<.002 for k in v):continue
         tr.append([bi,e64('h',map(q16,flat(v))) if path=='rotation' else [round(x,4) for x in flat(v)]])
-    clips[{'Hit_Reaction':'Hit','Kneel_on_One_Knee_and_Stand':'Kneel','mage_soell_cast':'Cast'}.get(a['name'],a['name'])]={'t':T,'tr':tr}  # short names the game uses
+    clips[{'Hit_Reaction':'Hit','Kneel_on_One_Knee_and_Stand':'Kneel','mage_soell_cast':'Cast','Charged_Ground_Slam':'Slam','Male_Head_Down_Charge':'Charge','Shouting_Angrily':'Roar'}.get(a['name'],a['name'])]={'t':T,'tr':tr}  # short names the game uses
     h=[t[1] for t in tr if isinstance(t[1],list)]
     print(a['name'],'keys',len(T),'tracks',len(tr),'hips start/end',h and (h[0][:3],h[0][-3:]))
 d=tempfile.mkdtemp();fi,fo=os.path.join(d,'i.png'),os.path.join(d,'o.jpg')
