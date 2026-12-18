@@ -7,7 +7,7 @@
 <meta name="description" content="You carry the last light. It is your health, your ammo and every lamp you build. Plant lamps for three hungry gods and survive seven nights. Free, in your browser, on keyboard, mouse or controller.">
 <meta property="og:title" content="The Lamp and the Tithe">
 <meta property="og:description" content="You carry the last light. Feed three hungry gods, survive seven nights, and carry the ember down to where the sun fell. Free in your browser.">
-<meta property="og:image" content="site/img/share.jpg">
+<meta property="og:image" content="site/img/share.jpg?v=2">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#170d15">
@@ -101,7 +101,9 @@ section{padding:clamp(70px,11vw,130px) 0}
 /* lore */
 .lore{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,64px);align-items:start}
 .lore .who{display:flex;gap:18px;align-items:center;margin-top:24px}
-.lore .who .plate{width:120px;border-radius:10px;flex:none}
+.lore .who .plate{width:190px;aspect-ratio:3/4;border-radius:12px;flex:none;background:#d9d9dc;border:1px solid var(--line);box-shadow:0 14px 40px #0008}
+.lore .who .plate img{object-position:50% 30%}
+@media (max-width:520px){.lore .who{flex-direction:column;align-items:flex-start}.lore .who .plate{width:min(260px,100%)}}
 .quotes{display:grid;gap:14px}
 blockquote{margin:0;padding:18px 22px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--warm);border-radius:8px;font-style:italic;font-size:19px;color:var(--ink)}
 blockquote cite{display:block;margin-top:6px;font-style:normal;font-size:14px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
@@ -134,7 +136,7 @@ blockquote cite{display:block;margin-top:6px;font-style:normal;font-size:14px;co
 
 /* play */
 .play{position:relative;text-align:center;overflow:hidden}
-.play::before{content:"";position:absolute;inset:0;background:url(site/img/title.jpg) center/cover;opacity:.22}
+.play::before{content:"";position:absolute;inset:0;background:url(site/img/title.jpg?v=2) center/cover;opacity:.22}
 .play::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,#170d1555,#170d15 75%)}
 .play .wrap{position:relative;z-index:1}
 .play h2{font-size:clamp(44px,7vw,84px)}
@@ -167,8 +169,8 @@ footer a{color:var(--dim)}footer a:hover{color:var(--ink)}
 
 <header class="hero" id="top">
   <picture>
-    <source media="(max-width:760px)" srcset="site/img/hero-m.jpg">
-    <img src="site/img/hero.jpg" alt="The hooded Lamplighter stands beside a golden lamp in a ruined cloister, with a red lamp and a pale blue lamp glowing nearby and a Shade creeping out of the dark.">
+    <source media="(max-width:760px)" srcset="site/img/hero-m.jpg?v=2">
+    <img src="site/img/hero.jpg?v=2" alt="The hooded Lamplighter stands beside a golden lamp in a ruined cloister, with a red lamp and a pale blue lamp glowing nearby and a Shade creeping out of the dark.">
   </picture>
   <div class="glow" aria-hidden="true"></div>
   <div class="wrap">
@@ -189,7 +191,7 @@ footer a{color:var(--dim)}footer a:hover{color:var(--ink)}
     <div class="rise">
       <div class="kicker">Light is everything</div>
       <h2>Every lamp you plant is light you no longer have.</h2>
-      <p class="lead">The sun went out. In the dark that came after, your lantern is the only thing holding the cold back, and the darkness drains it a little every second.</p>
+      <p class="lead">The sun went out. In the dark that came after, your lantern is the only thing holding the cold back, and whenever something hunts you, the darkness drains it.</p>
       <p class="lead">Plant a lamp and it fights for you, but it locks away part of your light. Plant too many and you have nothing left to swing. Plant too few and the night swallows you. Every choice is a trade.</p>
       <div class="facts">
         <div><b>7 nights</b><span>in each place. Survive them, then go down.</span></div>
@@ -197,7 +199,7 @@ footer a{color:var(--dim)}footer a:hover{color:var(--ink)}
         <div><b>1 ember</b><span>that remembers the sun, and grows stronger as you go.</span></div>
       </div>
     </div>
-    <div class="shot rise"><img src="site/img/night.jpg" alt="The first night in the Ash Cloister: the Lamplighter's light bar is full, and three lamp choices sit at the bottom of the screen: Vael wants kills, Ysme wants mercy, Korr wants your pain." loading="lazy"></div>
+    <div class="shot rise"><img src="site/img/night.jpg?v=2" alt="The first night in the Ash Cloister: the Lamplighter's light bar is full, and three lamp choices sit at the bottom of the screen: Vael wants kills, Ysme wants mercy, Korr wants your pain." loading="lazy"></div>
   </div>
 </section>
 
@@ -264,7 +266,7 @@ footer a{color:var(--dim)}footer a:hover{color:var(--ink)}
       <p class="lead">You wake in the Ash Cloister holding a lantern with a strange ember inside. The Order of Lamplighters has paid the gods their tithe for as long as anyone remembers, and the gods have held the dark back in return.</p>
       <p class="lead">The story comes in pieces: a line at each dawn, a few words from the things you fight, notes scratched into stone by the Lamplighter who came before you. Every run finds them in a different order.</p>
       <div class="who">
-        <div class="plate"><img src="site/img/lamplighter.jpg" alt="The Lamplighter: a small hooded figure in a teal coat with gold trim, eyes glowing in the shadow of the hood." loading="lazy"></div>
+        <div class="plate"><img src="site/img/lamplighter.jpg?v=2" alt="The Lamplighter: a hooded figure in a long teal coat embroidered with gold flames, leather gloves and belt, brass-capped boots, two glowing eyes in the dark of the hood." loading="lazy"></div>
         <p style="margin:0;color:var(--dim)"><b style="color:var(--ink)">You are not the first.</b> Every Lamplighter wakes here. None has reached the place where the sun fell.</p>
       </div>
     </div>
