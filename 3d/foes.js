@@ -86,7 +86,7 @@ function foeKit(T){
    else if(e.k==='wick'){/* floats; each gulp from a lamp swells the belly and tips the mouth down */
     const ate=(e.eat||0)>(w.ate??(e.eat||0))+1e-4;w.ate=e.eat||0;w.gulp=(w.gulp||0)+((ate?1:0)-(w.gulp||0))*Math.min(1,dt*5);const gp=w.gulp*(.5+.5*Math.sin(o.t*9));
     w.body.position.y=.3+o.bob*.1;w.body.rotation.z=o.bob*.05;w.body.rotation.x=w.gulp*.3;w.body.scale.set(1+gp*.07,1-gp*.04,1+gp*.07);
-    if(w.belly)w.belly.position.set(0,w.body.position.y+H.wick*.42,H.wick*.36)}
+    if(w.belly)w.belly.position.set(0,w.body.position.y+H.wick*.31,H.wick*.33)}
    else{w.body.position.y=e.k==='shade'?.25+o.bob*.1:.1+o.bob*.07;w.body.rotation.z=o.bob*.05;
     /* the Spitter rears back as it spits (cd jumps to 2.3 on each shot) */
     if(e.k==='spit'){const q=clamp01((e.cd-2.05)/.25);w.body.rotation.x=-Math.sin(q*Math.PI)*.25;w.body.scale.set(1+q*.06,1-q*.05,1+q*.06)}}

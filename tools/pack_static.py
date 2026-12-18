@@ -13,6 +13,13 @@ if os.environ.get('TARGET'):  # TARGET=400: fewer triangles for pieces drawn man
     sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from simplify import simplify,relight;idx=simplify(pos,idx,int(os.environ['TARGET']))
     pos,uv,nor,idx=relight(pos,acc(A['TEXCOORD_0']),idx)  # keep only the points still used, and light them from the new triangles
 else:uv,nor=acc(A['TEXCOORD_0']),acc(A['NORMAL'])
+if os.environ.get('ROT'):  # ROT=-x,z,y: new x,y,z taken from the old axes (signs allowed), e.g. to lay a model drawn upright flat; normals turn the same way
+    ax=[(t[-1],-1 if t[0]=='-' else 1) for t in os.environ['ROT'].split(',')];ix={'x':0,'y':1,'z':2}
+    turn=lambda v:[c for q in range(0,len(v),3) for c in (sg*v[q+ix[a]] for a,sg in ax)];pos,nor=turn(pos),turn(nor)
+    if (ax[0][1]*ax[1][1]*ax[2][1])*(1 if [ix[a] for a,_ in ax] in ([0,1,2],[1,2,0],[2,0,1]) else -1)<0:idx=[i for t in range(0,len(idx),3) for i in (idx[t],idx[t+2],idx[t+1])]  # a mirror flips the triangles' winding
+if os.environ.get('FIT'):  # FIT=1: centre the model and scale its longest side to 1 (the game's shader bends assume a 1-unit box)
+    lo=[min(pos[k::3]) for k in range(3)];hi=[max(pos[k::3]) for k in range(3)];f=float(os.environ['FIT'])/max(h-l for h,l in zip(hi,lo));c=[(h+l)/2 for h,l in zip(hi,lo)]
+    pos=[(v-c[q%3])*f for q,v in enumerate(pos)]
 assert len(pos)//3<65536,'too many points for 16-bit indices'
 e64=lambda t,xs:base64.b64encode(array.array(t,xs).tobytes()).decode()
 im=j['images'][j['textures'][j['materials'][0]['pbrMetallicRoughness']['baseColorTexture']['index']]['source']];v=j['bufferViews'][im['bufferView']];d=tempfile.mkdtemp();fi,fo=os.path.join(d,'i.png'),os.path.join(d,'o.jpg')
