@@ -87,7 +87,7 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 <div id="zcard"><h1 id="zcH"></h1><p id="zcP"></p></div>
 <div class="ov" id="gear" hidden><div class="card" style="width:min(760px,100%)"><h2>Gear</h2><p id="gearP"></p><div id="gearL"></div><button class="go" id="gearBack">Back</button></div></div>
 <div class="ov" id="boon" hidden><div class="card"><h2 id="boonH"></h2><p class="lore" id="boonLore" hidden></p><p id="boonP"></p><div class="boons" id="boonL"></div></div></div>
-<div class="ov" id="pause" hidden><div class="card" style="width:min(420px,100%)"><h2>Paused</h2><p>The dark is waiting.</p><button class="go" id="resumeB">Resume</button> <button id="gearB">Gear</button> <button id="autoB"></button> <button id="quitB">Start over</button></div></div>
+<div class="ov" id="pause" hidden><div class="card" style="width:min(420px,100%)"><h2>Paused</h2><p>The dark is waiting.</p><button class="go" id="resumeB">Resume</button> <button class="go" id="restB" hidden>Rest until dawn</button> <button id="gearB">Gear</button> <button id="autoB"></button> <button id="quitB">Start over</button></div></div>
 <div class="ov" id="end" hidden><div class="card" style="width:min(560px,100%)"><h2 id="endH"></h2><p id="endP"></p><button class="go" id="retryB"></button> <button class="go" id="againB">Play again</button></div></div>
 <div class="ov" id="fail" hidden><div class="card"><h2>3D could not start</h2><p>This browser could not load or run 3D graphics. Try reloading, or open the page in an up-to-date Chrome, Edge, Firefox or Safari.</p></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
@@ -219,7 +219,7 @@ const glow=l=>(tier(l)>0?190:155)*(has('glow')?1.2:1);
 function fresh(){return{night:1,boons:[],p:{x:WW/2,y:WH/2+60,r:13,light:100,cd:0,dash:0,dcd:0,inv:0,face:0,step:0},lamps:[],en:[],shots:[],bolts:[],embers:[],fx:[],trail:[],queue:[],fires:[],shards:0,gear:{t:0,g:-1},gp:[0,0,0],seen:{},zone:0,inv:[],eq:{hood:null,cloak:null,gloves:null},done:{},lairSt:[{},{}],lore:[],spared0:0,next:0,t:0,sch:0,kills:0,spared:0,snuff:0,msg:'',msgT:0,calm:0}}
 function say(t,d=3){S.msg=t;S.msgT=d}
 function startNight(){
- const n=S.night,q=[],Z=ZONES[S.zone],L=n+S.zone*4;S.t=0;S.en=[];S.bolts=[];S.shots=[];S.calm=0;S.lairSt=Z.lairs.map(()=>({}));for(const l of S.lamps)l.cold=0;
+ const n=S.night,q=[],Z=ZONES[S.zone],L=n+S.zone*4;S.t=0;S.en=[];S.bolts=[];S.shots=[];S.calm=0;S.clear=0;S.lairSt=Z.lairs.map(()=>({}));for(const l of S.lamps)l.cold=0;
  const count=(n===NIGHTS?20:6+n*5)+S.zone*4,span=n===NIGHTS?40:20+n*2.5;
  for(let i=0;i<count;i++){const r=Math.random();let k='shade';
   if(L>=2&&r<.22)k='moth';else if(L>=3&&r<.42)k='spit';else if(L>=4&&r<.55)k='husk';
@@ -230,7 +230,7 @@ function startNight(){
  S.queue=q.sort((a,b)=>a.t-b.t);
  checkpoint=JSON.parse(JSON.stringify({night:n,boons:S.boons,lamps:S.lamps,light:S.p.light,kills:S.kills,spared:S.spared,shards:S.shards,gear:S.gear,gp:S.gp,zone:S.zone,inv:S.inv,eq:S.eq,done:S.done,lore:S.lore,spared0:S.spared0}));
  if(n===1)card(Z.n,Z.sub+(S.zone===0&&S.wake?' You are the '+ord(S.wake)+' Lamplighter to wake.':''));
- say(n===1&&S.zone?'':n===1?(dev==='pad'?`Plant a lamp with ${pb().b}, ${pb().x} or ${pb().y}. Darkness slowly drains you.`:dev==='touch'?'Plant a lamp with the buttons below. Darkness slowly drains you.':'Plant a lamp with 1, 2 or 3. Darkness slowly drains you.'):n===NIGHTS?Z.boss.arrive:S.zone?'Night '+n:n===2?"Moths are coming. They eat a lamp's favor.":n===3?'Spitters attack from range.':n===4?'Husks are slow, and they hit hard.':'Night '+n,5);
+ say(n===1&&S.zone?'':n===1?(dev==='pad'?`Plant a lamp with ${pb().b}, ${pb().x} or ${pb().y}. The dark drains you only while something hunts you.`:dev==='touch'?'Plant a lamp with the buttons below. The dark drains you only while something hunts you.':'Plant a lamp with 1, 2 or 3. The dark drains you only while something hunts you.'):n===NIGHTS?Z.boss.arrive:S.zone?'Night '+n:n===2?"Moths are coming. They eat a lamp's favor.":n===3?'Spitters attack from range.':n===4?'Husks are slow, and they hit hard.':'Night '+n,5);
  snd(140,.8,'sine',.1,70);mode='play';
 }
 function spawn(k,at,mark,b){
@@ -270,8 +270,8 @@ function gearLook(){try{heroPose?.H?.gear?.set?.(S.gear.t,S.gear.g);heroPose?.H?
 function fx(x,y,c,n=8,s=120){for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(.3,1)*s;S.fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:rnd(.3,.7),c,r:rnd(1.5,4)})}if(S.fx.length>260)S.fx.splice(0,S.fx.length-260)}
 function ring(x,y,r,c){S.fx.push({ring:1,x,y,r,c,t:.5})}
 function word(x,y,s,c){S.fx.push({word:s,x,y,vx:0,vy:-34,t:1,c})}
-function favor(l,v,why){const a=tier(l);if(v>0)S.gp[l.g]+=v;l.fav=clamp(l.fav+v,l.sh?70:0,100);if(why)word(l.x,l.y,(v>0?'+':'')+Math.round(v)+' '+why,GODS[l.g].c);const b=tier(l);
- if(b>a){if(b===1){if(!l.sh){l.sh=1;say(GODS[l.g].n+' has accepted this lamp. It is a shrine now: it stays, it frees its light, and you can travel between shrines.',6)}else say(GODS[l.g].n+' is devoted to you.');snd(520,.4,'sine',.07,780)}ring(l.x,l.y,glow(l),GODS[l.g].c)}
+function favor(l,v,why){const a=tier(l);if(v>0)S.gp[l.g]+=v;if(l.sh){l.fav=100;return}/* a shrine never loses favor */l.fav=clamp(l.fav+v,0,100);if(why)word(l.x,l.y,(v>0?'+':'')+Math.round(v)+' '+why,GODS[l.g].c);const b=tier(l);
+ if(b>a){if(b===1){if(!l.sh){l.sh=1;l.fav=100;say(GODS[l.g].n+' has accepted this lamp. It is a shrine now: it stays, it frees its light, and you can travel between shrines.',6)}else say(GODS[l.g].n+' is devoted to you.');snd(520,.4,'sine',.07,780)}ring(l.x,l.y,glow(l),GODS[l.g].c)}
  if(b<a&&b===-1){say(GODS[l.g].n+"'s lamp has turned on you. Tithe to it or snuff it.",4);snd(190,.6,'sawtooth',.05,60)}}
 function ember(x,y,v){S.embers.push({x,y,v,t:14,ph:rnd(0,6)})}
 function hurtEnemy(e,d,by){
@@ -361,7 +361,7 @@ function step(dt,inp){
  for(let i=0;i<S.lamps.length;i++)for(let j=i+1;j<S.lamps.length;j++){const a=S.lamps[i],b=S.lamps[j];if(a.g!==b.g&&D(a,b)<(glow(a)+glow(b))*.8){a.linked=b.linked=true;links++}}
  S.links=links;S.sch=clamp(S.sch+dt*(links?(2+links*.8)*(has('treaty')?.6:1):-3),0,100);
  if(S.sch>=100){S.sch=0;shake=.5;buzz(400,1,.8);say('Schism! The gods turn on each other, and on you.',4);snd(90,1,'sawtooth',.1,35);let hitP=false;
-  for(const l of S.lamps)if(l.linked){l.fav=l.sh?70:8;ring(l.x,l.y,glow(l),'#ff8fb0');fx(l.x,l.y,GODS[l.g].c,24,240);if(D(l,p)<glow(l))hitP=true;for(const e of [...S.en])if(D(l,e)<glow(l)&&!(e.k==='boss'&&e.broken))hurtEnemy(e,30,'lamp')}
+  for(const l of S.lamps)if(l.linked){l.fav=l.sh?100:8;ring(l.x,l.y,glow(l),'#ff8fb0');fx(l.x,l.y,GODS[l.g].c,24,240);if(D(l,p)<glow(l))hitP=true;for(const e of [...S.en])if(D(l,e)<glow(l)&&!(e.k==='boss'&&e.broken))hurtEnemy(e,30,'lamp')}
   if(hitP)hurt(15);if(mode!=='play')return}
  let lit=false;
  for(const l of [...S.lamps]){const g=glow(l),t=tier(l),w=power(l),inn=D(l,p)<g;if(inn)lit=true;
@@ -370,7 +370,7 @@ function step(dt,inp){
    if(b){l.cd=(t>0?.65:1.15)/(t<0?1:w);const an=Math.atan2(b.y-l.y,b.x-l.x),s={x:l.x,y:l.y,vx:Math.cos(an)*380,vy:Math.sin(an)*380,t:.9,c:GODS[0].rgb};if(t<0)S.bolts.push({...s,vx:s.vx*.6,vy:s.vy*.6,t:1.4,d:6});else S.shots.push({...s,d:t>0?17:12,by:'lamp'})}}}
   if(l.g===1&&inn){if(t<0)hurt(4*dt,true);else p.light=Math.min(maxL(),p.light+(t>0?2.4:1.1)*w*dt)}
   if(mode!=='play')return}
- if(!lit){p.light-=(gg(1)?1-.3*gt():1)*Math.max(.2,1-.2*kit('cloak'))*dt;if(p.light<=0)die();if(mode!=='play')return}
+ if(!lit&&S.en.some(e=>!e.gone&&D(e,p)<600)){/* the dark only bites while something hunts you, so exploring is free */p.light-=(gg(1)?1-.3*gt():1)*Math.max(.2,1-.2*kit('cloak'))*dt;if(p.light<=0)die();if(mode!=='play')return}
  p.light=Math.min(p.light,maxL());
  /* spawns */
  while(S.queue.length&&S.queue[0].t<=S.t){const q=S.queue.shift();spawn(q.k,null,q.m,q.b?ZONES[S.zone].boss:null)}
@@ -386,7 +386,7 @@ function step(dt,inp){
   for(const l of S.lamps)if(l.g===2&&D(l,e)<glow(l)){const t=tier(l);sp*=t<0?1.4:1-(t>0?.5:.32)*Math.min(1.4,power(l))}
   if(e.broken){e.broken-=dt;if(e.broken<=0){spare(e);if(mode!=='play')return;continue}
    if(e.k!=='boss'){const a=Math.atan2(e.y-p.y,e.x-p.x);e.x+=Math.cos(a)*135*dt;e.y+=Math.sin(a)*135*dt;push(e)}continue}
-  if(e.k==='moth'||e.k==='boss'||e.k==='wick'||(e.k==='thief'&&!e.lamp)){let bd=1e9;for(const l of S.lamps){if(l.sh&&(e.k==='wick'||e.k==='thief'))continue;const d=D(l,e);if(d<bd){bd=d;tl=l}}if((e.k==='boss'&&(bd>D(e,p)||e.lair!=null))||(e.k==='wick'&&D(e,p)<90))tl=null;if(tl){tx=tl.x;ty=tl.y}}
+  if(e.k==='moth'||e.k==='boss'||e.k==='wick'||(e.k==='thief'&&!e.lamp)){let bd=1e9;for(const l of S.lamps){if(l.sh)continue;/* enemies leave shrines alone */const d=D(l,e);if(d<bd){bd=d;tl=l}}if((e.k==='boss'&&(bd>D(e,p)||e.lair!=null))||(e.k==='wick'&&D(e,p)<90))tl=null;if(tl){tx=tl.x;ty=tl.y}}
   if(e.lair!=null&&Math.hypot(p.x-e.home.x,p.y-e.home.y)>700){tx=e.home.x;ty=e.home.y;e.hp=Math.min(e.max,e.hp+e.max*.04*dt);if(D(e,e.home)<50){e.gone=true;S.lairSt[e.lair].awake=0;say(e.b.n+' goes back to its lair.');continue}}
   if(e.k==='thief'&&e.lamp){e.esc+=dt;const a=Math.atan2(e.y-p.y,e.x-p.x)+Math.sin(e.ph*.4)*.5;tx=e.x+Math.cos(a)*200;ty=e.y+Math.sin(a)*200;sp*=1.03;
    if(e.esc>14&&(e.x<60||e.x>WW-60||e.y<60||e.y>WH-60)||e.esc>20){e.gone=true;say('The thief got away with your '+GODS[e.lamp.g].n+' lamp.',4);snd(150,.6,'sawtooth',.05,60);fx(e.x,e.y,'#8a7a9a',20,120);e.lamp=null;continue}}
@@ -414,7 +414,7 @@ function step(dt,inp){
  for(const b of S.bolts){b.t-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;for(const c of COLS)if(D(b,c)<c.r)b.t=0;if(b.t>0&&Math.hypot(b.x-p.x,b.y-p.y)<p.r+6){b.t=0;hurt(b.d);if(mode!=='play')return}}
  for(const m of S.embers){m.t-=dt;m.ph+=dt*4;const d=D(m,p)||1;if(d<95){m.x+=(p.x-m.x)/d*300*dt;m.y+=(p.y-m.y)/d*300*dt}if(d<20){m.t=0;p.light=Math.min(maxL(),p.light+m.v);snd(880,.08,'sine',.035,1180)}}
  S.en=S.en.filter(e=>!e.gone);S.shots=S.shots.filter(s=>s.t>0);S.bolts=S.bolts.filter(s=>s.t>0);S.embers=S.embers.filter(m=>m.t>0);
- if(!S.queue.length&&!S.en.length){S.calm+=dt;if(S.calm>1.6)dawn()}
+ if(!S.queue.length&&!S.en.length){S.calm+=dt;if(S.calm>1.6&&!S.clear){S.clear=1;say('The night is clear. Explore freely, then pause and choose Rest until dawn.',7);snd(392,.8,'sine',.07,587)}}
 }
 function dawn(){
  const p=S.p;for(const m of S.embers)p.light+=m.v;S.embers=[];S.bolts=[];S.fires=[];p.light=Math.min(maxL(),p.light+35);S.sch*=.5;mode='boon';S.night++;clearIn();
@@ -622,7 +622,7 @@ $('flames').onclick=e=>{const b=e.target.closest('button');if(b){plant(+b.datase
 function hud(){const p=S.p,full=base(),m=maxL();$('lightFill').style.width=clamp(p.light/full*100,0,100)+'%';$('held').style.width=(full-m)/full*100+'%';$('lightTxt').textContent=Math.max(0,Math.ceil(p.light))+' of '+m;
  $('schBox').hidden=!S.links&&S.sch<1;$('schFill').style.width=S.sch+'%';$('schTxt').textContent=S.sch>70?'about to break':S.links?'building':'settling';
  const b=S.en.find(e=>e.k==='boss');$('bossBox').hidden=!b;if(b){$('bossFill').style.width=b.hp/b.max*100+'%';$('bossBox').querySelector('span').textContent=b.b?.n||'The Snuffer'}
- $('night').textContent=ZONES[S.zone].short+', night '+Math.min(S.night,NIGHTS)+' of '+NIGHTS;const n=S.en.length+S.queue.length;$('left').textContent=n+(n===1?' enemy left':' enemies left');
+ $('night').textContent=ZONES[S.zone].short+', night '+Math.min(S.night,NIGHTS)+' of '+NIGHTS;const n=S.en.length+S.queue.length;$('left').textContent=S.clear&&!n?'Night clear: explore, then rest':n+(n===1?' enemy left':' enemies left');
  const ms=S.msgT>0?S.msg:'';if($('msg').textContent!==ms)$('msg').textContent=ms;
  for(const b of $('flames').children)b.classList.toggle('no',S.lamps.filter(l=>!l.sh).length>=LAMPS||p.light<=cost()+3)}
 
@@ -660,7 +660,8 @@ addEventListener('contextmenu',e=>e.preventDefault());
 for(const[i,k]of[['tFire','fire'],['tSnuff','snuff']]){$(i).onpointerdown=()=>touch[k]=true;for(const n of['pointerup','pointercancel','pointerleave'])$(i).addEventListener(n,()=>touch[k]=false)}
 $('tTithe').onpointerdown=tithe;$('tDash').onpointerdown=dash;
 function clearIn(){for(const k in keys)keys[k]=false;mouse.d=mouse.tap=stick.on=touch.fire=touch.snuff=false}
-function pause(){mode='pause';clearIn();$('pause').hidden=false;$('resumeB').focus()}
+function pause(){mode='pause';clearIn();$('restB').hidden=!(S.clear&&!S.en.length);$('pause').hidden=false;$('resumeB').focus()}
+$('restB').onclick=()=>{if(!S.clear||S.en.length)return;$('pause').hidden=true;mode='play';dawn()};
 function gearHTML(){const sets=Object.keys(SETS).filter(k=>setN(k));$('gearP').textContent=S.inv.length?(sets.length?sets.map(k=>SETS[k][0]+' '+setN(k)+' of 3: '+SETS[k][1]+(setN(k)>2?'. '+SETS[k][2]:'.')).join(' '):'Nothing on yet.'):'You have no gear yet. Chests and sleeping bosses hold it.';
  $('gearL').innerHTML=Object.keys(SLOT).map(sl=>{const own=S.inv.filter(i=>ITEMS[i].slot===sl);return`<div class="gearS">${SLOT[sl]}: ${SLOTD[sl]}</div><div class="boons">`+(own.length?own.map(i=>{const it=ITEMS[i];return`<button data-i="${i}" class="${S.eq[sl]===i?'on':''}"><b>${it.n}</b>${S.eq[sl]===i?'Worn. ':''}${SETS[it.set][0]} set, tier ${it.z+1}.<i>${it.d}</i></button>`}).join(''):'<span style="opacity:.6">Nothing found yet.</span>')+'</div>'}).join('')}
 function openGear(){mode='gear';$('pause').hidden=true;gearHTML();$('gear').hidden=false;(document.querySelector('#gearL button')||$('gearBack')).focus()}
