@@ -1,7 +1,8 @@
 /* Meshy bodies for the foes and the arena pieces (Model gen chat).
-   Needs three.js, rig.js and the packed models in models/ (shade, spitter, moth, husk, snuffer, column, wall, floor).
+   Needs three.js, rig.js and the packed models in models/ (shade, spitter, moth, husk, snuffer, wick, knight, thief, column, wall, floor).
    const FOES=window.foeKit?foeKit(T):null;
-   FOES.make(k)  -> a Group for foe kind k ('shade','spit','moth','husk','boss'), or null when its model is missing.
+   FOES.make(k)  -> a Group for foe kind k ('shade','spit','moth','husk','boss', elites 'wick','knight','thief'), or null when its model is missing.
+                    Knight: .u.shield (shown by the game while the armor holds) and its own crown flames. Thief: pose moves the game's .u.carry lamp into its hand.
                     Its .u has fk:true, an empty paint list and a stand-in eyes object, so the old paint/eyes lines do no harm.
    FOES.pose(v,e,o) moves that body each frame. o={dt,t,br,boss,bob,p}: p is the player (pixels), br = broken.
    FOES.column(R,ht), FOES.wall(len), FOES.floor(w,d,tile) build the arena pieces (sizes in game units). */
@@ -24,7 +25,21 @@ function foeKit(T){
    me.customDepthMaterial=bend(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}),code,u);me.customDistanceMaterial=bend(new T.MeshDistanceMaterial(),code,u)}
   return{me,m,u}}
  /* sizes in game units: the stand-ins were about this big */
- const H={shade:1.35,spit:2.3,moth:1.7,husk:2.1,boss:4.4},key={shade:'shade',spit:'spitter',moth:'moth',husk:'husk',boss:'snuffer'};
+ /* elites are drawn bigger by the game (e.sz: wick 1.45 and growing, knight 1.15, thief 1.1), so these are their sizes before that */
+ const H={shade:1.35,spit:2.3,moth:1.7,husk:2.1,boss:4.4,wick:1.35,knight:2.1,thief:1.6},key={shade:'shade',spit:'spitter',moth:'moth',husk:'husk',boss:'snuffer',wick:'wick',knight:'knight',thief:'thief'};
+ /* a small candle flame: a glow card that always faces the camera */
+ let flameTex;const flame=()=>{if(!flameTex){const c=document.createElement('canvas');c.width=32;c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(16,40,1,16,36,26);g.addColorStop(0,'rgba(255,250,220,1)');g.addColorStop(.3,'rgba(255,200,100,.9)');g.addColorStop(1,'rgba(255,120,30,0)');x.fillStyle=g;x.fillRect(0,0,32,64);flameTex=new T.CanvasTexture(c)}
+  const s=new T.Sprite(new T.SpriteMaterial({map:flameTex,color:'#ffd08a',transparent:true,depthWrite:false,blending:T.AdditiveBlending}));return s};
+ /* the Tallow Knight's tower shield: a slab of pale wax with a rim and drips (game units) */
+ function shield(){const g=new T.Group(),wax=new T.MeshStandardMaterial({color:'#8a7650',roughness:.75,emissive:'#0e0a05'}),rim=new T.MeshStandardMaterial({color:'#7a6440',roughness:.7,emissive:'#0c0804'});
+  const slab=new T.Mesh(new T.BoxGeometry(.95,1.35,.12,1,1,1),wax);const top=new T.Mesh(new T.CylinderGeometry(.475,.475,.12,16,1,false,-Math.PI/2,Math.PI),wax);top.rotation.x=Math.PI/2;top.position.y=.675;
+  const band=new T.Mesh(new T.BoxGeometry(1.01,.1,.16),rim);band.position.y=.2;const boss=new T.Mesh(new T.SphereGeometry(.12,12,8),rim);boss.position.set(0,.45,.08);boss.scale.z=.6;g.add(slab,top,band,boss);
+  for(const[x,l]of[[-.36,.22],[-.12,.34],[.15,.18],[.33,.28]]){const d=new T.Mesh(new T.CylinderGeometry(.035,.028,l,6),wax);d.position.set(x,-.675-l/2+.03,.05);const b=new T.Mesh(new T.SphereGeometry(.045,8,6),wax);b.position.set(x,-.675-l+.03,.05);g.add(d,b)}
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true});g.mats=[wax,rim];return g}
+ /* tips of the candles on the knight's crown, found once from the model: the highest point of each little cluster at the top */
+ function tips(R){const p=R.skin.geometry.attributes.position,bb=R.skin.geometry.boundingBox,top=bb.max.y-(bb.max.y-bb.min.y)*.06,pts=[];
+  for(let i=0;i<p.count;i++){const y=p.getY(i);if(y<top)continue;const x=p.getX(i),z=p.getZ(i),c=pts.find(q=>Math.hypot(q.x-x,q.z-z)<(bb.max.y-bb.min.y)*.03);if(!c)pts.push(new T.Vector3(x,y,z));else if(y>c.y)c.set(x,y,z)}
+  return pts.slice(0,8)}
  function staff(){/* the Snuffer's candle-snuffer: a dark pole and a brass bell, made here because thin poles come out poorly from Meshy */
   const g=new T.Group(),brass=new T.MeshStandardMaterial({color:'#c9a04a',metalness:.75,roughness:.35,emissive:'#3a2a10',side:T.DoubleSide}),wood=new T.MeshStandardMaterial({color:'#3b2432',roughness:.7});
   const pole=new T.Mesh(new T.CylinderGeometry(.035,.04,2.6,10),wood);pole.position.y=.25;
@@ -34,8 +49,14 @@ function foeKit(T){
   const cap=new T.Mesh(new T.SphereGeometry(.06,10,8),brass);cap.position.y=-1.07;
   for(const o of[pole,bell,band,cap]){o.castShadow=true;g.add(o)}g.mats=[brass,wood];return g}
  function make(k){const name=key[k];if(!name||!M[name])return null;const g=new T.Group(),u=g.u={k,fk:true,paint:[],eyes:new T.Object3D(),mats:[]};
-  if(k==='husk'||k==='boss'){const R=loadRig(T,M[name],H[k]);R.mat.emissiveMap=R.mat.map;R.mat.emissive=new T.Color(.16,.16,.16);u.R=R;u.mats.push(R.mat);g.add(R.root);
-   u.cur=null;u.play=(n,f=.25,once)=>{if(u.cur===n)return;const a=R.act[n];a.reset();a.setLoop(once?T.LoopOnce:T.LoopRepeat);a.clampWhenFinished=!!once;a.fadeIn(f).play();if(u.cur)R.act[u.cur].fadeOut(f);u.cur=n};u.play('Walking',0);
+  if(k==='husk'||k==='boss'||k==='knight'||k==='thief'){const R=loadRig(T,M[name],H[k]);R.mat.emissiveMap=R.mat.map;R.mat.emissive=new T.Color(.16,.16,.16);u.R=R;u.mats.push(R.mat);g.add(R.root);
+   if(R.act.Punch_Forward_with_Both_Fists)R.act.Punch=R.act.Punch_Forward_with_Both_Fists;
+   u.cur=null;u.play=(n,f=.25,once)=>{if(u.cur===n)return;const a=R.act[n];a.reset();a.setLoop(once?T.LoopOnce:T.LoopRepeat);a.clampWhenFinished=!!once;a.fadeIn(f).play();if(u.cur)R.act[u.cur].fadeOut(f);u.cur=n};u.play(k==='thief'?'Running':'Walking',0);
+   if(k==='knight'){/* the game shows u.shield while the armor holds and hides it once it melts */
+    u.shield=shield();u.shield.scale.setScalar(.75);u.shield.position.set(.42,1.05,.62);u.shield.rotation.y=.3;g.add(u.shield);u.mats.push(...u.shield.mats);
+    /* a flame on each candle of the crown, riding the neck bone so they move with the body */
+    R.root.updateMatrixWorld(true);const nb=R.bone.Neck||R.bone.Spine2,s=R.root.scale.x;u.crown=tips(R).map(p=>{const f=flame();p.applyMatrix4(R.skin.matrixWorld);nb.worldToLocal(p);f.position.copy(p);f.position.y+=.07/s;f.scale.set(.13/s,.22/s,1);nb.add(f);return f})}
+   if(k==='thief'){u.hand=new T.Vector3();u.top=null}
    if(k==='boss'){const st=staff();st.scale.setScalar(R.root.scale.x);g.add(st);u.st=st;u.hand=new T.Vector3();u.arm=new T.Vector3();
     /* legs and hips walk while the arms cast, so it never glides with stiff legs */
     const leg=n=>/^(Hips|(Left|Right)(UpLeg|Leg|Foot|ToeBase))\./.test(n),sub=(name,c,f)=>{const k=new T.AnimationClip(name,c.duration,c.tracks.filter(x=>f(x.name)));R.act[name]=R.mixer.clipAction(k);return R.act[name]};
@@ -55,6 +76,10 @@ function foeKit(T){
   const x=v.position.x,z=v.position.z,sp=w.px==null?0:Math.hypot(x-w.px,z-w.pz)/Math.max(dt,1e-3);w.px=x;w.pz=z;w.spd=(w.spd||0)+(sp-(w.spd||0))*Math.min(1,dt*6);
   if(w.S){const S=w.S;S.u.uT.value=o.t+(e.ph||0);
    if(e.k==='moth'){w.body.position.y=1.1+o.bob*.16;S.u.uF.value=Math.sin(e.ph*3.2)*.75+.15;w.body.rotation.x=.12}
+   else if(e.k==='wick'){/* floats; each gulp from a lamp swells the belly and tips the mouth down */
+    const ate=(e.eat||0)>(w.ate??(e.eat||0))+1e-4;w.ate=e.eat||0;w.gulp=(w.gulp||0)+((ate?1:0)-(w.gulp||0))*Math.min(1,dt*5);const gp=w.gulp*(.5+.5*Math.sin(o.t*9));
+    w.body.position.y=.3+o.bob*.1;w.body.rotation.z=o.bob*.05;w.body.rotation.x=w.gulp*.3;w.body.scale.set(1+gp*.07,1-gp*.04,1+gp*.07);
+    if(w.belly)w.belly.position.set(0,w.body.position.y+H.wick*.42,H.wick*.36)}
    else{w.body.position.y=e.k==='shade'?.25+o.bob*.1:.1+o.bob*.07;w.body.rotation.z=o.bob*.05;
     /* the Spitter rears back as it spits (cd jumps to 2.3 on each shot) */
     if(e.k==='spit'){const q=clamp01((e.cd-2.05)/.25);w.body.rotation.x=-Math.sin(q*Math.PI)*.25;w.body.scale.set(1+q*.06,1-q*.05,1+q*.06)}}
@@ -62,6 +87,10 @@ function foeKit(T){
   const R=w.R,P=o.p,pd=Math.hypot(P.x-e.x,P.y-e.y);
   if(e.k==='husk'){if(br)w.play('Running',.2);else if(pd<e.r+(P.r||14)+30)w.play('Punch',.15);else w.play('Walking',.3);
    R.act.Walking.timeScale=clamp(w.spd/1.2,.4,1.6);R.act.Running.timeScale=1.1}
+  else if(e.k==='knight'){if(br)w.play('Running',.2);else if(pd<e.r*(e.sz||1)+(P.r||14)+30)w.play('Punch',.15);else w.play('Walking',.3);
+   R.act.Walking.timeScale=clamp(w.spd/1.1,.4,1.5);R.act.Punch.timeScale=1.3;
+   w.crown.forEach((f,i)=>{const q=.85+.25*Math.sin(o.t*13+i*2.1)+.1*Math.sin(o.t*29+i);f.scale.y=f.scale.x*1.7*q;f.material.opacity=br?.3:1})}
+  else if(e.k==='thief'){w.play('Running',.2);R.act.Running.timeScale=clamp(w.spd/3.2,.6,1.5)}
   else{/* boss: weights move toward the state's mix; Cast and Kneel restart when their state begins */
    const st=br?'Kneel':(e.sum<1.2||(w.cur==='Cast'&&R.act.CastUp.time<R.act.CastUp.getClip().duration-.05))?'Cast':'Walking';
    if(st!==w.cur){if(st==='Cast')R.act.CastUp.reset().play();if(st==='Kneel')R.act.Kneel.reset().play();w.cur=st}
@@ -71,6 +100,11 @@ function foeKit(T){
    /* stride check: this walk covers about 1.2 game units a second at full speed */
    R.act.Walking.timeScale=R.act.WalkLegs.timeScale=clamp(w.spd/1.2,.3,1.4)}
   R.mixer.update(dt);
+  /* the thief runs with the stolen lamp (the game's w.carry) hanging from its right hand */
+  if(w.hand&&w.carry){v.updateMatrixWorld(true);R.bone.RightHand.getWorldPosition(w.hand);v.worldToLocal(w.hand);
+   if(w.carry!==w.top?.c){w.carry.rotation.set(0,0,0);w.carry.position.set(0,0,0);v.updateMatrixWorld(true);const b=new T.Box3().setFromObject(w.carry);w.top={c:w.carry,h:(b.max.y-v.getWorldPosition(new T.Vector3()).y)/v.scale.y}}
+   w.carry.position.set(w.hand.x,w.hand.y-w.top.h*.92,w.hand.z+.05);w.carry.rotation.set(0,0,Math.sin(o.t*9)*.15)}
+  if(w.shield){/* the shield rides with the stride */w.shield.position.y=.95+Math.abs(Math.sin(o.t*4))*.04*clamp(w.spd,0,1);w.shield.rotation.x=-.05}
   /* the staff stays upright in the right hand: leaning forward a little, more while casting or kneeling */
   if(w.st){v.updateMatrixWorld(true);R.bone.RightHand.getWorldPosition(w.hand);R.bone.RightForeArm.getWorldPosition(w.arm);v.worldToLocal(w.hand);v.worldToLocal(w.arm);const fw=w.hand.clone().sub(w.arm),L=fw.length()||1;
    /* grip point: past the wrist, inside the closed fist */
