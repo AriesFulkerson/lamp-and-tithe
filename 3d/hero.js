@@ -71,9 +71,9 @@ function heroGear(T,H,hero3,{merge,G,flame3,sprite}){
  bookH.add(book,P([[G.cyl(.019,.019,.24,10),'#4a2a1a',[0,0,0],[0,0,Math.PI/2]],...[-1,1].map(e=>[G.box(.03,.15,.008),'#4a2a1a',[e*.1,.07,0],[0,0,e*.3]]),...[-1,1].map(e=>[G.cyl(.012,.012,.012,8),gold,[e*.07,.145,0],[Math.PI/2,0,0]])]));grip.Left.g.add(bookH);
  /* tuning: where each prop sits in its fist (offset from the curled middle finger), and how far each finger joint bends (1 is the knuckle, 3 the tip) */
  /* his fists are modeled closed, so the fingers stay at rest (0) and the props are placed into the fists */
- const K=heroGear.K={staff:[0,-.031,-.067],staffTilt:[2,6],book:[0,-.031,-.064],bookTilt:[8,14],curlR:[0,0,0],curlL:[0,0,0],thumbR:[0,0,0],thumbL:[0,0,0],thumbAxis:[1,0,0],fore:[.1,-1,.15],bookY:[0,-1,0],bookZ:[-1,0,0],
+ const K=heroGear.K={staff:[0,-.045,-.017],staffTilt:[2,6],book:[0,-.031,-.064],bookTilt:[8,14],curlR:[0,0,0],curlL:[0,0,0],thumbR:[0,0,0],thumbL:[0,0,0],thumbAxis:[1,0,0],fore:[.1,-1,.15],bookY:[0,-1,0],bookZ:[-1,0,0],
   /* each Meshy staff, in its own units (it stands y -.95 .. .95): k scale, grip = the height held in the fist, lan = lantern middle, lw = lantern half-width */
-  tiers:[{m:'staff_ash',k:.9,grip:-.1,lan:.65,lw:.09},{m:'staff_ember',k:.9,grip:.08,lan:.47,lw:.17},{m:'staff_pyre',k:.9,grip:-.1,lan:.56,lw:.12}]};
+  tiers:[{m:'staff_ash',k:.9,grip:-.1,lan:.65,lw:.09},{m:'staff_ember',k:.9,grip:-.1,lan:.47,lw:.17},{m:'staff_pyre',k:.9,grip:-.1,lan:.56,lw:.12}]};
  const qa=new T.Quaternion(),qb=new T.Quaternion(),qh=new T.Quaternion(),xa=new T.Vector3(1,0,0),ta=new T.Vector3(),M=new T.Matrix4(),bx=V(),by=V(),bz=V();
  function curl(sd,fing,thumb){const r=grip[sd].rest;ta.fromArray(K.thumbAxis).normalize();for(const n in r){const j=+n.slice(-1)-1,th=n.includes('Thumb');bone[n].quaternion.copy(r[n]).multiply(qa.setFromAxisAngle(th?ta:xa,-(th?thumb:fing)[j]))}}
  /* turn a hand so its grip frame lines up with axes given in the hero's own space (z forward); x or y is kept exact, z follows */
