@@ -2,10 +2,11 @@
 <html><head><meta charset="utf-8"><title>Foe viewer</title>
 <style>body{margin:0;background:#15101c;overflow:hidden;font:14px sans-serif;color:#ddd}#s{position:fixed;left:10px;top:8px}</style></head>
 <body><div id="s"></div>
-<!-- Model gen chat's check page: every foe body and arena piece from foes.js. Open via a local server at /tools/foe-viewer.html?state=walk|attack|broken|hit|cast&cam=low|game -->
+<!-- Model gen chat's check page: every foe body and arena piece from foes.js. Open via a local server at /tools/foe-viewer.html?state=walk|attack|broken|hit|cast&cam=low|game|near&set=elite|boss&lid=0..1.9 -->
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="../3d/models/shade.js"></script><script src="../3d/models/spitter.js"></script><script src="../3d/models/moth.js"></script>
 <script src="../3d/models/husk.js"></script><script src="../3d/models/snuffer.js"></script><script src="../3d/models/wick.js"></script><script src="../3d/models/knight.js"></script><script src="../3d/models/thief.js"></script>
+<script src="../3d/models/abbot.js"></script><script src="../3d/models/kiln.js"></script><script src="../3d/models/bellringer.js"></script><script src="../3d/models/organist.js"></script><script src="../3d/models/cantor.js"></script><script src="../3d/models/chest.js"></script>
 <script src="../3d/models/column.js"></script><script src="../3d/models/wall.js"></script><script src="../3d/models/floor.js"></script>
 <script src="../3d/rig.js"></script><script src="../3d/foes.js"></script>
 <script>
@@ -13,15 +14,16 @@ const T=THREE,Q=new URLSearchParams(location.search),r=new T.WebGLRenderer({anti
 const sc=new T.Scene();sc.background=new T.Color('#1a1322');sc.add(new T.HemisphereLight('#c9b8e8','#3a2a30',.75));
 const sun=new T.DirectionalLight('#ffe2c0',1.1);sun.position.set(6,12,8);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12});sc.add(sun);
 const lamp=new T.PointLight('#ffb85c',1.4,14);lamp.position.set(0,2.5,4);sc.add(lamp);
-const cam=new T.PerspectiveCamera(35,innerWidth/innerHeight,.1,200),low=Q.get('cam')==='low',mo=Q.get('cam')==='moth',bo=Q.get('cam')==='boss';const ne=Q.get('cam')==='near';if(ne){cam.position.set(1.5,2.6,9);cam.lookAt(0,1.3,0)}else cam.position.set(bo?9.5:mo?-1.5:0,bo?3:mo?2.6:low?3.2:12,bo?8:mo?3.2:low?16:15);if(!ne)cam.lookAt(bo?6.5:mo?-1.5:0,bo?2:mo?1.1:low?1.6:1,0);const under=new T.Mesh(new T.PlaneGeometry(60,40),new T.MeshStandardMaterial({color:'#2a2026'}));under.rotation.x=-Math.PI/2;under.position.y=-.02;sc.add(under);
+const cam=new T.PerspectiveCamera(35,innerWidth/innerHeight,.1,200),low=Q.get('cam')==='low',mo=Q.get('cam')==='moth',bo=Q.get('cam')==='boss';const ne=Q.get('cam')==='near';if(Q.get('cam')==='chest'){cam.position.set(1.6,1.5,6.4);cam.lookAt(0,.35,4)}else if(ne){cam.position.set(1.5,2.6,9);cam.lookAt(0,1.3,0)}else cam.position.set(bo?9.5:mo?-1.5:0,bo?3:mo?2.6:low?3.2:12,bo?8:mo?3.2:low?16:15);if(!ne)cam.lookAt(bo?6.5:mo?-1.5:0,bo?2:mo?1.1:low?1.6:1,0);const under=new T.Mesh(new T.PlaneGeometry(60,40),new T.MeshStandardMaterial({color:'#2a2026'}));under.rotation.x=-Math.PI/2;under.position.y=-.02;sc.add(under);
 const F=foeKit(T);const fl=F.floor(28,16,4);fl.position.set(-14,0,-8);sc.add(fl);
 const c1=F.column(.8,2.6);c1.position.set(-9,0,-4);sc.add(c1);const c2=F.column(.6,1.8);c2.position.set(9,0,-4);sc.add(c2);
 const wl=F.wall(6);wl.position.set(0,0,-6.5);sc.add(wl);
-const el=Q.get('set')==='elite',kinds=el?['wick','knight','thief']:['shade','spit','moth','husk','boss'],xs=el?[-4,0,4]:[-7.5,-4.5,-1.5,2,6.5],SZ={wick:1.45,knight:1.15,thief:1.1},P={x:0,y:12*40,r:14},foes=kinds.map((k,i)=>{const v=F.make(k);v.position.set(xs[i],0,0);v.scale.setScalar(SZ[k]||1);sc.add(v);
+const el=Q.get('set')==='elite',bs=Q.get('set')==='boss',BN=['The Ashen Abbot','The Kiln-Mother','The Bellringer','The Hollow Organist','The Drowned Cantor'],BZ=[.85,.9,1.05,.9,1],kinds=el?['wick','knight','thief']:bs?BN.map(()=>'boss'):['shade','spit','moth','husk','boss'],xs=el?[-4,0,4]:bs?[-8,-4,0,4,8]:[-7.5,-4.5,-1.5,2,6.5],SZ={wick:1.45,knight:1.15,thief:1.1},P={x:0,y:12*40,r:14},foes=kinds.map((k,i)=>{const v=F.make(k,bs?{b:{n:BN[i]}}:null);if(bs)SZ.boss=BZ[i];v.position.set(xs[i],0,0);v.scale.setScalar(SZ[k]||1);sc.add(v);
  /* stand-ins for what the game adds: the Wick-Eater's belly glow and the thief's stolen lamp */
  if(k==='wick'){v.u.belly=new T.Mesh(new T.SphereGeometry(.12),new T.MeshBasicMaterial({color:'#ffb04d'}));v.add(v.u.belly)}
  if(k==='thief'&&Q.get('lamp')){const l=new T.Group(),b=new T.Mesh(new T.CylinderGeometry(.25,.3,.9,8),new T.MeshStandardMaterial({color:'#c9a04a'}));b.position.y=.45;l.add(b);l.scale.setScalar(.45);v.add(l);v.u.carry=l}
- return{v,e:{k,x:xs[i]*40,y:0,r:k==='boss'?42:k==='knight'?24:21,sz:SZ[k]||1,eat:0,ph:i,hit:0,cd:3,sum:8,broken:0}}});
+ return{v,e:{b:bs?{n:BN[i]}:null,k,x:xs[i]*40,y:0,r:k==='boss'?42:k==='knight'?24:21,sz:SZ[k]||1,eat:0,ph:i,hit:0,cd:3,sum:8,broken:0}}});
+const ch=F.chest();if(ch){ch.position.set(bs?0:-11,0,bs?4:3);ch.lid.rotation.x=-(+Q.get('lid')||0);sc.add(ch)}
 const st=Q.get('state')||'walk';let t=0,last=performance.now();document.getElementById('s').textContent='state: '+st;
 window.ready=false;
 (function loop(){const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;

@@ -12,6 +12,33 @@ e64=lambda t,xs:base64.b64encode(array.array(t,xs).tobytes()).decode()
 q16=lambda x:max(-32767,min(32767,round(x*32767)))
 p=j['meshes'][0]['primitives'][0];A=p['attributes'];sk=j['skins'][0];J=sk['joints'];N=j['nodes']
 pos,nor,jo,we,ind=acc(A['POSITION']),acc(A['NORMAL']),acc(A['JOINTS_0']),acc(A['WEIGHTS_0']),flat(acc(p['indices']))
+uv=acc(A['TEXCOORD_0'])
+def tex(jj,BB):
+    im=jj['images'][jj['textures'][jj['materials'][0]['pbrMetallicRoughness']['baseColorTexture']['index']]['source']];v=jj['bufferViews'][im['bufferView']];return BB[v.get('byteOffset',0):v.get('byteOffset',0)+v['byteLength']]
+png=tex(j,B)
+if os.environ.get('GRAFT'):  # GRAFT=static.glb: skin that unrigged mesh to this skeleton (nearest-vertex weights)
+    import numpy as np
+    g=open(os.environ['GRAFT'],'rb').read();gn=struct.unpack('<I',g[12:16])[0];gj=json.loads(g[20:20+gn]);gB=g[28+gn:]
+    j0,B0=j,B;j,B=gj,gB;gp=gj['meshes'][0]['primitives'][0];GA=gp['attributes']
+    P,Nn,U,I=acc(GA['POSITION']),acc(GA['NORMAL']),acc(GA['TEXCOORD_0']),flat(acc(gp['indices']));png=tex(gj,gB);j,B=j0,B0
+    P=np.array(P);R=np.array(pos);lo,hi=P.min(0),P.max(0);sc=(R[:,1].max()-R[:,1].min())/(hi[1]-lo[1])
+    P=(P-[(lo[0]+hi[0])/2,lo[1],(lo[2]+hi[2])/2])*sc+[0,R[:,1].min(),0]
+    D=np.concatenate([((P[a:a+500,None,:]-R[None])**2).sum(-1) for a in range(0,len(P),500)]);k=np.argsort(D,1)[:,:6];d=np.sqrt(np.take_along_axis(D,k,1));wt=1/(d+1e-4);JO=np.array(jo);WE=np.array(we)
+    nj,nw=[],[]
+    for r in range(len(P)):
+        acc_={}
+        for c in range(6):
+            for q in range(4):acc_[JO[k[r,c],q]]=acc_.get(JO[k[r,c],q],0)+wt[r,c]*WE[k[r,c],q]
+        top=sorted(acc_.items(),key=lambda x:-x[1])[:4];top+=[(0,0)]*(4-len(top));nj.append(tuple(int(a) for a,_ in top));nw.append(tuple(float(b) for _,b in top))
+    pos,nor,uv,ind,jo,we=[tuple(x) for x in P.tolist()],Nn,U,I,nj,nw;print('grafted',len(pos),'verts, scale',round(sc,3))
+if os.environ.get('ROBE'):  # ROBE=1: legs hidden under a robe, so leg bones hand their weight to the hips (no lopsided stepping)
+    nm=[N[i]['name'] for i in J];hip=[q for q,x in enumerate(nm) if x.endswith('Hips')][0];leg=lambda q:any(t in nm[q] for t in ('Leg','Foot','Toe'))
+    nj,nw=[],[]
+    for a,b in zip(jo,we):
+        acc_={}
+        for q,x in zip(a,b):q=hip if leg(q) else q;acc_[q]=acc_.get(q,0)+x
+        top=sorted(acc_.items(),key=lambda x:-x[1])[:4];top+=[(0,0)]*(4-len(top));nj.append(tuple(a for a,_ in top));nw.append(tuple(b for _,b in top))
+    jo,we=nj,nw
 if name=='hero':
     import fix_cloak;pos,nor,jo,we=fix_cloak.fix(pos,nor,jo,we,ind,{N[i]['name'].replace('mixamorig:',''):q for q,i in enumerate(J)})
 w=[]
@@ -33,11 +60,11 @@ for a in j['animations']:
         rest=bones[bi][3 if path=='rotation' else 2]
         if all(max(abs(x-y) for x,y in zip(k,rest))<.002 for k in v):continue
         tr.append([bi,e64('h',map(q16,flat(v))) if path=='rotation' else [round(x,4) for x in flat(v)]])
-    clips[a['name']]={'t':T,'tr':tr}
+    clips[{'Hit_Reaction':'Hit','Kneel_on_One_Knee_and_Stand':'Kneel','mage_soell_cast':'Cast'}.get(a['name'],a['name'])]={'t':T,'tr':tr}  # short names the game uses
     h=[t[1] for t in tr if isinstance(t[1],list)]
     print(a['name'],'keys',len(T),'tracks',len(tr),'hips start/end',h and (h[0][:3],h[0][-3:]))
-im=j['images'][j['textures'][j['materials'][0]['pbrMetallicRoughness']['baseColorTexture']['index']]['source']];v=j['bufferViews'][im['bufferView']];d=tempfile.mkdtemp();fi,fo=os.path.join(d,'i.png'),os.path.join(d,'o.jpg')
-open(fi,'wb').write(B[v.get('byteOffset',0):v.get('byteOffset',0)+v['byteLength']])
+d=tempfile.mkdtemp();fi,fo=os.path.join(d,'i.png'),os.path.join(d,'o.jpg')
+open(fi,'wb').write(png)
 subprocess.run(['powershell','-NoProfile','-Command',f"Add-Type -AssemblyName System.Drawing;$i=[Drawing.Image]::FromFile('{fi}');$m=New-Object Drawing.Bitmap 1024,1024;$g=[Drawing.Graphics]::FromImage($m);$g.InterpolationMode='HighQualityBicubic';$g.PixelOffsetMode='HighQuality';$g.DrawImage($i,0,0,1024,1024);$c=[Drawing.Imaging.ImageCodecInfo]::GetImageEncoders()|?{{$_.MimeType -eq 'image/jpeg'}};$p=New-Object Drawing.Imaging.EncoderParameters 1;$p.Param[0]=New-Object Drawing.Imaging.EncoderParameter([Drawing.Imaging.Encoder]::Quality,[long]86);$m.Save('{fo}',$c,$p)"],check=True)
-m=dict(pos=e64('f',flat(pos)),nor=e64('h',map(q16,flat(nor))),uv=e64('f',flat(acc(A['TEXCOORD_0']))),ji=e64('B',flat(jo)),jw=e64('B',w),idx=e64('H',ind),bones=bones,inv=e64('f',flat(acc(sk['inverseBindMatrices']))),clips=clips,map='data:image/jpeg;base64,'+base64.b64encode(open(fo,'rb').read()).decode())
+m=dict(pos=e64('f',flat(pos)),nor=e64('h',map(q16,flat(nor))),uv=e64('f',flat(uv)),ji=e64('B',flat(jo)),jw=e64('B',w),idx=e64('H',ind),bones=bones,inv=e64('f',flat(acc(sk['inverseBindMatrices']))),clips=clips,map='data:image/jpeg;base64,'+base64.b64encode(open(fo,'rb').read()).decode())
 open(out,'w').write('(window.MODELS=window.MODELS||{}).%s=%s;'%(name,json.dumps(m,separators=(',',':'))));print(os.path.getsize(out),'bytes')

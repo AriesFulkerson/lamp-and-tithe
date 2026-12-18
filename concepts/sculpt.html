@@ -1,6 +1,6 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>Concept sculpts</title><style>body{margin:0;background:#cfcac6}canvas{display:block}</style></head><body><canvas id="c"></canvas>
 <script>
-// Sculpts drawn as math shapes. shape: 0 lamplighter, 1 Vael, 2 Ysme, 3 Korr, 4-11 foes and arena, 12 Wick-Eater, 13 Tallow Knight, 14 Lantern Thief
+// Sculpts drawn as math shapes. shape: 0 lamplighter, 1 Vael, 2 Ysme, 3 Korr, 4-11 foes and arena, 12 Wick-Eater, 13 Tallow Knight, 14 Lantern Thief, 15 Ashen Abbot, 16 Kiln-Mother, 17 Bellringer, 18 Hollow Organist, 19 Drowned Cantor, 20 chest
 const head=`#version 300 es
 precision highp float;out vec4 o;uniform vec2 res,off;uniform float yaw,pitch,zoom,cy;
 float hash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -322,6 +322,82 @@ vec2 map(vec3 p){vec2 r=vec2(1e3,0);vec3 q=vec3(abs(p.x),p.yz);float n=noise(p*5
  for(int i=0;i<3;i++){float z=(float(i)-1.)*.04;vec3 f0=w+vec3(.02,-.1,z),f1=w+vec3(.04,-.28,z*1.6+.02);r=U(r,cap(q,f0,f1,.022,.012),4.);}
  r=U(r,cap(q,w+vec3(-.03,-.06,.05),w+vec3(-.08,-.16,.1),.022,.012),4.);
  return r;}
+`,`// 15 Ashen Abbot: a tall monk in an ash robe, a deep hood with ember eyes, a stole, a rope belt hung with little urns
+vec2 map(vec3 p){vec2 r=vec2(1e3,0);vec3 q=vec3(abs(p.x),p.yz);float n=noise(p*4.)-.5,n2=noise(p*12.)-.5;
+ float rb=cone(p,0.,1.75,.6,.34,.06)-n*.04;vec3 fd=fold(p,12.);rb=smin(rb,cap(fd,vec3(.52,.06,0),vec3(.38,1.,0),.06,.03),.08);rb=smax(rb,-(p.y-.02+n2*.06),.02);r=U(r,rb,1.);
+ r=U(r,tor(p-vec3(0,1.05,0),.46,.035),2.);
+ for(int i=0;i<3;i++){float a=float(i-1)*.55;vec3 u=p-vec3(.5*sin(a),.8,.5*cos(a));r=U(r,cap(u,vec3(0,.25,0),vec3(0,.1,0),.01,.01),2.);r=U(r,ell(u,vec3(.07,.09,.07)),8.);r=U(r,cap(u,vec3(0,.08,0),vec3(0,.13,0),.035,.03),8.);}
+ r=U(r,box(q-vec3(.13,1.3,.36),vec3(.065,.48,.03),.02)-n2*.01,3.);r=U(r,ell(q-vec3(.13,1.0,.4),vec3(.025,.025,.02)),9.);r=U(r,ell(q-vec3(.13,1.45,.37),vec3(.02,.02,.02)),9.);
+ r=U(r,ell(p-vec3(0,1.75,-.02),vec3(.5,.24,.36))-n*.04,1.);
+ vec3 h=p-vec3(0,2.06,.1);h.yz*=rot(-.3);float hd=ell(h,vec3(.3,.34,.32))-n*.03;hd=smin(hd,cap(h,vec3(0,.2,-.15),vec3(0,.36,-.38),.14,.03),.08);
+ float hole=ell(h-vec3(0,-.03,.27),vec3(.19,.22,.18));hd=smax(hd,-hole,.03);r=U(r,hd,1.);r=U(r,ell(h-vec3(0,-.04,.08),vec3(.2,.23,.15)),6.);
+ r=U(r,ell(vec3(abs(h.x),h.yz)-vec3(.07,-.01,.21),vec3(.04,.025,.02)),9.);
+ vec3 s=vec3(.42,1.78,0),el=vec3(.72,1.36,.05),w=vec3(.9,.98,.1);
+ r=U(r,cap(q,s,el,.15,.13)-n*.03,1.);r=U(r,cap(q,el,w,.13,.2)-n*.03,1.);
+ vec3 f=q-vec3(.96,.84,.12);float fi=ell(f,vec3(.09,.11,.06));for(int i=0;i<4;i++){float z=(float(i)-1.5)*.04;fi=smin(fi,cap(f,vec3(0,-.05,z),vec3(.03,-.2,z+.01),.018,.012),.02);}r=U(r,fi,4.);
+ return r;}
+`,`// 16 Kiln-Mother: a stout woman built like a brick kiln, a glowing oven door in her belly, a chimney hood, big gauntlets
+vec2 map(vec3 p){vec2 r=vec2(1e3,0);vec3 q=vec3(abs(p.x),p.yz);float n=noise(p*4.)-.5,n2=noise(p*12.)-.5;
+ r=U(r,cap(q,vec3(.25,.6,0),vec3(.27,.15,.04),.17,.16),2.);r=U(r,box(q-vec3(.27,.08,.08),vec3(.15,.08,.22),.07),2.);
+ r=U(r,cone(p,.35,1.,.62,.6,.05)-n*.03,3.);
+ float bd=ell(p-vec3(0,1.25,0),vec3(.68,.6,.58))-n*.03+abs(fract(p.y*7.)-.5)*.012;r=U(r,bd,1.);
+ vec3 d=p-vec3(0,1.17,.5);float door=ell(d,vec3(.22,.24,.12));r=U(r,door,10.);r=U(r,smax(ell(d,vec3(.27,.29,.14)),-ell(d,vec3(.22,.24,.3)),.01),8.);
+ r=U(r,ell(p-vec3(0,1.78,-.02),vec3(.6,.25,.4))-n*.04,1.);r=U(r,tor(p-vec3(0,1.92,.02),.22,.07)-n2*.02,3.);
+ vec3 h=p-vec3(0,2.12,.04);r=U(r,ell(h,vec3(.2,.21,.2)),4.);float hood=cone(h+vec3(0,.06,0),0.,.42,.28,.12,.03);hood=smax(hood,-ell(h-vec3(0,0,.2),vec3(.15,.17,.16)),.03);r=U(r,hood-n*.02,1.);
+ r=U(r,ell(vec3(abs(h.x),h.yz)-vec3(.07,.01,.17),vec3(.035,.025,.02)),9.);r=U(r,cap(h,vec3(0,.38,-.04),vec3(0,.52,-.06),.08,.07),8.);
+ vec3 s=vec3(.6,1.78,0),el=vec3(.9,1.35,.05),w=vec3(1.05,.95,.1);
+ r=U(r,cap(q,s,el,.16,.15)-n*.03,3.);r=U(r,cap(q,el,w,.15,.17),2.);r=U(r,cone(q-w,-.02,.15,.2,.17,.03),8.);
+ vec3 f=q-vec3(1.12,.78,.12);float fi=ell(f,vec3(.17,.17,.14));for(int i=0;i<4;i++){float z=(float(i)-1.5)*.07;fi=smin(fi,cap(f,vec3(0,-.08,z),vec3(.04,-.24,z+.02),.045,.035),.03);}r=U(r,fi,2.);
+ return r;}
+`,`// 17 Bellringer: a drowned giant, hunched, a heavy rope round his chest and shoulder, a cracked bell at his hip
+vec2 map(vec3 p){vec2 r=vec2(1e3,0);vec3 q=vec3(abs(p.x),p.yz);float n=noise(p*4.)-.5,n2=noise(p*12.)-.5;
+ r=U(r,cap(q,vec3(.3,.85,0),vec3(.33,.16,.05),.2,.18)-n*.03,1.);r=U(r,box(q-vec3(.34,.08,.1),vec3(.16,.08,.24),.07),1.);
+ r=U(r,cone(p,.75,1.15,.52,.5,.05)-n*.04,3.);
+ vec3 t=p-vec3(0,1.55,-.05);t.yz*=rot(.35);float to=ell(t,vec3(.62,.6,.48))-n*.04;r=U(r,to,1.);
+ for(int i=0;i<5;i++){vec3 b=vec3(.3*sin(float(i)*2.4),1.3+float(i)*.11,.0);r=U(r,ell(p-b-vec3(0,0,.38+.04*float(i%2)),vec3(.05)),4.);}
+ vec3 c=p-vec3(0,1.6,0);c.xy*=rot(.6);r=U(r,tor(c,.62,.06)-n2*.01,2.);r=U(r,tor(q-vec3(.5,1.95,0),.2,.055),2.);
+ vec3 h=p-vec3(0,2.17,.36);r=U(r,cap(p,vec3(0,1.9,.2),vec3(0,2.1,.32),.14,.13),1.);r=U(r,ell(h,vec3(.2,.22,.2))-n*.02,1.);r=U(r,ell(vec3(abs(h.x),h.yz)-vec3(.08,.03,.17),vec3(.04,.03,.02)),9.);r=U(r,box(h-vec3(0,-.1,.17),vec3(.08,.02,.03),.01),6.);
+ vec3 b=p-vec3(-.48,.85,.32);float bell=cone(b,0.,.28,.18,.07,.02);bell=smax(bell,-cone(b,-.01,.24,.15,.05,.01),.01);r=U(r,bell,8.);r=U(r,cap(b,vec3(0,.28,0),vec3(.1,.55,-.1),.025,.02),2.);
+ vec3 s=vec3(.62,1.92,-.05),el=vec3(.95,1.4,.05),w=vec3(1.12,.88,.12);
+ r=U(r,cap(q,s,el,.2,.18)-n*.03,1.);r=U(r,cap(q,el,w,.18,.16)-n*.03,1.);
+ vec3 f=q-vec3(1.18,.7,.14);float fi=ell(f,vec3(.19,.19,.15));for(int i=0;i<4;i++){float z=(float(i)-1.5)*.08;fi=smin(fi,cap(f,vec3(0,-.08,z),vec3(.04,-.27,z+.02),.05,.04),.03);}r=U(r,fi-n*.02,1.);
+ return r;}
+`,`// 18 Hollow Organist: a tall thin choir figure whose open chest is a set of organ pipes, more pipes rising from his back, a porcelain mask
+vec2 map(vec3 p){vec2 r=vec2(1e3,0);vec3 q=vec3(abs(p.x),p.yz);float n=noise(p*4.)-.5,n2=noise(p*12.)-.5;
+ float rb=cone(p,0.,1.25,.5,.3,.05)-n*.04;vec3 fd=fold(p,10.);rb=smin(rb,cap(fd,vec3(.46,.05,0),vec3(.3,.9,0),.05,.02),.07);rb=smax(rb,-(p.y-.02+n2*.07),.02);r=U(r,rb,1.);
+ vec3 t=p-vec3(0,1.62,0);float to=ell(t,vec3(.38,.45,.28))-n*.03;to=smax(to,-ell(t-vec3(0,-.02,.3),vec3(.24,.33,.14)),.02);r=U(r,to,1.);r=U(r,ell(t-vec3(0,-.02,.1),vec3(.25,.33,.12)),6.);
+ for(int i=0;i<6;i++){float x=(float(i)-2.5)*.08,ht=1.72+.09*sin(float(i)*1.9);r=U(r,cap(p,vec3(x,1.36,.22),vec3(x,ht,.22),.03,.03),8.);r=U(r,box(p-vec3(x,ht-.08,.25),vec3(.02,.015,.01),.002),6.);}
+ for(int i=0;i<5;i++){float x=(float(i)-2.)*.11,ht=2.35+.18*(1.-abs(float(i)-2.)*.5);r=U(r,cap(p,vec3(x,1.7,-.22),vec3(x,ht,-.27),.038,.034),8.);r=U(r,box(p-vec3(x,ht-.12,-.235),vec3(.025,.02,.02),.003),6.);}
+ r=U(r,tor(p-vec3(0,1.98,0),.17,.07)-n2*.02,3.);
+ vec3 h=p-vec3(0,2.2,.03);r=U(r,ell(h,vec3(.16,.23,.17)),4.);r=U(r,ell(vec3(abs(h.x),h.yz)-vec3(.06,.03,.14),vec3(.035,.045,.03)),6.);r=U(r,ell(vec3(abs(h.x),h.yz)-vec3(.06,.03,.16),vec3(.012)),9.);r=U(r,box(h-vec3(0,-.11,.15),vec3(.03,.008,.02),.004),6.);
+ vec3 s=vec3(.36,1.92,0),el=vec3(.68,1.45,.05),w=vec3(.88,1.05,.1);
+ r=U(r,cap(q,s,el,.1,.09)-n*.02,1.);r=U(r,cap(q,el,w,.09,.15)-n*.02,1.);
+ vec3 f=q-vec3(.95,.92,.12);float fi=ell(f,vec3(.07,.09,.05));for(int i=0;i<4;i++){float z=(float(i)-1.5)*.035;fi=smin(fi,cap(f,vec3(0,-.04,z),vec3(.03,-.27,z+.01),.014,.009),.015);}r=U(r,fi,4.);
+ return r;}
+`,`// 19 Drowned Cantor: a tall drowned singer in a wet choir robe and white surplice, seaweed hanging, mouth open in song and glowing
+vec2 map(vec3 p){vec2 r=vec2(1e3,0);vec3 q=vec3(abs(p.x),p.yz);float n=noise(p*4.)-.5,n2=noise(p*12.)-.5;
+ float rb=cone(p,0.,1.9,.66,.36,.06)-n*.04;rb=smax(rb,-(p.y-.02+n2*.08),.02);r=U(r,rb,1.);
+ vec3 fd=fold(p,9.);r=U(r,cap(fd,vec3(.6,.35,0),vec3(.66,-.0,0),.025,.015)-n2*.01,2.);r=U(r,cap(fd,vec3(.5,1.25,.0),vec3(.58,.75,0),.02,.012),2.);
+ float su=cone(p,1.2,1.95,.52,.42,.04)-n*.03;su=smax(su,-(p.y-1.22-n2*.1),.02);r=U(r,su,3.);
+ r=U(r,tor(p-vec3(0,2.0,0),.2,.08)-n2*.02,3.);
+ vec3 h=p-vec3(0,2.3,.02);h.yz*=rot(.25);float hd=ell(h,vec3(.19,.25,.2))-n*.02;r=U(r,hd,4.);
+ vec3 mo=h-vec3(0,-.1,.17);r=U(r,ell(mo,vec3(.065,.09,.05)),6.);r=U(r,ell(mo+vec3(0,0,.03),vec3(.045,.065,.04)),9.);
+ r=U(r,box(vec3(abs(h.x),h.yz)-vec3(.07,.06,.18),vec3(.04,.006,.02),.004),6.);
+ for(int i=0;i<5;i++){float a=float(i)*1.25+.4;r=U(r,cap(h,vec3(.16*cos(a),.15,.16*sin(a)-.03),vec3(.2*cos(a),-.25,.2*sin(a)-.06),.02,.01),2.);}
+ vec3 s=vec3(.42,1.92,0),el=vec3(.72,1.48,.05),w=vec3(.92,1.08,.1);
+ r=U(r,cap(q,s,el,.13,.12)-n*.03,1.);r=U(r,cap(q,el,w,.12,.19)-n*.03,1.);r=U(r,tor(q-w-vec3(0,.04,0),.17,.03),3.);
+ vec3 f=q-vec3(.97,.98,.12);float fi=ell(f,vec3(.08,.1,.06));for(int i=0;i<4;i++){float z=(float(i)-1.5)*.04;fi=smin(fi,cap(f,vec3(0,-.05,z),vec3(.03,-.22,z+.01),.018,.012),.02);}r=U(r,fi,4.);
+ return r;}
+`,`// 20 Treasure chest: an oak chest with brass bands and corners, a rounded lid above a clear seam, a lock plate
+vec2 map(vec3 p){vec2 r=vec2(1e3,0);vec3 q=vec3(abs(p.x),p.y,abs(p.z));float n=noise(p*6.)-.5,g=abs(fract(p.y*8.)-.5);
+ float bd=box(p-vec3(0,.2,0),vec3(.42,.19,.28),.015)+.004*smoothstep(.06,0.,g)-n*.006;r=U(r,bd,1.);
+ vec3 l=p-vec3(0,.4,0);float lid=max(length(l.yz*vec2(1.,.95))-.29,abs(l.x)-.42);lid=max(lid,-l.y-.0)-n*.005;r=U(r,lid+.0,1.);
+ r=U(r,box(p-vec3(0,.395,0),vec3(.4,.012,.265),.003),6.);
+ r=U(r,box(vec3(abs(p.x),p.yz)-vec3(.26,.2,0),vec3(.035,.2,.29),.01),8.);
+ r=U(r,max(max(length(l.yz)-.305,abs(abs(l.x)-.26)-.035),-l.y),8.);r=U(r,max(max(length(l.yz)-.305,abs(l.x)-.435),max(-l.y,-(abs(l.x)-.4))),8.);
+ r=U(r,box(q-vec3(.41,.02,.27),vec3(.04,.04,.04),.01),8.);r=U(r,box(q-vec3(.41,.37,.27),vec3(.04,.03,.04),.01),8.);
+ r=U(r,box(p-vec3(0,.37,.29),vec3(.06,.07,.015),.01),8.);r=U(r,box(p-vec3(0,.36,.302),vec3(.01,.025,.01),.002),6.);
+ return r;}
 `];
 const colors=[`
 vec3 pal(float m,vec3 p){if(m<1.2)return vec3(.05,.225,.265);if(m<1.8)return vec3(.033,.155,.20);if(m<2.2)return vec3(.33,.17,.10);if(m<2.8)return vec3(.23,.115,.075);if(m<3.2)return vec3(.78,.49,.16);if(m<3.8)return vec3(.60,.37,.13);if(m<4.5)return vec3(1.,.62,.2);if(m<5.5)return vec3(1.,.93,.72);if(m<6.5)return vec3(.022,.014,.024);return vec3(.12,.085,.09);}`,`
@@ -341,6 +417,12 @@ vec3 pal(float m,vec3 p){if(m<1.5)return vec3(.15,.075,.17);if(m<2.5)return vec3
 vec3 pal(float m,vec3 p){if(m<1.5)return mix(vec3(.45,.35,.21),vec3(.2,.15,.11),smoothstep(.45,.75,noise(p*3.)));if(m<2.5)return vec3(.1,.075,.07);if(m<3.5)return vec3(.66,.56,.38);if(m<6.5)return vec3(.02,.01,.01);return vec3(2.4,1.05,.3);}
 `,`
 vec3 pal(float m,vec3 p){if(m<1.5)return vec3(.16,.18,.11);if(m<2.5)return vec3(.11,.085,.07);if(m<3.5)return vec3(.13,.15,.11);if(m<4.5)return vec3(.34,.4,.3);if(m<5.5)return vec3(.5,.39,.24);if(m<6.5)return vec3(.012,.008,.01);if(m<7.5)return vec3(.3,.19,.11);return vec3(2.3,1.85,.35);}
+`,`vec3 pal(float m,vec3 p){if(m<1.5)return mix(vec3(.44,.41,.48),vec3(.27,.25,.3),smoothstep(.4,.75,noise(p*3.)));if(m<2.5)return vec3(.25,.17,.1);if(m<3.5)return vec3(.36,.11,.09);if(m<4.5)return vec3(.62,.6,.57);if(m<6.5)return vec3(.02,.015,.02);if(m<8.5)return vec3(.5,.42,.32);return vec3(2.4,.9,.3);}
+`,`vec3 pal(float m,vec3 p){if(m<1.5)return mix(vec3(.52,.25,.16),vec3(.3,.14,.1),smoothstep(.4,.8,noise(p*5.)));if(m<2.5)return vec3(.2,.12,.08);if(m<3.5)return vec3(.3,.27,.25);if(m<4.5)return vec3(.55,.42,.36);if(m<6.5)return vec3(.02,.01,.01);if(m<8.5)return vec3(.32,.3,.3);if(m<9.5)return vec3(2.4,1.,.3);return vec3(2.6,1.1,.25);}
+`,`vec3 pal(float m,vec3 p){if(m<1.5)return mix(vec3(.42,.52,.55),vec3(.3,.42,.38),smoothstep(.4,.8,noise(p*4.)));if(m<2.5)return vec3(.55,.44,.27);if(m<3.5)return vec3(.14,.22,.22);if(m<4.5)return vec3(.76,.73,.66);if(m<6.5)return vec3(.03,.02,.02);if(m<8.5)return vec3(.55,.42,.22);return vec3(.6,1.6,1.8);}
+`,`vec3 pal(float m,vec3 p){if(m<1.5)return mix(vec3(.34,.27,.46),vec3(.2,.16,.3),smoothstep(.4,.8,noise(p*3.)));if(m<3.5)return vec3(.8,.78,.72);if(m<4.5)return vec3(.84,.82,.78);if(m<6.5)return vec3(.03,.02,.04);if(m<8.5)return vec3(.62,.48,.22);return vec3(1.6,1.1,2.4);}
+`,`vec3 pal(float m,vec3 p){if(m<1.5)return mix(vec3(.12,.28,.32),vec3(.07,.17,.2),smoothstep(.4,.8,noise(p*3.)));if(m<2.5)return vec3(.18,.32,.16);if(m<3.5)return mix(vec3(.72,.76,.73),vec3(.5,.58,.55),smoothstep(.5,.8,noise(p*4.)));if(m<4.5)return vec3(.55,.66,.68);if(m<6.5)return vec3(.02,.03,.04);return vec3(.6,1.8,2.2);}
+`,`vec3 pal(float m,vec3 p){if(m<1.5)return mix(vec3(.46,.29,.15),vec3(.3,.18,.09),smoothstep(.3,.8,noise(vec3(p.x*2.,p.y*30.,p.z*2.))));if(m<6.5)return vec3(.03,.02,.01);return vec3(.7,.52,.22);}
 `];
 const tail=`
 vec3 nor(vec3 p){vec2 e=vec2(.0015,0);return normalize(vec3(map(p+e.xyy).x-map(p-e.xyy).x,map(p+e.yxy).x-map(p-e.yxy).x,map(p+e.yyx).x-map(p-e.yyx).x));}
@@ -363,5 +445,5 @@ const cv=document.getElementById('c'),g=cv.getContext('webgl2',{preserveDrawingB
 function prog(i){if(progs[i])return progs[i];const P=g.createProgram();for(const[t,s]of[[g.VERTEX_SHADER,'#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}'],[g.FRAGMENT_SHADER,head.replace('precision','#define SHAPE '+i+'\nprecision')+shapes[i]+colors[i]+tail]]){const x=g.createShader(t);g.shaderSource(x,s);g.compileShader(x);if(!g.getShaderParameter(x,g.COMPILE_STATUS))throw new Error('shape '+i+': '+g.getShaderInfoLog(x));g.attachShader(P,x)}g.linkProgram(P);if(!g.getProgramParameter(P,g.LINK_STATUS))throw new Error(g.getProgramInfoLog(P));return progs[i]=P}
 g.bindVertexArray(g.createVertexArray());
 // draw one view in small tiles so the graphics card never stalls
-window.render=async(shape,yaw,pitch,size)=>{cv.width=cv.height=size;const P=prog(shape);g.useProgram(P);const u=n=>g.getUniformLocation(P,n);const z=[3.5,3.1,3.3,2.7,2.25,3.1,2.0,2.7,5.4,3.0,2.9,3.0,2.5,3.0,2.0][shape],cy=[1.42,1.22,1.36,.95,.88,1.22,1.0,1.03,2.2,1.15,.8,0.,.97,1.18,.78][shape];g.uniform2f(u('res'),size,size);g.uniform2f(u('off'),0,0);g.uniform1f(u('yaw'),yaw);g.uniform1f(u('pitch'),pitch);g.uniform1f(u('zoom'),z);g.uniform1f(u('cy'),cy);g.viewport(0,0,size,size);g.enable(g.SCISSOR_TEST);const T=128;for(let y=0;y<size;y+=T)for(let x=0;x<size;x+=T){g.scissor(x,y,T,T);g.drawArrays(g.TRIANGLES,0,3);g.finish();if(x===0)await new Promise(r=>setTimeout(r))}return cv.toDataURL('image/png')};
+window.render=async(shape,yaw,pitch,size)=>{cv.width=cv.height=size;const P=prog(shape);g.useProgram(P);const u=n=>g.getUniformLocation(P,n);const z=[3.5,3.1,3.3,2.7,2.25,3.1,2.0,2.7,5.4,3.0,2.9,3.0,2.5,3.0,2.0,3.3,3.3,3.5,3.5,3.5,1.35][shape],cy=[1.42,1.22,1.36,.95,.88,1.22,1.0,1.03,2.2,1.15,.8,0.,.97,1.18,.78,1.25,1.2,1.2,1.32,1.3,.3][shape];g.uniform2f(u('res'),size,size);g.uniform2f(u('off'),0,0);g.uniform1f(u('yaw'),yaw);g.uniform1f(u('pitch'),pitch);g.uniform1f(u('zoom'),z);g.uniform1f(u('cy'),cy);g.viewport(0,0,size,size);g.enable(g.SCISSOR_TEST);const T=128;for(let y=0;y<size;y+=T)for(let x=0;x<size;x+=T){g.scissor(x,y,T,T);g.drawArrays(g.TRIANGLES,0,3);g.finish();if(x===0)await new Promise(r=>setTimeout(r))}return cv.toDataURL('image/png')};
 </script></body></html>

@@ -1,11 +1,15 @@
 /* Meshy bodies for the foes and the arena pieces (Model gen chat).
-   Needs three.js, rig.js and the packed models in models/ (shade, spitter, moth, husk, snuffer, wick, knight, thief, column, wall, floor).
+   Needs three.js, rig.js and the packed models in models/ (shade, spitter, moth, husk, snuffer, wick, knight, thief, column, wall, floor;
+   bosses abbot, kiln, bellringer, organist, cantor; chest). A missing boss model falls back to the Snuffer's body.
    const FOES=window.foeKit?foeKit(T):null;
-   FOES.make(k)  -> a Group for foe kind k ('shade','spit','moth','husk','boss', elites 'wick','knight','thief'), or null when its model is missing.
+   FOES.make(k,e) -> a Group for foe kind k ('shade','spit','moth','husk','boss', elites 'wick','knight','thief'), or null when its model is missing.
+                    For 'boss' pass the enemy (or its boss entry): its name picks the body (Abbot, Kiln-Mother, Bellringer, Organist, Cantor, else the Snuffer).
+                    Only the Snuffer carries the snuffer staff.
                     Knight: .u.shield (shown by the game while the armor holds) and its own crown flames. Thief: pose moves the game's .u.carry lamp into its hand.
                     Its .u has fk:true, an empty paint list and a stand-in eyes object, so the old paint/eyes lines do no harm.
    FOES.pose(v,e,o) moves that body each frame. o={dt,t,br,boss,bob,p}: p is the player (pixels), br = broken.
-   FOES.column(R,ht), FOES.wall(len), FOES.floor(w,d,tile) build the arena pieces (sizes in game units). */
+   FOES.column(R,ht), FOES.wall(len), FOES.floor(w,d,tile) build the arena pieces (sizes in game units).
+   FOES.chest() -> a Group 0.9 wide standing on y=0, front facing +z, or null without the model. Its .lid turns about the back hinge: lid.rotation.x=-1.9 is open. */
 function foeKit(T){
  const M=window.MODELS||{},buf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer,texs={},geos={};
  const tex=(k,m)=>{if(!texs[k]){const x=new T.TextureLoader().load(m.map);x.encoding=T.sRGBEncoding;x.flipY=false;x.anisotropy=8;texs[k]=x}return texs[k]};
@@ -26,6 +30,8 @@ function foeKit(T){
   return{me,m,u}}
  /* sizes in game units: the stand-ins were about this big */
  /* elites are drawn bigger by the game (e.sz: wick 1.45 and growing, knight 1.15, thief 1.1), so these are their sizes before that */
+ /* bosses: model and height before the game's e.sz (Abbot .85, Kiln-Mother .9, Bellringer 1.05, Organist .9); the name decides */
+ const BOSS={abbot:4.2,kiln:4,bellringer:4.2,organist:4.6,cantor:4.8},bossOf=x=>{const n=((x&&(x.b||x).n)||'').toLowerCase();return Object.keys(BOSS).find(b=>n.includes(b)&&M[b])};
  const H={shade:1.35,spit:2.3,moth:1.7,husk:2.1,boss:4.4,wick:1.35,knight:2.1,thief:1.6},key={shade:'shade',spit:'spitter',moth:'moth',husk:'husk',boss:'snuffer',wick:'wick',knight:'knight',thief:'thief'};
  /* a small candle flame: a glow card that always faces the camera */
  let flameTex;const flame=()=>{if(!flameTex){const c=document.createElement('canvas');c.width=32;c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(16,40,1,16,36,26);g.addColorStop(0,'rgba(255,250,220,1)');g.addColorStop(.3,'rgba(255,200,100,.9)');g.addColorStop(1,'rgba(255,120,30,0)');x.fillStyle=g;x.fillRect(0,0,32,64);flameTex=new T.CanvasTexture(c)}
@@ -48,8 +54,8 @@ function foeKit(T){
   const band=new T.Mesh(new T.TorusGeometry(.05,.015,8,16),brass);band.rotation.x=Math.PI/2;band.position.y=1.05;
   const cap=new T.Mesh(new T.SphereGeometry(.06,10,8),brass);cap.position.y=-1.07;
   for(const o of[pole,bell,band,cap]){o.castShadow=true;g.add(o)}g.mats=[brass,wood];return g}
- function make(k){const name=key[k];if(!name||!M[name])return null;const g=new T.Group(),u=g.u={k,fk:true,paint:[],eyes:new T.Object3D(),mats:[]};
-  if(k==='husk'||k==='boss'||k==='knight'||k==='thief'){const R=loadRig(T,M[name],H[k]);R.mat.emissiveMap=R.mat.map;R.mat.emissive=new T.Color(.16,.16,.16);u.R=R;u.mats.push(R.mat);g.add(R.root);
+ function make(k,e){const bn=k==='boss'?bossOf(e):null,name=bn||key[k];if(!name||!M[name])return null;const g=new T.Group(),u=g.u={k,fk:true,paint:[],eyes:new T.Object3D(),mats:[]};
+  if(k==='husk'||k==='boss'||k==='knight'||k==='thief'){const R=loadRig(T,M[name],bn?BOSS[bn]:H[k]);R.mat.emissiveMap=R.mat.map;R.mat.emissive=new T.Color(.16,.16,.16);u.R=R;u.mats.push(R.mat);g.add(R.root);
    if(R.act.Punch_Forward_with_Both_Fists)R.act.Punch=R.act.Punch_Forward_with_Both_Fists;
    u.cur=null;u.play=(n,f=.25,once)=>{if(u.cur===n)return;const a=R.act[n];a.reset();a.setLoop(once?T.LoopOnce:T.LoopRepeat);a.clampWhenFinished=!!once;a.fadeIn(f).play();if(u.cur)R.act[u.cur].fadeOut(f);u.cur=n};u.play(k==='thief'?'Running':'Walking',0);
    if(k==='knight'){/* the game shows u.shield while the armor holds and hides it once it melts */
@@ -57,11 +63,11 @@ function foeKit(T){
     /* a flame on each candle of the crown, riding the neck bone so they move with the body */
     R.root.updateMatrixWorld(true);const nb=R.bone.Neck||R.bone.Spine2,s=R.root.scale.x;u.crown=tips(R).map(p=>{const f=flame();p.applyMatrix4(R.skin.matrixWorld);nb.worldToLocal(p);f.position.copy(p);f.position.y+=.07/s;f.scale.set(.13/s,.22/s,1);nb.add(f);return f})}
    if(k==='thief'){u.hand=new T.Vector3();u.top=null}
-   if(k==='boss'){const st=staff();st.scale.setScalar(R.root.scale.x);g.add(st);u.st=st;u.hand=new T.Vector3();u.arm=new T.Vector3();
+   if(k==='boss'){u.boss=name;if(name==='snuffer'){const st=staff();st.scale.setScalar(R.root.scale.x);g.add(st);u.st=st;u.hand=new T.Vector3();u.arm=new T.Vector3();u.mats.push(...st.mats)}
     /* legs and hips walk while the arms cast, so it never glides with stiff legs */
     const leg=n=>/^(Hips|(Left|Right)(UpLeg|Leg|Foot|ToeBase))\./.test(n),sub=(name,c,f)=>{const k=new T.AnimationClip(name,c.duration,c.tracks.filter(x=>f(x.name)));R.act[name]=R.mixer.clipAction(k);return R.act[name]};
     sub('WalkLegs',R.clips.Walking,leg);sub('CastUp',R.clips.Cast,n=>!leg(n));R.act.CastUp.setLoop(T.LoopOnce);R.act.CastUp.clampWhenFinished=true;R.act.Kneel.setLoop(T.LoopOnce);R.act.Kneel.clampWhenFinished=true;
-    for(const n of['Walking','WalkLegs','CastUp','Kneel']){R.act[n].play();R.act[n].setEffectiveWeight(n==='Walking'?1:0)}u.wt={Walking:1,WalkLegs:0,CastUp:0,Kneel:0};u.cur='Walking';u.mats.push(...st.mats);
+    for(const n of['Walking','WalkLegs','CastUp','Kneel']){R.act[n].play();R.act[n].setEffectiveWeight(n==='Walking'?1:0)}u.wt={Walking:1,WalkLegs:0,CastUp:0,Kneel:0};u.cur='Walking';
     /* the kneel goes down and back up: hold it at its lowest point */
     const c=R.clips.Kneel,tr=c&&c.tracks.find(x=>x.name==='Hips.position');if(tr){let lo=1e9,ti=0;for(let i=0;i<tr.times.length;i++)if(tr.values[i*3+1]<lo){lo=tr.values[i*3+1];ti=tr.times[i]}u.kneelAt=ti}}}
   else{const S=k==='moth'?still(name,FLAP,FLAPN):still(name,SWAY),b=new T.Group(),me=S.me;u.S=S;u.mats.push(S.m);b.add(me);g.add(b);u.body=b;
@@ -106,7 +112,7 @@ function foeKit(T){
    w.carry.position.set(w.hand.x,w.hand.y-w.top.h*.92,w.hand.z+.05);w.carry.rotation.set(0,0,Math.sin(o.t*9)*.15)}
   if(w.shield){/* the shield rides with the stride */w.shield.position.y=.95+Math.abs(Math.sin(o.t*4))*.04*clamp(w.spd,0,1);w.shield.rotation.x=-.05}
   /* the staff stays upright in the right hand: leaning forward a little, more while casting or kneeling */
-  if(w.st){v.updateMatrixWorld(true);R.bone.RightHand.getWorldPosition(w.hand);R.bone.RightForeArm.getWorldPosition(w.arm);v.worldToLocal(w.hand);v.worldToLocal(w.arm);const fw=w.hand.clone().sub(w.arm),L=fw.length()||1;
+  if(w.st&&w.boss==='snuffer'){v.updateMatrixWorld(true);R.bone.RightHand.getWorldPosition(w.hand);R.bone.RightForeArm.getWorldPosition(w.arm);v.worldToLocal(w.hand);v.worldToLocal(w.arm);const fw=w.hand.clone().sub(w.arm),L=fw.length()||1;
    /* grip point: past the wrist, inside the closed fist */
    w.st.position.copy(w.hand).addScaledVector(fw,.42/L*R.root.scale.x*.35);const lean=br?.3:w.cur==='Cast'?.25:.1,side=clamp(-fw.x/L*.5,-.35,.35);w.lean=(w.lean??lean)+(lean-(w.lean??lean))*Math.min(1,dt*5);w.side=(w.side??side)+(side-(w.side??side))*Math.min(1,dt*8);w.st.rotation.set(w.lean,0,w.side)}
   /* a short flinch on a hit, laid over whatever motion is playing */
@@ -115,8 +121,14 @@ function foeKit(T){
  /* arena pieces */
  function column(R,ht){const S=still('column'),bb=geo('column').boundingBox,me=S.me;me.scale.set(R*2.2/(bb.max.x-bb.min.x),ht/(bb.max.y-bb.min.y),R*2.2/(bb.max.z-bb.min.z));me.position.y=-bb.min.y*me.scale.y;return me}
  function wall(len,ht=1.4){const S=still('wall'),bb=geo('wall').boundingBox,me=S.me,s=ht/(bb.max.y-bb.min.y);me.scale.set(len/(bb.max.x-bb.min.x),s,s);me.position.y=-bb.min.y*s;return me}
+ /* the treasure chest: the lid is every triangle above the seam, hung from a hinge at the back of that seam */
+ function chest(){if(!M.chest)return null;const G=geo('chest'),bb=G.boundingBox,p=G.attributes.position,ix=G.index.array,seam=bb.min.y+(bb.max.y-bb.min.y)*.545,lo=[],hi=[];
+  for(let i=0;i<ix.length;i+=3){const y=(p.getY(ix[i])+p.getY(ix[i+1])+p.getY(ix[i+2]))/3;(y>seam?hi:lo).push(ix[i],ix[i+1],ix[i+2])}
+  const part=a=>{const q=new T.BufferGeometry();for(const n of['position','normal','uv'])q.setAttribute(n,G.attributes[n]);q.setIndex(a);return q},m=stdMat('chest',M.chest),s=.9/(bb.max.x-bb.min.x);
+  m.side=T.DoubleSide;const g=new T.Group(),body=new T.Mesh(part(lo),m),lidM=new T.Mesh(part(hi),m),lid=new T.Group();body.castShadow=lidM.castShadow=true;body.receiveShadow=true;
+  body.scale.setScalar(s);body.position.y=-bb.min.y*s;lid.position.set(0,(seam-bb.min.y)*s,bb.min.z*s);lidM.scale.setScalar(s);lidM.position.set(0,-seam*s,-bb.min.z*s);lid.add(lidM);g.add(body,lid);g.lid=lid;g.mats=[m];return g}
  function floor(w,d,tile=4){/* one instanced mesh of floor tiles, each turned a random quarter so the cracks don't repeat */
   const g=geo('floor'),bb=g.boundingBox,nx=Math.ceil(w/tile),nz=Math.ceil(d/tile),m=stdMat('floor',M.floor),me=new T.InstancedMesh(g,m,nx*nz),q=new T.Object3D(),s=tile/(bb.max.x-bb.min.x);
   let i=0;for(let a=0;a<nx;a++)for(let b=0;b<nz;b++){q.position.set((a+.5)*tile,-bb.max.y*s*.6,(b+.5)*tile);q.rotation.set(0,((a*7+b*13)%4)*Math.PI/2,0);q.scale.set(s*1.03,s*.6,s*1.03);q.updateMatrix();me.setMatrixAt(i++,q.matrix)}
   me.receiveShadow=true;return me}
- return{make,pose,column,wall,floor,staff}}
+ return{make,pose,column,wall,floor,staff,chest}}
