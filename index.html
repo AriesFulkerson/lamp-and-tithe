@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Lamp and the Tithe: a free action RPG you play in your browser</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="You carry the last light. It is your health, your ammo and every lamp you build. Plant lamps for three hungry gods and survive seven nights. Free, in your browser, on keyboard, mouse or controller.">
+<meta property="og:title" content="The Lamp and the Tithe">
+<meta property="og:description" content="You carry the last light. Feed three hungry gods, survive seven nights, and carry the ember down to where the sun fell. Free in your browser.">
+<meta property="og:image" content="site/img/share.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#170d15">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 6c8 12 16 18 16 30a16 16 0 0 1-32 0C16 24 24 18 32 6z' fill='%23ffb35a'/%3E%3Cpath d='M32 26c4 6 8 9 8 15a8 8 0 0 1-16 0c0-6 4-9 8-15z' fill='%23fff0c9'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600&family=Alegreya+Sans:ital,wght@0,500;0,700;1,500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#170d15;--bg2:#1f121c;--panel:#2c1922;--line:#5a3a44;--ink:#f7ead9;--dim:#cdb5ac;--light:#fff0c9;--warm:#ffb35a;--v:#ff6a4a;--y:#a9e2ff;--k:#f0d23e}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.55 "Alegreya Sans",system-ui,sans-serif}
+img{max-width:100%;display:block}
+a{color:var(--light)}
+h1,h2,h3{font-family:"Grenze Gotisch",Georgia,serif;font-weight:600;line-height:1.05;margin:0}
+h2{font-size:clamp(36px,5vw,56px);margin-bottom:12px}
+h3{font-size:30px}
+p{margin:0 0 14px}
+.wrap{width:min(1120px,100% - 40px);margin:0 auto}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:12px 24px;border-radius:8px;font-weight:700;font-size:19px;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:var(--panel);transition:transform .15s,box-shadow .2s,border-color .2s}
+.btn:hover{border-color:var(--ink);transform:translateY(-1px)}
+.btn.go{background:var(--light);color:#2a1610;border-color:var(--light);box-shadow:0 0 0 0 rgba(255,179,90,.5),0 8px 30px rgba(255,179,90,.25)}
+.btn.go:hover{box-shadow:0 0 0 6px rgba(255,179,90,.18),0 10px 40px rgba(255,179,90,.4)}
+.btn:focus-visible,a:focus-visible{outline:3px solid var(--light);outline-offset:3px}
+.kicker{font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--warm);font-weight:700;margin-bottom:10px}
+.lead{font-size:21px;color:var(--dim);max-width:62ch}
+
+/* nav */
+nav{position:fixed;inset:0 0 auto 0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 20px;background:linear-gradient(#170d15ee,#170d1500);transition:background .3s}
+nav.solid{background:#170d15f2;border-bottom:1px solid #3a2530}
+nav .mark{font-family:"Grenze Gotisch",serif;font-size:24px;text-decoration:none;color:var(--ink)}
+nav ul{display:flex;gap:6px;list-style:none;margin:0;padding:0;align-items:center}
+nav ul a{text-decoration:none;color:var(--dim);padding:8px 10px;border-radius:6px;font-size:16px}
+nav ul a:hover{color:var(--ink)}
+nav .btn{min-height:40px;padding:6px 16px;font-size:16px}
+@media (max-width:760px){nav ul li.hide{display:none}}
+
+/* hero */
+.hero{position:relative;min-height:100svh;display:flex;align-items:flex-end;overflow:hidden}
+.hero picture,.hero picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero picture img{animation:drift 30s ease-in-out infinite alternate}
+@keyframes drift{from{transform:scale(1.04)}to{transform:scale(1.1) translate(-1%,1%)}}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#170d15f5 0%,#170d15cc 34%,#170d1500 68%),linear-gradient(0deg,#170d15 0%,#170d1500 30%)}
+.glow{position:absolute;left:66%;top:66%;width:46vmax;height:46vmax;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,rgba(255,200,110,.26),rgba(255,160,80,0) 62%);mix-blend-mode:screen;animation:flicker 3.2s infinite;z-index:1;pointer-events:none}
+@keyframes flicker{0%,100%{opacity:.85}18%{opacity:1}36%{opacity:.7}52%{opacity:.95}74%{opacity:.78}}
+.hero .wrap{position:relative;z-index:2;padding:120px 0 clamp(60px,10vh,110px)}
+.hero h1{font-size:clamp(56px,9vw,120px);text-shadow:0 4px 0 #0c0509,0 0 40px #000;max-width:9ch}
+.hero .tag{font-size:clamp(20px,2.4vw,26px);max-width:34ch;margin:18px 0 28px;text-shadow:0 1px 8px #000}
+.hero .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.hero small{display:block;margin-top:16px;color:var(--dim);font-size:16px}
+@media (max-width:760px){.hero::after{background:linear-gradient(0deg,#170d15 8%,#170d15d9 45%,#170d1544 100%)}.glow{left:60%;top:35%}}
+
+section{padding:clamp(70px,11vw,130px) 0}
+.band{background:var(--bg2);border-block:1px solid #2e1c26}
+
+/* pitch */
+.pitch{display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(28px,5vw,64px);align-items:center}
+.shot{border-radius:12px;overflow:hidden;border:1px solid var(--line);box-shadow:0 20px 60px #000a}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}
+.facts div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.facts b{display:block;font-family:"Grenze Gotisch",serif;font-size:24px;font-weight:600;color:var(--light)}
+.facts span{font-size:15px;color:var(--dim);line-height:1.35;display:block}
+@media (max-width:860px){.pitch{grid-template-columns:1fr}.facts{grid-template-columns:1fr}}
+
+/* gods */
+.gods{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:34px}
+.god{--c:var(--v);background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;transition:transform .25s,box-shadow .25s}
+.god:hover{transform:translateY(-4px);box-shadow:0 18px 50px -10px color-mix(in srgb,var(--c) 45%,transparent)}
+.god.y{--c:var(--y)}.god.k{--c:var(--k)}
+.plate{background:radial-gradient(circle at 50% 60%,#e9e6e2,#bdb9b6);aspect-ratio:1;display:grid;place-items:center;overflow:hidden}
+.plate img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.god:hover .plate img,.foe:hover .plate img{transform:scale(1.05)}
+.god .txt{padding:18px 20px 22px}
+.god h3{color:var(--c)}
+.god .want{font-weight:700;margin:4px 0 10px}
+.god p{font-size:17px;color:var(--dim)}
+.god .turn{font-size:16px;color:var(--ink);border-top:1px dashed var(--line);padding-top:10px;margin:0}
+.note{margin-top:22px;color:var(--dim);font-size:18px;max-width:70ch}
+@media (max-width:860px){.gods{grid-template-columns:1fr}.god{flex-direction:row}.god .plate{width:38%;flex:none;aspect-ratio:auto}}
+@media (max-width:520px){.god{flex-direction:column}.god .plate{width:100%;aspect-ratio:1.4}}
+
+/* night steps */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:34px;counter-reset:s}
+.step{border-left:2px solid var(--line);padding:4px 0 4px 18px}
+.step::before{counter-increment:s;content:counter(s);font-family:"Grenze Gotisch",serif;font-size:44px;color:var(--warm);line-height:1;display:block;margin-bottom:6px}
+.step b{display:block;font-size:20px;margin-bottom:4px}
+.step span{color:var(--dim);font-size:17px}
+@media (max-width:860px){.steps{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.steps{grid-template-columns:1fr}}
+
+/* lore */
+.lore{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,64px);align-items:start}
+.lore .who{display:flex;gap:18px;align-items:center;margin-top:24px}
+.lore .who .plate{width:120px;border-radius:10px;flex:none}
+.quotes{display:grid;gap:14px}
+blockquote{margin:0;padding:18px 22px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--warm);border-radius:8px;font-style:italic;font-size:19px;color:var(--ink)}
+blockquote cite{display:block;margin-top:6px;font-style:normal;font-size:14px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
+@media (max-width:860px){.lore{grid-template-columns:1fr}}
+
+/* bestiary */
+.foes{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:30px}
+.foe{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.foe .plate{aspect-ratio:1.1}
+.foe div.t{padding:12px 14px 14px}
+.foe b{font-family:"Grenze Gotisch",serif;font-weight:600;font-size:24px;display:block}
+.foe span{font-size:15px;color:var(--dim);line-height:1.35;display:block}
+.foe.elite{border-color:#8a5a3a}
+.foe.elite b::after{content:" elite";font-family:"Alegreya Sans",sans-serif;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--warm);vertical-align:middle;margin-left:6px}
+.foe.boss{border-color:#a8344c}
+.foe.boss b::after{content:" boss";font-family:"Alegreya Sans",sans-serif;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#ff8fb0;vertical-align:middle;margin-left:6px}
+@media (max-width:960px){.foes{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:640px){.foes{grid-template-columns:1fr 1fr}}
+
+/* road */
+.road{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:30px}
+.zone{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 12px;min-height:130px;position:relative}
+.zone i{font-style:normal;font-family:"Grenze Gotisch",serif;font-size:30px;color:#6a4650;display:block;line-height:1}
+.zone b{display:block;font-size:17px;margin:6px 0 4px;line-height:1.2}
+.zone span{font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
+.zone.on{border-color:var(--warm);background:linear-gradient(#3a2420,var(--panel))}
+.zone.on i{color:var(--warm)}.zone.on span{color:var(--light)}
+@media (max-width:960px){.road{grid-template-columns:repeat(4,1fr)}}
+@media (max-width:560px){.road{grid-template-columns:1fr 1fr}}
+
+/* play */
+.play{position:relative;text-align:center;overflow:hidden}
+.play::before{content:"";position:absolute;inset:0;background:url(site/img/title.jpg) center/cover;opacity:.22}
+.play::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,#170d1555,#170d15 75%)}
+.play .wrap{position:relative;z-index:1}
+.play h2{font-size:clamp(44px,7vw,84px)}
+.play .lead{margin:0 auto 28px}
+.keys{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 20px;margin:34px auto 0;max-width:860px;font-size:16px;color:var(--dim)}
+kbd{font:700 14px "Alegreya Sans",sans-serif;background:#120910;border:1px solid var(--line);border-bottom-width:3px;border-radius:5px;padding:2px 8px;color:var(--ink);margin-right:6px}
+
+footer{padding:40px 0 50px;border-top:1px solid #2e1c26;color:var(--dim);font-size:16px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;align-items:center}
+footer nav{position:static;background:none;padding:0;display:flex;gap:18px;flex-wrap:wrap}
+footer a{color:var(--dim)}footer a:hover{color:var(--ink)}
+
+.rise{opacity:0;transform:translateY(24px);transition:opacity .9s ease,transform .9s ease}
+.rise.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rise{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <a class="mark" href="#top">The Lamp and the Tithe</a>
+  <ul>
+    <li class="hide"><a href="#gods">Gods</a></li>
+    <li class="hide"><a href="#world">World</a></li>
+    <li class="hide"><a href="#bestiary">Bestiary</a></li>
+    <li class="hide"><a href="#road">Road ahead</a></li>
+    <li><a class="btn go" href="3d/">Play free</a></li>
+  </ul>
+</nav>
+
+<header class="hero" id="top">
+  <picture>
+    <source media="(max-width:760px)" srcset="site/img/hero-m.jpg">
+    <img src="site/img/hero.jpg" alt="The hooded Lamplighter stands beside a golden lamp in a ruined cloister, with a red lamp and a pale blue lamp glowing nearby and a Shade creeping out of the dark.">
+  </picture>
+  <div class="glow" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="kicker">A free action RPG for your browser</div>
+    <h1>The Lamp and the Tithe</h1>
+    <p class="tag">You carry the last light. It is your health, your ammo, and every lamp you build. The gods want their share.</p>
+    <div class="row">
+      <a class="btn go" href="3d/">Play now, free</a>
+      <a class="btn" href="#gods">How it works</a>
+    </div>
+    <small>Keyboard and mouse, controller, or touch. No download, no account. Early prototype, still growing.</small>
+  </div>
+</header>
+
+<main>
+<section>
+  <div class="wrap pitch">
+    <div class="rise">
+      <div class="kicker">Light is everything</div>
+      <h2>Every lamp you plant is light you no longer have.</h2>
+      <p class="lead">The sun went out. In the dark that came after, your lantern is the only thing holding the cold back, and the darkness drains it a little every second.</p>
+      <p class="lead">Plant a lamp and it fights for you, but it locks away part of your light. Plant too many and you have nothing left to swing. Plant too few and the night swallows you. Every choice is a trade.</p>
+      <div class="facts">
+        <div><b>7 nights</b><span>in each place. Survive them, then go down.</span></div>
+        <div><b>3 gods</b><span>each with its own hunger, and its own way of turning on you.</span></div>
+        <div><b>1 ember</b><span>that remembers the sun, and grows stronger as you go.</span></div>
+      </div>
+    </div>
+    <div class="shot rise"><img src="site/img/night.jpg" alt="The first night in the Ash Cloister: the Lamplighter's light bar is full, and three lamp choices sit at the bottom of the screen: Vael wants kills, Ysme wants mercy, Korr wants your pain." loading="lazy"></div>
+  </div>
+</section>
+
+<section class="band" id="gods">
+  <div class="wrap">
+    <div class="rise">
+      <div class="kicker">The tithe</div>
+      <h2>Three gods. Three appetites.</h2>
+      <p class="lead">When the sun died it broke into three flames, and each flame became a god. Each lamp you plant burns for one of them. Please the god and the lamp grows strong; a devoted lamp becomes a shrine that stays. Ignore it, and the lamp turns on you.</p>
+    </div>
+    <div class="gods">
+      <article class="god rise">
+        <div class="plate"><img src="site/img/lamp-vael.jpg" alt="Vael's lamp: dark iron with red flame-tipped spikes." loading="lazy"></div>
+        <div class="txt">
+          <h3>Vael</h3>
+          <div class="want">Wants kills.</div>
+          <p>The sun's burning: heat that eats. Vael's lamp shoots whatever comes near.</p>
+          <p class="turn">Turned, it shoots you.</p>
+        </div>
+      </article>
+      <article class="god y rise">
+        <div class="plate"><img src="site/img/lamp-ysme.jpg" alt="Ysme's lamp: pale silver, a crescent held up by two open hands." loading="lazy"></div>
+        <div class="txt">
+          <h3>Ysme</h3>
+          <div class="want">Wants mercy.</div>
+          <p>The sun's warmth: heat that keeps. Ysme's lamp heals you. Beaten enemies turn pale and run, and Ysme wants you to let them go.</p>
+          <p class="turn">Turned, it drains you.</p>
+        </div>
+      </article>
+      <article class="god k rise">
+        <div class="plate"><img src="site/img/lamp-korr.jpg" alt="Korr's lamp: a brass bowl on a stone pillar, bound with heavy chains." loading="lazy"></div>
+        <div class="txt">
+          <h3>Korr</h3>
+          <div class="want">Wants your pain.</div>
+          <p>The sun's weight: the heat of a forge. Korr's lamp slows enemies. Take hits inside its glow to feed it.</p>
+          <p class="turn">Turned, it speeds them up.</p>
+        </div>
+      </article>
+    </div>
+    <p class="note rise">Overlap two gods' glows and both lamps grow stronger. But schism builds, and when it fills, they turn together.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="rise">
+      <div class="kicker">One night</div>
+      <h2>How a night plays</h2>
+    </div>
+    <div class="steps">
+      <div class="step rise"><b>Plant your lamps</b><span>Choose which gods to feed and where their light should fall.</span></div>
+      <div class="step rise"><b>Hold the dark back</b><span>Fight, dash and tithe light into lamps as the enemies close in.</span></div>
+      <div class="step rise"><b>Pay what is owed</b><span>Kill, spare, or bleed, depending on whose lamp you stand in.</span></div>
+      <div class="step rise"><b>Greet the dawn</b><span>Pick a boon, read what the dawn reveals, and face the next night.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="world">
+  <div class="wrap lore">
+    <div class="rise">
+      <div class="kicker">The world</div>
+      <h2>Nobody explains it. You piece it together.</h2>
+      <p class="lead">You wake in the Ash Cloister holding a lantern with a strange ember inside. The Order of Lamplighters has paid the gods their tithe for as long as anyone remembers, and the gods have held the dark back in return.</p>
+      <p class="lead">The story comes in pieces: a line at each dawn, a few words from the things you fight, notes scratched into stone by the Lamplighter who came before you. Every run finds them in a different order.</p>
+      <div class="who">
+        <div class="plate"><img src="site/img/lamplighter.jpg" alt="The Lamplighter: a small hooded figure in a teal coat with gold trim, eyes glowing in the shadow of the hood." loading="lazy"></div>
+        <p style="margin:0;color:var(--dim)"><b style="color:var(--ink)">You are not the first.</b> Every Lamplighter wakes here. None has reached the place where the sun fell.</p>
+      </div>
+    </div>
+    <div class="quotes">
+      <blockquote class="rise">The ash in these halls is not from the fires. It is from the Lamplighters who came before you.<cite>Dawn, the Ash Cloister</cite></blockquote>
+      <blockquote class="rise">Moths were pilgrims once. They walked toward the light for so long they forgot how to stop.<cite>Dawn, the Ash Cloister</cite></blockquote>
+      <blockquote class="rise">Ledger: the tithe doubled in the Warden's last year. He asked where the light was going. No one answered him.<cite>The Tallyman's ledger</cite></blockquote>
+      <blockquote class="rise">A lamp that is never lit cannot be stolen.<cite>Carved above the Warden's door</cite></blockquote>
+    </div>
+  </div>
+</section>
+
+<section id="bestiary">
+  <div class="wrap">
+    <div class="rise">
+      <div class="kicker">Bestiary</div>
+      <h2>What comes out of the dark</h2>
+      <p class="lead">From the third night on, elites arrive with marks that change how they fight. Beat one, by killing or sparing it, and it leaves a lantern shard behind. Shards make your lantern burn brighter.</p>
+    </div>
+    <div class="foes">
+      <div class="foe rise"><div class="plate"><img src="site/img/shade.jpg" alt="A Shade: a purple hooded wraith with long bony fingers." loading="lazy"></div><div class="t"><b>Shade</b><span>People who died in the dark. Not angry. Only cold.</span></div></div>
+      <div class="foe rise"><div class="plate"><img src="site/img/moth.jpg" alt="A Moth: a large grey moth with eye spots on its wings." loading="lazy"></div><div class="t"><b>Moth</b><span>Pilgrims who walked toward the light too long. They eat lamps.</span></div></div>
+      <div class="foe rise"><div class="plate"><img src="site/img/spitter.jpg" alt="A Spitter: a squat creature with a wide mouth." loading="lazy"></div><div class="t"><b>Spitter</b><span>Hangs back and attacks from range.</span></div></div>
+      <div class="foe rise"><div class="plate"><img src="site/img/husk.jpg" alt="A Husk: a hollow, hulking robed figure." loading="lazy"></div><div class="t"><b>Husk</b><span>Lamplighters who tithed until nothing was left. Slow, and they hit hard.</span></div></div>
+      <div class="foe elite rise"><div class="plate"><img src="site/img/wick.jpg" alt="The Wick-Eater." loading="lazy"></div><div class="t"><b>Wick-Eater</b><span>Comes to drink your lamps. Kill it and the light comes back.</span></div></div>
+      <div class="foe elite rise"><div class="plate"><img src="site/img/knight.jpg" alt="The Tallow Knight, carrying a shield." loading="lazy"></div><div class="t"><b>Tallow Knight</b><span>Its shield blocks shots from the front. Get behind it.</span></div></div>
+      <div class="foe elite rise"><div class="plate"><img src="site/img/thief.jpg" alt="The Lantern Thief." loading="lazy"></div><div class="t"><b>Lantern Thief</b><span>Steals a lamp and runs. Catch it.</span></div></div>
+      <div class="foe boss rise"><div class="plate"><img src="site/img/snuffer.jpg" alt="The Snuffer, a robed warden with a snuffer staff." loading="lazy"></div><div class="t"><b>The Snuffer</b><span>Once Warden Aldous. When he kneels, strike him down, or let him leave.</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="road">
+  <div class="wrap">
+    <div class="rise">
+      <div class="kicker">The road ahead</div>
+      <h2>Seven places. Down to where the sun fell.</h2>
+      <p class="lead">Each place has seven nights and three bosses: two hidden ones you have to find, and one that comes for you on the last night. Carry the ember all the way down and relight the sun. Whose flame you relight it with is the ending.</p>
+    </div>
+    <div class="road">
+      <div class="zone on rise"><i>I</i><b>The Ash Cloister</b><span>Playable now</span></div>
+      <div class="zone on rise"><i>II</i><b>The Sunken Choir</b><span>Playable now</span></div>
+      <div class="zone rise"><i>III</i><b>The Tallow Market</b><span>Coming</span></div>
+      <div class="zone rise"><i>IV</i><b>The Moth Orchard</b><span>Coming</span></div>
+      <div class="zone rise"><i>V</i><b>The Penitent Forge</b><span>Coming</span></div>
+      <div class="zone rise"><i>VI</i><b>The Red Vigil</b><span>Coming</span></div>
+      <div class="zone rise"><i>VII</i><b>The Hearth</b><span>Coming</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="play" id="play">
+  <div class="wrap">
+    <h2 class="rise">Take up the lantern.</h2>
+    <p class="lead rise">It runs right here in your browser. Free, no download, no account. It is an early prototype, so expect rough edges and new things added often.</p>
+    <a class="btn go rise" href="3d/">Play The Lamp and the Tithe</a>
+    <div class="keys rise">
+      <span><kbd>WASD</kbd>move</span>
+      <span><kbd>Mouse</kbd>attack</span>
+      <span><kbd>1 2 3</kbd>plant a lamp</span>
+      <span><kbd>F</kbd>tithe light to a lamp</span>
+      <span><kbd>E</kbd>hold to snuff</span>
+      <span><kbd>Space</kbd>dash</span>
+      <span>Controller: press any button</span>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>The Lamp and the Tithe, by PyroProductions. Made in Kingman, Arizona.</span>
+    <nav aria-label="More">
+      <a href="3d/">Play</a>
+      <a href="2d/">The original 2D prototype</a>
+      <a href="https://github.com/AriesFulkerson/lamp-and-tithe">Source on GitHub</a>
+      <a href="https://pyroproductions3d.com">PyroProductions</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+const nav=document.getElementById('nav');
+addEventListener('scroll',()=>nav.classList.toggle('solid',scrollY>60),{passive:true});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
+document.querySelectorAll('.rise').forEach((el,i)=>{el.style.transitionDelay=(i%4)*90+'ms';io.observe(el)});
+</script>
+</body>
+</html>
