@@ -105,6 +105,12 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 <script src="models/wick.js"></script>
 <script src="models/knight.js"></script>
 <script src="models/thief.js"></script>
+<script src="models/abbot.js"></script>
+<script src="models/kiln.js"></script>
+<script src="models/bellringer.js"></script>
+<script src="models/organist.js"></script>
+<script src="models/cantor.js"></script>
+<script src="models/chest.js"></script>
 <script src="models/column.js"></script>
 <script src="models/wall.js"></script>
 <script src="models/floor.js"></script>
@@ -494,7 +500,7 @@ const hero3=new T.Group();{const b=mesh(GEO.hero),e=mesh(eyesGeo(.07,1.2,.27,.03
 /* The Meshy Lamplighter lives in hero.js. Without it the stand-in body is used. */
 const heroPose=window.heroBody?heroBody({T,U,TAU,G,hero3,flame3,sprite,mesh,merge,paint,clamp,turn:(o,a,k)=>turn(o,a,k),calm,now:()=>({S,mode})}):null;
 /* an enemy's body: its own model, or a base kind's body plus a few extras; marked enemies stand in a colored glow */
-function elite3(e){const own=FOES&&FOES.make(e.k),v=own||foe3(BASE[e.k]||e.k),w=v.u;if(!own&&BASE[e.k])w.base=BASE[e.k];
+function elite3(e){const own=FOES&&FOES.make(e.k,e),v=own||foe3(BASE[e.k]||e.k),w=v.u;if(!own&&BASE[e.k])w.base=BASE[e.k];
  if(e.k==='wick'){w.belly=sprite('#ffb04d',1,.7);w.belly.position.set(0,.75,.15);v.add(w.belly)}
  if(e.k==='knight'&&!own){w.crown=[0,1,2,3,4].map(i=>{const f=flame3('#ffc46a',.18),a=i/5*TAU;f.position.set(Math.cos(a)*.22,2.2,Math.sin(a)*.22);v.add(f);return f});
   w.shield=mesh(merge([[G.box(1.1,1.5,.18),'#d9c79a'],[G.box(.9,.12,.2),'#bfa977',[0,.5,.02]],[G.cyl(.06,.09,.28,6),'#eee0b8',[-.35,.85,0]],[G.cyl(.06,.09,.2,6),'#eee0b8',[.3,.82,0]]]));w.shield.position.set(0,1.05,.7);v.add(w.shield)}
@@ -526,8 +532,8 @@ function setZone(z){const Z=ZONES[z];COLS=genCols(z);scene3.background.set(Z.bg)
  if(parts.length)colG.add(mesh(merge(parts)));tintAll(colG,Z.tint);tintAll(wallG,Z.tint);scene3.add(colG);
  if(zoneG)scene3.remove(zoneG);zoneG=new T.Group();scene3.add(zoneG);
  /* chests: a code-made stand-in (wood, brass bands, a lid that swings open) until a Meshy chest exists */
- chestV=Z.chests.map(([x,y],i)=>{const g=new T.Group(),lid=new T.Group(),open=S?.done?.['C'+z+'-'+i];g.add(mesh(merge([[G.box(.9,.5,.6),'#4a2e1e',[0,.25,0]],[G.box(.94,.08,.64),'#b8862e',[0,.12,0]],[G.box(.94,.08,.64),'#b8862e',[0,.42,0]],[G.box(.12,.16,.05),'#d9a441',[0,.36,.31]]])));
-  const l=mesh(merge([[G.box(.9,.2,.6),'#5a3824',[0,.1,.3]],[G.box(.94,.06,.64),'#b8862e',[0,.12,.3]]]));lid.add(l);lid.position.set(0,.5,-.3);g.add(lid);const gl=sprite('#ffd28a',1.6,.45);gl.position.y=.7;g.add(gl);
+ chestV=Z.chests.map(([x,y],i)=>{const fc=FOES?.chest?.(),g=fc||new T.Group(),lid=fc?fc.lid:new T.Group(),open=S?.done?.['C'+z+'-'+i];if(!fc){g.add(mesh(merge([[G.box(.9,.5,.6),'#4a2e1e',[0,.25,0]],[G.box(.94,.08,.64),'#b8862e',[0,.12,0]],[G.box(.94,.08,.64),'#b8862e',[0,.42,0]],[G.box(.12,.16,.05),'#d9a441',[0,.36,.31]]])));
+  const l=mesh(merge([[G.box(.9,.2,.6),'#5a3824',[0,.1,.3]],[G.box(.94,.06,.64),'#b8862e',[0,.12,.3]]]));lid.add(l);lid.position.set(0,.5,-.3);g.add(lid)}const gl=sprite('#ffd28a',1.6,.45);gl.position.y=.7;g.add(gl);
   g.position.set(x/U,0,y/U);g.rotation.y=Math.atan2(WW/2-x,WH/2-y);zoneG.add(g);if(open){lid.rotation.x=-1.9;gl.visible=false}return{g,lid,gl,ot:open?9:-1}});
  /* lairs: a tall faint pillar of the sleeper's color, seen from far away, over a scorched ring */
  lairV=Z.lairs.map(L=>{const g=new T.Group(),b=new T.Sprite(haloMat(L.col,.3));b.scale.set(3,16,1);b.position.y=7;const d=flat(new T.MeshBasicMaterial({map:halo,color:L.col,transparent:true,opacity:.5,depthWrite:false,blending:T.AdditiveBlending}),.03);d.scale.set(5,5,1);
