@@ -211,7 +211,7 @@ function snd(f,t=.1,type='triangle',v=.06,to=f){if(muted||!AC)return;const o=AC.
 function wake(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}}
 
 /* rules */
-const has=b=>S.boons.includes(b),cost=()=>has('thrift')?10:14,SHRINES=3;
+const has=b=>S.boons.includes(b),cost=()=>has('thrift')?10:14,SHRINES=3,DEVOTE=20;
 const carried=()=>S.en.filter(e=>e.lamp).length,base=()=>100+(has('wick')?20:0)+5*setN('pilgrim');
 const maxL=()=>base()-(S.lamps.filter(l=>!l.sh).length+carried())*cost();
 const tier=l=>l.fav<15?-1:l.fav>=70?1:0;
@@ -219,7 +219,7 @@ const glow=l=>(tier(l)>0?190:155)*(has('glow')?1.2:1);
 function fresh(){return{night:1,boons:[],p:{x:WW/2,y:WH/2+60,r:13,light:100,cd:0,dash:0,dcd:0,inv:0,face:0,step:0},lamps:[],en:[],shots:[],bolts:[],embers:[],fx:[],trail:[],queue:[],fires:[],shards:0,gear:{t:0,g:-1},gp:[0,0,0],seen:{},zone:0,inv:[],eq:{hood:null,cloak:null,gloves:null},done:{},lairSt:[{},{}],lore:[],spared0:0,next:0,t:0,sch:0,kills:0,spared:0,snuff:0,msg:'',msgT:0,calm:0}}
 function say(t,d=3){S.msg=t;S.msgT=d}
 function startNight(){
- const n=S.night,q=[],Z=ZONES[S.zone],L=n+S.zone*4;S.t=0;S.en=[];S.bolts=[];S.shots=[];S.calm=0;S.clear=0;S.lairSt=Z.lairs.map(()=>({}));for(const l of S.lamps)l.cold=0;
+ const n=S.night,q=[],Z=ZONES[S.zone],L=n+S.zone*4;S.t=0;S.en=[];S.bolts=[];S.shots=[];S.calm=0;S.clear=0;S.trv=0;S.lairSt=Z.lairs.map(()=>({}));for(const l of S.lamps)l.cold=0;
  const count=(n===NIGHTS?20:6+n*5)+S.zone*4,span=n===NIGHTS?40:20+n*2.5;
  for(let i=0;i<count;i++){const r=Math.random();let k='shade';
   if(L>=2&&r<.22)k='moth';else if(L>=3&&r<.42)k='spit';else if(L>=4&&r<.55)k='husk';
@@ -285,7 +285,7 @@ function fx(x,y,c,n=8,s=120){for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(.3,1)
 function ring(x,y,r,c){S.fx.push({ring:1,x,y,r,c,t:.5})}
 function word(x,y,s,c){const k=S.fx.filter(f=>f.word&&f.t>.35&&Math.abs(f.x-x)<70&&Math.abs(f.y-y)<70).length;S.fx.push({word:s,x,y,vx:0,vy:-34,t:1,c,oy:Math.min(k,4)*20})}
 function favor(l,v,why){const a=tier(l);if(v>0)S.gp[l.g]+=v;if(l.sh){l.fav=100;return}/* a shrine never loses favor */l.fav=clamp(l.fav+v,0,100);if(why)word(l.x,l.y,(v>0?'+':'')+Math.round(v)+' '+why,GODS[l.g].c);const b=tier(l);
- if(b>a){if(b===1){if(!l.sh)say(GODS[l.g].n+' is devoted to this lamp. Keep it devoted until dawn and it becomes a shrine.',6);snd(520,.4,'sine',.07,780)}ring(l.x,l.y,glow(l),GODS[l.g].c)}
+ if(b>a){if(b===1){if(!l.sh)say(GODS[l.g].n+' is devoted to this lamp. Keep it devoted while you fight the night, and at dawn it becomes a shrine.',6);snd(520,.4,'sine',.07,780)}ring(l.x,l.y,glow(l),GODS[l.g].c)}
  if(b<a&&b===-1){say(GODS[l.g].n+"'s lamp has turned on you. Tithe to it or snuff it.",4);snd(190,.6,'sawtooth',.05,60)}}
 function ember(x,y,v){S.embers.push({x,y,v,t:14,ph:rnd(0,6)})}
 function hurtEnemy(e,d,by){
@@ -432,10 +432,11 @@ function step(dt,inp){
  for(const b of S.bolts){b.t-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;for(const c of COLS)if(D(b,c)<c.r)b.t=0;if(b.t>0&&Math.hypot(b.x-p.x,b.y-p.y)<p.r+6){b.t=0;hurt(b.d);if(mode!=='play')return}}
  for(const m of S.embers){m.t-=dt;m.ph+=dt*4;const d=D(m,p)||1;if(d<95){m.x+=(p.x-m.x)/d*300*dt;m.y+=(p.y-m.y)/d*300*dt}if(d<20){m.t=0;p.light=Math.min(maxL(),p.light+m.v);snd(880,.08,'sine',.035,1180)}}
  S.en=S.en.filter(e=>!e.gone);S.shots=S.shots.filter(s=>s.t>0);S.bolts=S.bolts.filter(s=>s.t>0);S.embers=S.embers.filter(m=>m.t>0);
+ {const fight=S.queue.length||S.en.length;for(const l of S.lamps)if(!l.sh){if(tier(l)<1)l.dvt=0;else if(fight)l.dvt=(l.dvt||0)+dt}}/* seconds a lamp stayed devoted while the night was being fought */
  if(!S.queue.length&&!S.en.length){S.calm+=dt;if(S.calm>1.6&&!S.clear){S.clear=1;say('The night is clear. Explore freely, then pause and choose Rest until dawn.',7);snd(392,.8,'sine',.07,587)}}
 }
 function dawn(){
- {let n=S.lamps.filter(l=>l.sh).length;for(const l of S.lamps)if(!l.sh&&tier(l)>=1&&n<SHRINES){l.sh=1;l.fav=100;n++;S.newSh=(S.newSh||0)+1}}/* devoted through the night: a shrine */
+ {let n=S.lamps.filter(l=>l.sh).length;for(const l of S.lamps){if(!l.sh&&tier(l)>=1&&(l.dvt||0)>=DEVOTE&&n<SHRINES){l.sh=1;l.fav=100;n++;S.newSh=(S.newSh||0)+1}l.dvt=0}}/* devoted through the fighting: a shrine */
  const p=S.p;for(const m of S.embers)p.light+=m.v;S.embers=[];S.bolts=[];S.fires=[];p.light=Math.min(maxL(),p.light+35);S.sch*=.5;mode='boon';S.night++;clearIn();
  const Z=ZONES[S.zone],ls=Z.lore.map((x,i)=>[i,x]).filter(([i,x])=>!S.lore.includes(S.zone+':'+i)&&(typeof x==='string'||x[1]())),pk=ls.length?ls[Math.random()*ls.length|0]:null;
  if(pk)S.lore.push(S.zone+':'+pk[0]);
