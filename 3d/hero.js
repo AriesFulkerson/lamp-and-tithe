@@ -67,11 +67,11 @@ function heroGear(T,H,hero3,{merge,G,flame3,sprite}){
  const book=P([[G.box(.2,.27,.072),'#5c2418',[0,0,0]],[G.box(.19,.25,.056),'#e6d6ae',[.012,0,0]],[G.cyl(.038,.038,.27,8),'#4a1c12',[-.1,0,0]],
   ...[[1,1],[1,-1],[-1,1],[-1,-1]].map(([a,b])=>[G.box(.05,.05,.082),gold,[a*.082,b*.112,0]]),[G.box(.05,.034,.084),gold,[.1,0,0]],[G.ball(.026,8),gold,[.01,.01,.038],[0,0,0],[1,1.7,.35]]]);
  /* carried by a leather strap: its handle runs through the left fist like the staff, and the book hangs below on two short straps, cover out */
- const bookH=new T.Group();book.scale.setScalar(1.6);book.position.y=.33;book.rotation.y=Math.PI;/* a real tome, about as tall as his forearm */
- bookH.add(book,P([[G.cyl(.019,.019,.24,10),'#4a2a1a',[0,0,0],[0,0,Math.PI/2]],...[-1,1].map(e=>[G.box(.03,.15,.008),'#4a2a1a',[e*.1,.07,0],[0,0,e*.3]]),...[-1,1].map(e=>[G.cyl(.012,.012,.012,8),gold,[e*.07,.145,0],[Math.PI/2,0,0]])]));grip.Left.g.add(bookH);
+ const bookH=new T.Group();book.scale.setScalar(1.6);book.position.y=.37;book.rotation.y=Math.PI;/* a real tome, about as tall as his forearm */
+ bookH.add(book,P([[G.cyl(.019,.019,.24,10),'#4a2a1a',[0,0,0],[0,0,Math.PI/2]],...[-1,1].map(e=>[G.box(.03,.19,.008),'#4a2a1a',[e*.1,.09,0],[0,0,e*.3]]),...[-1,1].map(e=>[G.cyl(.012,.012,.012,8),gold,[e*.072,.16,0],[Math.PI/2,0,0]])]));grip.Left.g.add(bookH);
  /* tuning: where each prop sits in its fist (offset from the curled middle finger), and how far each finger joint bends (1 is the knuckle, 3 the tip) */
  /* his fists are modeled closed, so the fingers stay at rest (0) and the props are placed into the fists */
- const K=heroGear.K={staff:[0,-.045,-.017],staffTilt:[2,6],book:[0,-.031,-.064],bookTilt:[8,14],curlR:[0,0,0],curlL:[0,0,0],thumbR:[0,0,0],thumbL:[0,0,0],thumbAxis:[1,0,0],fore:[.1,-1,.15],bookY:[0,-1,0],bookZ:[-1,0,0],
+ const K=heroGear.K={staff:[0,-.045,-.017],staffTilt:[2,6],book:[0,-.045,-.017],bookTilt:[8,14],curlR:[0,0,0],curlL:[0,0,0],thumbR:[0,0,0],thumbL:[0,0,0],thumbAxis:[1,0,0],fore:[.1,-1,.15],bookY:[0,-1,0],bookZ:[-1,0,0],
   /* each Meshy staff, in its own units (it stands y -.95 .. .95): k scale, grip = the height held in the fist, lan = lantern middle, lw = lantern half-width */
   tiers:[{m:'staff_ash',k:.9,grip:-.1,lan:.65,lw:.09},{m:'staff_ember',k:.9,grip:-.1,lan:.47,lw:.17},{m:'staff_pyre',k:.9,grip:-.1,lan:.56,lw:.12}]};
  const qa=new T.Quaternion(),qb=new T.Quaternion(),qh=new T.Quaternion(),xa=new T.Vector3(1,0,0),ta=new T.Vector3(),M=new T.Matrix4(),bx=V(),by=V(),bz=V();
