@@ -562,7 +562,7 @@ function setZone(z){const Z=ZONES[z];COLS=genCols(z);scene3.background.set(Z.bg)
 function lamp3(l){const g=new T.Group(),c=GODS[l.g].c,m=LAMPM[l.g],b=mesh(m?m.geo:GEO.lamp[l.g],m?m.mat:paint,false),f=flame3(c,1.15);const fw=new T.Group();fw.position.y=m?m.y:1.85;fw.scale.setScalar(m?.s||1);const h=sprite(c,3.2,.5);h.position.y=.1;fw.add(f,h);const ring=flat(new T.MeshBasicMaterial({map:dots,color:c,transparent:true,opacity:.75,depthWrite:false}),.03);g.add(b,fw,ring);g.u={f,h,ring,born:0};return g}
 setZone(0);
 const views=new Map();function sync(list,make){for(const o of list)if(!views.has(o)){const v=make(o);v.owner=list;scene3.add(v);views.set(o,v)}}
-function prune(live){for(const[o,v]of views)if(!live.has(o)){scene3.remove(v);views.delete(o);if(v.u?.ring){v.u.ring.material.dispose();v.u.f.outer.material.dispose()}}}
+function prune(live){for(const[o,v]of views)if(!live.has(o)){scene3.remove(v);views.delete(o);v.traverse(x=>{if(x.isSkinnedMesh)x.skeleton.dispose()});if(v.u?.R){v.u.R.mixer.stopAllAction();v.u.R.mixer.uncacheRoot(v.u.R.root)}if(v.u?.ring){v.u.ring.material.dispose();v.u.f.outer.material.dispose()}}}
 function pool(make){const a=[];return(list,up)=>{for(let i=0;i<Math.max(list.length,a.length);i++){if(i>=list.length){a[i].visible=false;continue}if(!a[i]){a[i]=make();scene3.add(a[i])}a[i].visible=true;up(a[i],list[i])}}}
 const shotP=pool(()=>{const g=new T.Group();g.add(new T.Mesh(GEO.ball,cream),sprite('#ffe2a0',1,.9));return g}),emberP=pool(()=>{const g=new T.Group();g.add(new T.Mesh(GEO.ember,basic('#ffdc8c')),sprite('#ffcf6a',.9,.7));return g}),
  ringP=pool(()=>{const m=new T.Mesh(new T.RingGeometry(.94,1,48),new T.MeshBasicMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}));m.rotation.x=-Math.PI/2;m.position.y=.06;return m});
@@ -716,8 +716,9 @@ if(best)$('best').textContent=best>ZONES.length*NIGHTS?'You have reached the end
 /* backdrop scene and boot */
 function scene(){S=fresh();const ox=(WW-1700)/2,oy=(WH-1200)/2;S.lamps=[{g:0,x:640+ox,y:470+oy,fav:80,cd:9},{g:1,x:1050+ox,y:450+oy,fav:60,cd:9},{g:2,x:860+ox,y:790+oy,fav:60,cd:9}];for(const[k,x,y]of[['shade',560,680],['husk',1120,760],['spit',470,450],['moth',980,320],['shade',1220,520]])S.en.push({k,x:x+ox,y:y+oy,r:KINDS[k].r,hp:9,max:9,born:2,hit:0,ph:x,broken:0,sz:1})}
 let last=0;
-function loop(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;pollPad(dt);if(mode==='play'){for(let r=dt;r>1e-5&&mode==='play';){const d=Math.min(r,1/60);step(d,control());r-=d}}
- if(mode!=='pause')tickFx(dt);if(mode==='title'&&!calm)for(const e of S.en)e.ph+=dt*4;draw(n/1000,dt);pace(dt);if(mode!=='title')hud();requestAnimationFrame(loop)}
+let loopErr=0;
+function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,(n-last)/1000||0);last=n;try{pollPad(dt);if(mode==='play'){for(let r=dt;r>1e-5&&mode==='play';){const d=Math.min(r,1/60);step(d,control());r-=d}}
+ if(mode!=='pause')tickFx(dt);if(mode==='title'&&!calm)for(const e of S.en)e.ph+=dt*4;draw(n/1000,dt);pace(dt);if(mode!=='title')hud();}catch(e){if(loopErr++<5)console.error('frame error',e)}}
 /* warm(): the first time a model is seen, the graphics card must build its shaders and upload its pictures, which froze the game
    for a moment each time a new kind of enemy, a boss, a lamp or a new staff appeared. On the title screen we build one of each, show
    them to the renderer once (with shadows), then hide them, so play never waits for that work. */
@@ -728,7 +729,9 @@ function warm(){const tmp=[],p=S.p,put=(v,i)=>{v.position.set(p.x/U+(i%6-2.5)*.9
  const G=heroPose?.H?.gear,old=S.gear&&[S.gear.t,S.gear.g];
  try{for(let t=0;t<3;t++){if(G?.set)G.set(t,t%3);R3.compile(scene3,eye);R3.render(scene3,eye)}}catch(e){}
  for(const v of tmp)scene3.remove(v);try{if(G?.set&&old)G.set(old[0],old[1])}catch(e){}}
-function start(d){scene();if(d&&d.night){load(d);pause()}requestAnimationFrame(loop);
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();try{if(checkpoint&&mode!=='end')sessionStorage.setItem('lt-resume',JSON.stringify(checkpoint))}catch(x){}
+ const m=document.createElement('div');m.textContent='The graphics card reset. Reloading your night...';m.style.cssText='position:fixed;inset:0;display:grid;place-items:center;background:#0d060c;color:#f3dcae;font:20px Georgia,serif;z-index:99';document.body.append(m);setTimeout(()=>location.reload(),1200)});
+function start(d){try{const r=sessionStorage.getItem('lt-resume');if(r){sessionStorage.removeItem('lt-resume');const c=JSON.parse(r);if(c&&c.night)d=c}}catch(x){}scene();if(d&&d.night){load(d);pause()}requestAnimationFrame(loop);
  /* after the title has drawn once, and again once the Meshy staffs have loaded */
  setTimeout(()=>{warm();(window.STAFFS_READY||Promise.resolve()).then(()=>setTimeout(warm,50))},120)}
 window.__lt={R3,scene3,eye,spawn,shard,give,enterZone,setZone,openChest,nearChest,bossEnd,ZONES,control,pollPad,draw,hurt,load,get dev(){return dev},get S(){return S},get mode(){return mode},step,plant,tithe,dash,begin,startNight,near,glow,tier,maxL,D};
