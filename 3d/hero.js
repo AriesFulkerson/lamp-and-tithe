@@ -4,7 +4,7 @@ function heroBody({T,U,TAU,G,hero3,flame3,sprite,mesh,merge,paint,clamp,turn,cal
 const HERO=window.MODELS?.hero&&window.loadRig?loadRig(T,MODELS.hero,1.75):null;
 if(!HERO)return null;{hero3.clear();hero3.add(HERO.root);hero3.u={d:0};
  /* gear dyes: the teal hood (head bones), the teal robe (everything else) and the bare hands (hand bones) can each be recolored. w = 0 keeps the model's own color */
- const dye=HERO.dye={uHood:{value:new T.Vector4()},uCloak:{value:new T.Vector4()},uGlove:{value:new T.Vector4()}},ix=n=>HERO.bones.findIndex(b=>b.name===n);
+ const dye=HERO.dye={uHood:{value:new T.Vector4(0,0,0,0)},uCloak:{value:new T.Vector4(0,0,0,0)},uGlove:{value:new T.Vector4(0,0,0,0)}}/* w starts at 0: no dye until gear asks for one */,ix=n=>HERO.bones.findIndex(b=>b.name===n);
  const headB=['Neck','Head','HeadTop_End','headfront'].map(ix).filter(i=>i>=0),handB=HERO.bones.map((b,i)=>/Hand/.test(b.name)?i:-1).filter(i=>i>=0);
  const has=(v,L)=>'('+L.map(i=>v+'=='+i+'.').join('||')+'?1.:0.)',wsum=L=>[0,1,2,3].map(k=>'skinWeight['+k+']*'+has('skinIndex['+k+']',L)).join('+');
  HERO.mat.onBeforeCompile=q=>{Object.assign(q.uniforms,dye);
