@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Fire viewer</title>
+<style>body{margin:0;background:#15101c;overflow:hidden;font:14px sans-serif;color:#ddd}#s{position:fixed;left:10px;top:8px}</style></head>
+<body><div id="s">Back: the god altars with FIRE.make() at the game's flame height. Front: power 0 · 0.5 · 1 · 2 · wind · corrupted</div>
+<!-- Model gen chat's check page for 3d/fire.js. ?t=2.5 freezes time; ?near=0|1|2 looks at one altar; ?front=1 looks at the front row -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="../3d/models/lamp-vael.js?v=12182300"></script><script src="../3d/models/lamp-ysme.js?v=12182300"></script><script src="../3d/models/lamp-korr.js?v=12182300"></script>
+<script src="../3d/models/floor.js?v=12182200"></script><script src="../3d/rig.js?v=12182100"></script><script src="../3d/foes.js?v=12182200"></script>
+<script src="../3d/fire.js?v=12191002"></script>
+<script>
+const T=THREE,Q=new URLSearchParams(location.search),r=new T.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);r.setPixelRatio(1);r.outputEncoding=T.sRGBEncoding;r.shadowMap.enabled=true;document.body.appendChild(r.domElement);
+const sc=new T.Scene();sc.background=new T.Color('#1a1322');sc.add(new T.HemisphereLight('#c9b8e8','#3a2a30',.55));
+const sun=new T.DirectionalLight('#ffe2c0',.7);sun.position.set(6,12,8);sun.castShadow=true;sc.add(sun);
+function model3(m,h){const buf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer,g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(buf(m.pos)),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(buf(m.nor)),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(buf(m.uv)),2));g.setIndex(new T.BufferAttribute(new Uint16Array(buf(m.idx)),1));
+ g.computeBoundingBox();const q=g.boundingBox,k=h/(q.max.y-q.min.y);g.translate(0,-q.min.y,0);g.scale(k,k,k);g.rotateY(Math.PI/6);
+ const t=new T.TextureLoader().load(m.map);t.encoding=T.sRGBEncoding;t.flipY=false;t.anisotropy=8;return{geo:g,mat:new T.MeshStandardMaterial({map:t,roughness:.7,metalness:0})}}
+const F=foeKit(T);const fl=F.floor(16,10,4);fl.position.set(-8,0,-5);sc.add(fl);
+const L=[{n:'vael',c:'#ff6a4a',y:1.55,s:1},{n:'ysme',c:'#a9e2ff',y:1.47,s:1},{n:'korr',c:'#f0d23e',y:1.76,s:1.25}];
+L.forEach((l,i)=>{const M=model3(MODELS[l.n],2.3),me=new T.Mesh(M.geo,M.mat);me.castShadow=true;me.position.x=(i-1)*2.6;sc.add(me);
+ const f=FIRE.make(T,l.c,1.15*l.s);f.position.set((i-1)*2.6,l.y,0);sc.add(f)});
+const row=[[0,'#ffb04d'],[.5,'#ffb04d'],[1,'#ffb04d'],[2,'#ffb04d'],[1,'#ffb04d',1],[1,'#a03a8c']];
+row.forEach(([p,c,w],i)=>{const f=FIRE.make(T,c,.9).setPower(p);if(w)f.setWind(.6,0);f.position.set((i-2.5)*1.1,0,2.4);sc.add(f)});
+const cam=new T.PerspectiveCamera(35,innerWidth/innerHeight,.1,100),nr=Q.get('near');
+if(Q.get('front')){cam.position.set(0,1.6,6.2);cam.lookAt(0,.4,2.4)}
+else if(nr!=null){const x=(+nr-1)*2.6;cam.position.set(x+.9,2.3,2.4);cam.lookAt(x,1.75,0)}else{cam.position.set(0,4.2,9.5);cam.lookAt(0,1.1,0)}
+const fix=Q.get('t'),t0=performance.now();
+(function loop(){FIRE.tick(fix!=null?+fix:(performance.now()-t0)/1000);r.render(sc,cam);requestAnimationFrame(loop)})();setTimeout(()=>window.ready=true,700);
+</script></body></html>
