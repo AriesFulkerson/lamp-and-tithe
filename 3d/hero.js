@@ -1,6 +1,8 @@
 /* Loaded by index.html through heroBody(game): everything it needs from the game is passed in. */
 /* The three Meshy staffs (Ash, Ember, Pyre) load from models/ beside this file; set() swaps them in as each arrives. */
 window.STAFFS_READY=window.STAFFS_READY||Promise.all(['ash','ember','pyre'].map(n=>window.MODELS?.['staff_'+n]?0:new Promise(r=>{const e=document.createElement('script');e.src=new URL('models/staff-'+n+'.js?v=12172334',document.currentScript.src).href;e.onload=e.onerror=r;document.head.appendChild(e)})));
+/* The full-set outfits (Ashen Pilgrim, Kiln-Warden) are Meshy Lamplighters of their own; they load in the background and kit() swaps one in. */
+window.OUTFITS_READY=window.OUTFITS_READY||Promise.all(['pilgrim','kiln'].map(n=>window.MODELS?.['outfit_'+n]?0:new Promise(r=>{const e=document.createElement('script');e.src=new URL('models/outfit-'+n+'.js?v=12190100',document.currentScript.src).href;e.onload=e.onerror=r;document.head.appendChild(e)})));
 function heroBody({T,U,TAU,G,hero3,flame3,sprite,mesh,merge,paint,clamp,turn,calm,now}){
 /* The Meshy Lamplighter. Legs follow where you walk, the body faces where you aim, and one hand carries the lantern staff and the other the book. */
 const HERO=window.MODELS?.hero&&window.loadRig?loadRig(T,MODELS.hero,1.75):null;
@@ -127,10 +129,30 @@ function heroGear(T,H,hero3,{merge,G,flame3,sprite}){
   cgloves:{c:'#22343a',m:()=>[[G.cyl(.072,.066,.045,12),'#e8e6dc',[.015,.02,.012]]]},
   fists:{c:'#55555e',m:()=>[[new T.TorusGeometry(.085,.016,6,16),'#8a8a94',[.015,.145,.012],[Math.PI/2,0,0],[1,.75,1]],[new T.TorusGeometry(.075,.012,6,16),'#6a6a74',[.015,.04,.012],[Math.PI/2,0,0],[1,.8,1]]]}};
  const CAPE={pmantle:['#7d746b','#b5aa9a'],kcoat:['#5a3524','#c2662e'],dmantle:['#2e5560','#a7cfc6'],rcloak:['#7a6038','#d4b25a']};let kk='';
+ /* full sets: all three pieces of one set swap his body for that outfit's own Meshy Lamplighter. Its mesh is moved onto HIS skeleton once
+    (each vertex re-placed from the outfit's rest bones to his, scaled to his height), so every motion, the staff grip and the book still work */
+ const OUT={pilgrim:'outfit_pilgrim',kiln:'outfit_kiln'},SETOF={cowl:'pilgrim',pmantle:'pilgrim',awraps:'pilgrim',khood:'kiln',kcoat:'kiln',kgaunt:'kiln'},outs={};let lastEq=null;
+ function outfit(k){if(outs[k])return outs[k];const m=window.MODELS?.[OUT[k]];if(!m||!window.loadRig)return null;
+  const o=loadRig(T,m,1),og=o.skin.geometry,sk=H.skin.skeleton,hi={};sk.bones.forEach((b,i)=>hi[b.name]=i);
+  H.skin.geometry.computeBoundingBox();og.computeBoundingBox();const hb=H.skin.geometry.boundingBox,ob=og.boundingBox,sc=(hb.max.y-hb.min.y)/(ob.max.y-ob.min.y);
+  const M=o.skin.skeleton.boneInverses.map((inv,i)=>{let b=o.bones[i];while(b&&hi[b.name]==null)b=b.parent;const j=b?hi[b.name]:0;
+   const p=new T.Vector3(),q=new T.Quaternion(),z=new T.Vector3();inv.clone().invert().decompose(p,q,z);p.multiplyScalar(sc);
+   return{j,m:sk.boneInverses[j].clone().invert().multiply(new T.Matrix4().compose(p,q,new T.Vector3(1,1,1)).invert())}});
+  const gc=(A,i,k)=>[A.getX,A.getY,A.getZ,A.getW][k].call(A,i),P=og.attributes.position,N=og.attributes.normal,SI=og.attributes.skinIndex,SW=og.attributes.skinWeight,n=P.count,pos=new Float32Array(n*3),nor=new Float32Array(n*3),si=new Uint8Array(n*4),v=new T.Vector3(),w=new T.Vector3(),a=new T.Vector3(),c=new T.Vector3(),nm=new T.Matrix3();
+  for(let i=0;i<n;i++){v.fromBufferAttribute(P,i).multiplyScalar(sc);w.fromBufferAttribute(N,i);a.set(0,0,0);c.set(0,0,0);let tw=0;
+   for(let k=0;k<4;k++){const wt=gc(SW,i,k);const e=M[gc(SI,i,k)]||M[0];si[i*4+k]=e.j;if(wt<=0)continue;tw+=wt;a.addScaledVector(v.clone().applyMatrix4(e.m),wt);c.addScaledVector(w.clone().applyMatrix3(nm.setFromMatrix4(e.m)),wt)}
+   if(tw<=0)a.copy(v);else a.multiplyScalar(1/tw);c.normalize();pos.set([a.x,a.y,a.z],i*3);nor.set([c.x,c.y,c.z],i*3)}
+  const g=new T.BufferGeometry();g.setIndex(og.index);g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('uv',og.attributes.uv);
+  g.setAttribute('skinIndex',new T.BufferAttribute(si,4));g.setAttribute('skinWeight',SW);g.computeBoundingBox();g.computeBoundingSphere();
+  const mt=new T.MeshStandardMaterial({map:o.mat.map,roughness:.75,metalness:0});mt.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*(.16+smoothstep(.8,.95,dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)))*1.3);')};/* only the eyes glow */
+  const sm=new T.SkinnedMesh(g,mt);sm.bind(sk,H.skin.bindMatrix.clone());sm.frustumCulled=false;sm.castShadow=sm.receiveShadow=true;sm.visible=false;H.skin.parent.add(sm);return outs[k]=sm}
+ api.outfit=k=>outfit(k);api.body=()=>{for(const k in outs)if(outs[k].visible)return outs[k];return H.skin};/* the mesh he is wearing now, for the dash afterimage */
  const dv=(u,c)=>{if(c){const k=new T.Color(c).convertSRGBToLinear();u.value.set(k.r,k.g,k.b,1)}else u.value.w=0};
- function kit(eq){eq=eq||{};const k=[eq.hood,eq.cloak,eq.gloves].join();if(k===kk)return;kk=k;const D=H.dye||{},h=HOOD[eq.hood],g=GLOVE[eq.gloves],c=CAPE[eq.cloak];
+ function kit(eq){eq=eq||{};const k=[eq.hood,eq.cloak,eq.gloves].join();if(k===kk)return;kk=k;lastEq=eq;const D=H.dye||{},st=SETOF[eq.hood]&&SETOF[eq.hood]===SETOF[eq.cloak]&&SETOF[eq.hood]===SETOF[eq.gloves]?SETOF[eq.hood]:null,ob=st&&outfit(st),h=ob?null:HOOD[eq.hood],g=ob?null:GLOVE[eq.gloves],c=ob?null:CAPE[eq.cloak];
+  H.skin.visible=!ob;for(const k in outs)outs[k].visible=outs[k]===ob;api.suit=ob?st:'';
   head.clear();if(h)for(const o of h.m())head.add(o);
   for(const sd of['Right','Left']){hands[sd].clear();if(g){const m=P(g.m());if(sd==='Left'){m.scale.x=-1;m.material=matD}hands[sd].add(m)}}
   if(D.uHood){dv(D.uHood,h?.c);dv(D.uCloak,c?.[0]);dv(D.uGlove,g?.c)}
   api.capeTint?.(...(c?[c[0],c[1],1]:['#3d97a3','#c99a4a']))}
+ window.OUTFITS_READY?.then(()=>{if(lastEq){kk='';kit(lastEq)}});/* an outfit that arrives after its set was put on appears then */
  return api}

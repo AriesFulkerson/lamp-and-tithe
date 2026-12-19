@@ -57,7 +57,7 @@ function foeKit(T){
     /* a flame on each candle of the crown, riding the neck bone so they move with the body */
     R.root.updateMatrixWorld(true);const nb=R.bone.Neck||R.bone.Spine2,s=R.root.scale.x;u.crown=tips(R).map(p=>{const f=flame();p.applyMatrix4(R.skin.matrixWorld);nb.worldToLocal(p);f.position.copy(p);f.position.y+=.07/s;f.scale.set(.13/s,.22/s,1);nb.add(f);return f})}
    if(k==='thief'){u.hand=new T.Vector3();u.top=null}
-   if(k==='boss'){u.boss=name;if(name==='snuffer'){const st=staff();st.scale.setScalar(R.root.scale.x);g.add(st);u.st=st;u.hand=new T.Vector3();u.arm=new T.Vector3();u.mats.push(...st.mats)}
+   if(k==='boss'){u.boss=name;/* the HD Snuffer (2026-12-19) holds his own modeled bell staff, so the code-made one is no longer added */
     /* legs and hips walk while the arms cast, so it never glides with stiff legs */
     const leg=n=>/^(Hips|(Left|Right)(UpLeg|Leg|Foot|ToeBase))\./.test(n),sub=(name,c,f)=>{const k=new T.AnimationClip(name,c.duration,c.tracks.filter(x=>f(x.name)));R.act[name]=R.mixer.clipAction(k);return R.act[name]};
     sub('WalkLegs',R.clips.Walking,leg);sub('CastUp',R.clips.Cast,n=>!leg(n));R.act.CastUp.setLoop(T.LoopOnce);R.act.CastUp.clampWhenFinished=true;R.act.Kneel.setLoop(T.LoopOnce);R.act.Kneel.clampWhenFinished=true;
