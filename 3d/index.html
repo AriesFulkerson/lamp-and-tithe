@@ -327,6 +327,8 @@ const worth=e=>e.k==='boss'?25:ELITE[e.k]?6:e.mark?3:1;
 function drop(x,y,g,n){for(let i=0;i<Math.min(n,12);i++){const a=rnd(0,TAU),v=rnd(60,170);S.drops.push({x,y,g,v:i<11?1:n-11,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:45,w:g===2?.8:.35,ph:rnd(0,9)})}}
 function hurtEnemy(e,d,by){
  if(e.gone||e.safe>0)return;e.hit=.12;
+ /* Korr's gold: paid for damage you deal up close. Each enemy only pays so much, so one kept alive is no farm */
+ if(by==='you'&&D(e,S.p)<e.r+S.p.r+70){const cap=3+2*worth(e),g=Math.min(cap-(e.dg||0),d/12);if(g>0){e.dg=(e.dg||0)+g;S.dare=(S.dare||0)+g;if(S.dare>=1){const n=Math.floor(S.dare);S.dare-=n;S.cur[2]+=n;fx(S.p.x,S.p.y,'#d99a00',4,80);word(S.p.x,S.p.y-34,'+'+n+' daring','#e0a800');snd(300,.05,'sine',.025,380)}}}
  if(!e.broken){e.hp-=d;
   if(e.hp<=e.max*BREAK){e.hp=Math.max(1,e.max*(e.k==='boss'?.06:BREAK*.6));/* a kneeling boss must be killable in its 9 s with no build */e.broken=e.k==='boss'?9:3;e.safe=.3;e.bx=e.x;e.by=e.y;if(e.lamp)elitEnd({x:e.x,y:e.y,lamp:e.lamp,done:1},0),e.lamp=null;
    if(e.k==='boss'){e.atk=null;e.ch=0;const B=e.b||ZONES[0].boss;say(B.kneel||B.n+' kneels. Strike it down, or let it go. Either way, it leaves what it guarded.',9);S.bolts=[];snd(300,1,'sine',.1,90)}}
@@ -502,8 +504,7 @@ function step(dt,inp){
  for(const b of S.bolts){b.t-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;for(const c of COLS)if(D(b,c)<c.r)b.t=0;if(b.t>0&&Math.hypot(b.x-p.x,b.y-p.y)<p.r+6){b.t=0;hurt(b.d);if(mode!=='play')return}}
  for(const m of S.drops){m.t-=dt;m.ph+=dt*4;m.w-=dt;m.x+=m.vx*dt;m.y+=m.vy*dt;m.vx*=1-Math.min(1,dt*5);m.vy*=1-Math.min(1,dt*5);if(m.w>0)continue;const d=D(m,p)||1;if(d<140){m.x+=(p.x-m.x)/d*420*dt;m.y+=(p.y-m.y)/d*420*dt}if(d<22){m.t=0;S.cur[m.g]+=m.v;snd([520,990,300][m.g],.06,'sine',.03,[700,1320,380][m.g])}}
  S.drops=S.drops.filter(m=>m.t>0);
- /* Korr's gold: earned by daring to fight up close. Each awake enemy within reach speeds it up, up to three */
- {const k=S.en.filter(e=>!e.gone&&(!e.roam||e.agro)&&!e.broken&&e.born>.5&&D(e,p)<e.r+p.r+70).length;if(k){S.dare=(S.dare||0)+dt*(1+.5*Math.min(2,k-1));if(S.dare>=.8){S.dare-=.8;S.cur[2]++;fx(p.x,p.y,'#d99a00',5,80);word(p.x,p.y-34,'+1 daring','#e0a800');snd(300,.05,'sine',.025,380)}}}
+
  if(S.phase==='calm'){S.dusk-=dt;if(S.dusk<=0){S.en=S.en.filter(e=>e.roam&&e.agro);startNight();return}}
  for(const m of S.embers){m.t-=dt;m.ph+=dt*4;const d=D(m,p)||1;if(d<95){m.x+=(p.x-m.x)/d*300*dt;m.y+=(p.y-m.y)/d*300*dt}if(d<20){m.t=0;p.light=Math.min(maxL(),p.light+m.v);snd(880,.08,'sine',.035,1180)}}
  S.en=S.en.filter(e=>!e.gone);S.shots=S.shots.filter(s=>s.t>0);S.bolts=S.bolts.filter(s=>s.t>0);S.embers=S.embers.filter(m=>m.t>0);
