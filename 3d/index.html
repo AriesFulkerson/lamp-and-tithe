@@ -95,7 +95,7 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 <script src="models/lamp-ysme.js?v=12182200"></script>
 <script src="models/lamp-korr.js?v=12182200"></script>
 <script src="models/lamplighter.js?v=12180640"></script>
-<script src="rig.js?v=12182100"></script>
+<script src="rig.js?v=12182330"></script>
 <script src="hero.js?v=12182300"></script>
 <script src="models/shade.js?v=12181950"></script>
 <script src="models/spitter.js?v=12181950"></script>
@@ -107,9 +107,9 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 <script src="models/thief.js?v=12182100"></script>
 <script src="models/abbot.js?v=12182300"></script>
 <script src="models/kiln.js?v=12182300"></script>
-<script src="models/bellringer.js?v=12180640"></script>
-<script src="models/organist.js?v=12180640"></script>
-<script src="models/cantor.js?v=12180640"></script>
+<script src="models/bellringer.js?v=12182330"></script>
+<script src="models/organist.js?v=12182330"></script>
+<script src="models/cantor.js?v=12182330"></script>
 <script src="models/chest.js?v=12180640"></script>
 <script src="models/column.js?v=12180640"></script>
 <script src="models/wall.js?v=12180640"></script>
@@ -732,7 +732,7 @@ function warm(){const tmp=[],p=S.p,put=(v,i)=>{v.position.set(p.x/U+(i%6-2.5)*.9
  const G=heroPose?.H?.gear,old=S.gear&&[S.gear.t,S.gear.g];
  try{for(let t=0;t<3;t++){if(G?.set)G.set(t,t%3);R3.compile(scene3,eye);R3.render(scene3,eye)}}catch(e){}
  /* a dash afterimage too: draw one frame with a fake afterimage in the trail, then drop it */
- try{const tr=S.trail;S.trail=[{x:p.x,y:p.y+60,a:0,hot:false,t:.3,T:.38,ph:0,g:true}];const sh=S.shots,bo=S.bolts;S.shots=[0,1,2].map(g=>({x:p.x+40*g,y:p.y+80,vx:300,vy:0,c:GODS[g].rgb,by:g?'lamp':'you'}));S.bolts=[{x:p.x,y:p.y+120,vx:-200,vy:0,c:'255,95,146'}];draw(0,0);S.trail=tr;S.shots=sh;S.bolts=bo}catch(e){}
+ try{const tr=S.trail;S.trail=[{x:p.x,y:p.y+60,a:0,hot:false,t:.3,T:.38,ph:0,g:true}];const sh=S.shots,bo=S.bolts;S.shots=[0,1,2].map(g=>({x:p.x+40*g,y:p.y+80,vx:300,vy:0,c:GODS[g].rgb,by:g?'lamp':'you'}));S.bolts=[{x:p.x,y:p.y+120,vx:-200,vy:0,c:'255,95,146'}];const fx=S.fx;S.fx=[{ring:1,x:p.x,y:p.y,r:80,c:'255,80,80',t:.5}];draw(0,0);S.trail=tr;S.shots=sh;S.bolts=bo;S.fx=fx}catch(e){}
  for(const v of tmp)scene3.remove(v);try{if(G?.set&&old)G.set(old[0],old[1])}catch(e){}}
 /* the two full-set outfits swap in a whole new body; build their shaders once they have loaded */
 function warmSuits(){const G=heroPose?.H?.gear;if(!G?.kit)return;const p=S.p,tr=S.trail;
