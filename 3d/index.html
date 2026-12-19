@@ -123,7 +123,8 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 <script src="models/floor.js?v=12180640"></script>
 <script src="foes.js?v=12182300"></script>
 <script src="shots.js?v=12182200"></script>
-<script src="fire.js?v=12191002"></script>
+<script src="models/flame.js?v=12191101"></script>
+<script src="fire.js?v=12191101"></script>
 <script>
 try{
 const $=i=>document.getElementById(i),cv=$('c'),TAU=Math.PI*2;
@@ -623,7 +624,7 @@ function foe3(k){const fm=FOES&&FOES.make(k);if(fm)return fm;const g=new T.Group
 function model3(m,h){const buf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer,g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(buf(m.pos)),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(buf(m.nor)),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(buf(m.uv)),2));g.setIndex(new T.BufferAttribute(new Uint16Array(buf(m.idx)),1));
  g.computeBoundingBox();const q=g.boundingBox,k=h/(q.max.y-q.min.y);g.translate(0,-q.min.y,0);g.scale(k,k,k);g.rotateY(Math.PI/6);
  const t=new T.TextureLoader().load(m.map);t.encoding=T.sRGBEncoding;t.flipY=false;t.anisotropy=8;return{geo:g,mat:new T.MeshStandardMaterial({map:t,roughness:.7,metalness:0})}}
-const LAMPM=[window.MODELS?.vael&&{...model3(MODELS.vael,2.3),y:1.55},window.MODELS?.ysme&&{...model3(MODELS.ysme,2.3),y:1.57},window.MODELS?.korr&&{...model3(MODELS.korr,2.3),y:1.76,s:1.25}];
+const LAMPM=[window.MODELS?.vael&&{...model3(MODELS.vael,2.3),y:1.55},window.MODELS?.ysme&&{...model3(MODELS.ysme,2.3),y:1.57},window.MODELS?.korr&&{...model3(MODELS.korr,2.3),y:2.06,s:1.25}];
 let colG=null,zoneG=null,chestV=[],lairV=[];
 const tintAll=(o,c)=>o.traverse(m=>{if(m.material&&!m.isSprite)for(const q of[].concat(m.material))if(q.color&&!q.vertexColors){q.color.set(c);if(q.emissiveMap)q.emissive.set(c).multiplyScalar(.16)}});
 function setZone(z){const Z=ZONES[z];COLS=genCols(z);scene3.background.set(Z.bg);moon.color.set(Z.moon[0]);moon.intensity=Z.moon[1];ground.material.color.set(Z.tint);if(floorM)tintAll(floorM,Z.tint);
