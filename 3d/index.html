@@ -123,6 +123,7 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 <script src="models/floor.js?v=12180640"></script>
 <script src="foes.js?v=12182300"></script>
 <script src="shots.js?v=12182200"></script>
+<script src="fire.js?v=12191002"></script>
 <script>
 try{
 const $=i=>document.getElementById(i),cv=$('c'),TAU=Math.PI*2;
@@ -588,11 +589,13 @@ const haloMats={};const haloMat=(c,o)=>haloMats[c+o]||(haloMats[c+o]=new T.Sprit
 const sprite=(c,s,o=.7)=>{const q=new T.Sprite(haloMat(c,o));q.scale.set(s,s,1);return q};
 const basics={};const basic=c=>basics[c]||(basics[c]=new T.MeshBasicMaterial({color:c}));
 const flat=(m,y)=>{const o=new T.Mesh(new T.PlaneGeometry(2,2),m);o.rotation.x=-Math.PI/2;o.position.y=y;return o};
+/* living fire from fire.js for lamps, altars, the staff and orbiting embers; the plain flame stays for ground fire and dash trails */
+const live3=(c,s)=>window.FIRE?FIRE.make(T,c,s):flame3(c,s);
 function flame3(c,s){const g=new T.Group(),a=new T.Mesh(GEO.flame,basic(c)),b=new T.Mesh(GEO.flame,cream);b.scale.setScalar(.5);b.position.y=-.06;a.material=a.material.clone();a.material.transparent=true;a.material.opacity=.8;a.material.depthWrite=false;b.renderOrder=1;a.renderOrder=2;g.add(b,a);g.scale.setScalar(s);g.outer=a;return g}
 const hero3=new T.Group();{const b=mesh(GEO.hero),e=mesh(eyesGeo(.07,1.2,.27,.03),cream,false),arm=new T.Group(),a=mesh(GEO.arm),f=flame3('#ffc46a',.3);f.position.set(0,.02,.85);arm.add(a,f,sprite('#ffb85c',1.1,.6));arm.children[2].position.set(0,.05,.85);arm.position.set(.24,.8,.05);
  const l=mesh(GEO.foot),r=mesh(GEO.foot);l.position.set(-.13,.08,0);r.position.set(.13,.08,0);hero3.add(b,e,arm,l,r);hero3.u={b,arm,l,r,f};scene3.add(hero3)}
 /* The Meshy Lamplighter lives in hero.js. Without it the stand-in body is used. */
-const heroPose=window.heroBody?heroBody({T,U,TAU,G,hero3,flame3,sprite,mesh,merge,paint,clamp,turn:(o,a,k)=>turn(o,a,k),calm,now:()=>({S,mode})}):null;
+const heroPose=window.heroBody?heroBody({T,U,TAU,G,hero3,flame3:live3,sprite,mesh,merge,paint,clamp,turn:(o,a,k)=>turn(o,a,k),calm,now:()=>({S,mode})}):null;
 /* an enemy's body: its own model, or a base kind's body plus a few extras; marked enemies stand in a colored glow */
 function elite3(e){const own=FOES&&FOES.make(e.k,e),v=own||foe3(BASE[e.k]||e.k),w=v.u;if(!own&&BASE[e.k])w.base=BASE[e.k];
  if(e.k==='wick'){w.belly=sprite('#ffb04d',1,.7);w.belly.position.set(0,.75,.15);v.add(w.belly)}
@@ -617,7 +620,7 @@ function foe3(k){const fm=FOES&&FOES.make(k);if(fm)return fm;const g=new T.Group
 function model3(m,h){const buf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer,g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(buf(m.pos)),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(buf(m.nor)),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(buf(m.uv)),2));g.setIndex(new T.BufferAttribute(new Uint16Array(buf(m.idx)),1));
  g.computeBoundingBox();const q=g.boundingBox,k=h/(q.max.y-q.min.y);g.translate(0,-q.min.y,0);g.scale(k,k,k);g.rotateY(Math.PI/6);
  const t=new T.TextureLoader().load(m.map);t.encoding=T.sRGBEncoding;t.flipY=false;t.anisotropy=8;return{geo:g,mat:new T.MeshStandardMaterial({map:t,roughness:.7,metalness:0})}}
-const LAMPM=[window.MODELS?.vael&&{...model3(MODELS.vael,2.3),y:1.55},window.MODELS?.ysme&&{...model3(MODELS.ysme,2.3),y:1.47},window.MODELS?.korr&&{...model3(MODELS.korr,2.3),y:1.76,s:1.25}];
+const LAMPM=[window.MODELS?.vael&&{...model3(MODELS.vael,2.3),y:1.55},window.MODELS?.ysme&&{...model3(MODELS.ysme,2.3),y:1.57},window.MODELS?.korr&&{...model3(MODELS.korr,2.3),y:1.76,s:1.25}];
 let colG=null,zoneG=null,chestV=[],lairV=[];
 const tintAll=(o,c)=>o.traverse(m=>{if(m.material&&!m.isSprite)for(const q of[].concat(m.material))if(q.color&&!q.vertexColors){q.color.set(c);if(q.emissiveMap)q.emissive.set(c).multiplyScalar(.16)}});
 function setZone(z){const Z=ZONES[z];COLS=genCols(z);scene3.background.set(Z.bg);moon.color.set(Z.moon[0]);moon.intensity=Z.moon[1];ground.material.color.set(Z.tint);if(floorM)tintAll(floorM,Z.tint);
@@ -636,15 +639,15 @@ let altV=[];
 function altars3(z){altV=ZONES[z].altars.map(([x,y],i)=>{const g=new T.Group(),ls=[0,1,2].map(k=>{const v=lamp3({g:k});v.u.ring.visible=false;v.scale.setScalar(.62);const a=k*TAU/3-Math.PI/2;v.position.set(Math.cos(a)*.95,0,Math.sin(a)*.95);g.add(v);return v});
  const d=flat(new T.MeshBasicMaterial({map:dots,color:'#ffd28a',transparent:true,opacity:.6,depthWrite:false}),.04);d.scale.set(2.6,2.6,1);const b=new T.Sprite(haloMat('#ffd28a',.22));b.scale.set(2.2,10,1);b.position.y=5;g.add(d,b);
  g.position.set(x/U,0,y/U);zoneG.add(g);return{g,ls,b,d}})}
-function lamp3(l){const g=new T.Group(),c=GODS[l.g].c,m=LAMPM[l.g],b=mesh(m?m.geo:GEO.lamp[l.g],m?m.mat:paint,false),f=flame3(c,1.15);const fw=new T.Group();fw.position.y=m?m.y:1.85;fw.scale.setScalar(m?.s||1);const h=sprite(c,3.2,.5);h.position.y=.1;fw.add(f,h);const ring=flat(new T.MeshBasicMaterial({map:dots,color:c,transparent:true,opacity:.75,depthWrite:false}),.03);g.add(b,fw,ring);g.u={f,h,ring,born:0};return g}
+function lamp3(l){const g=new T.Group(),c=GODS[l.g].c,m=LAMPM[l.g],b=mesh(m?m.geo:GEO.lamp[l.g],m?m.mat:paint,false),f=live3(c,1.15);const fw=new T.Group();fw.position.y=m?m.y:1.85;fw.scale.setScalar(m?.s||1);const h=sprite(c,3.2,.5);h.position.y=.1;fw.add(f,h);const ring=flat(new T.MeshBasicMaterial({map:dots,color:c,transparent:true,opacity:.75,depthWrite:false}),.03);g.add(b,fw,ring);g.u={f,h,ring,born:0};return g}
 setZone(0);
 const views=new Map();function sync(list,make){for(const o of list)if(!views.has(o)){const v=make(o);v.owner=list;scene3.add(v);views.set(o,v)}}
-function prune(live){for(const[o,v]of views)if(!live.has(o)){scene3.remove(v);views.delete(o);v.traverse(x=>{if(x.isSkinnedMesh)x.skeleton.dispose()});if(v.u?.R){v.u.R.mixer.stopAllAction();v.u.R.mixer.uncacheRoot(v.u.R.root)}if(v.u?.ring){v.u.ring.material.dispose();v.u.f.outer.material.dispose()}}}
+function prune(live){for(const[o,v]of views)if(!live.has(o)){scene3.remove(v);views.delete(o);v.traverse(x=>{if(x.isSkinnedMesh)x.skeleton.dispose()});if(v.u?.R){v.u.R.mixer.stopAllAction();v.u.R.mixer.uncacheRoot(v.u.R.root)}if(v.u?.ring){v.u.ring.material.dispose();(v.u.f.dispose?v.u.f.dispose():v.u.f.outer.material.dispose())}}}
 function pool(make){const a=[];return(list,up)=>{for(let i=0;i<Math.max(list.length,a.length);i++){if(i>=list.length){a[i].visible=false;continue}if(!a[i]){a[i]=make();scene3.add(a[i])}a[i].visible=true;up(a[i],list[i])}}}
 /* Model gen's shots.js draws the projectiles; the plain ball is the fallback */
 const beamP=pool(()=>{const m=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({color:'#fff4d0',transparent:true,depthWrite:false,blending:T.AdditiveBlending}));m.frustumCulled=false;return m});
 const dropPs=[['#c3122e',.9],['#f2f6ff',1],['#d99a00',.9]].map(([c,s],g)=>pool(()=>{const grp=new T.Group(),m=new T.Mesh(g===1?GEO.flame:GEO.ball,basic(c));m.scale.setScalar(g===1?.3:.8);grp.add(m,sprite(c,s,g===1?.5:.7));return grp}));
-const orbP=pool(()=>{const g=flame3('#ffb04d',1.1);g.add(sprite('#ffc46a',2,.85));return g}),wispP=pool(()=>{const g=new T.Group();g.add(new T.Mesh(GEO.ball,basic('#e8f8ff')),sprite('#8fd0ff',2.2,.9));g.children[0].scale.setScalar(1.5);return g});
+const orbP=pool(()=>{const g=live3('#ffb04d',1.1);g.add(sprite('#ffc46a',2,.85));return g}),wispP=pool(()=>{const g=new T.Group();g.add(new T.Mesh(GEO.ball,basic('#e8f8ff')),sprite('#8fd0ff',2.2,.9));g.children[0].scale.setScalar(1.5);return g});
 const shotP=pool(()=>{if(window.SHOTS)return SHOTS.make(T);const g=new T.Group();g.add(new T.Mesh(GEO.ball,cream),sprite('#ffe2a0',1,.9));return g}),emberP=pool(()=>{const g=new T.Group();g.add(new T.Mesh(GEO.ember,basic('#ffdc8c')),sprite('#ffcf6a',.9,.7));return g}),
  ringP=pool(()=>{const m=new T.Mesh(new T.RingGeometry(.94,1,48),new T.MeshBasicMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}));m.rotation.x=-Math.PI/2;m.position.y=.06;return m});
 const fireP=pool(()=>flame3('#ff6a26',.5)),trailP=pool(()=>{const g=flame3('#ffb04d',1);g.children[0].scale.setScalar(.3);g.add(sprite('#ffc46a',1.7,.35));return g}),ghostP=pool(()=>{const mat=new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending}),H=heroPose?.H;if(!H){const m=mesh(GEO.hero,mat,false);m.mat=mat;return m}
@@ -690,7 +693,7 @@ function overlay(t){
  X.font=`700 ${innerWidth<600?14:18}px "Alegreya Sans",sans-serif`;X.lineWidth=4;X.strokeStyle='#14080f';for(const f of S.fx)if(f.word){const c=at(f.x,f.y,1.6),y=c.y-(f.oy||0)*(innerWidth<600?.8:1);X.globalAlpha=clamp(f.t*2,0,1);X.strokeText(f.word,c.x,y);X.fillStyle=f.c;X.fillText(f.word,c.x,y)}X.globalAlpha=1;
  if(stick.on){X.strokeStyle='rgba(247,234,217,.6)';X.lineWidth=3;X.beginPath();X.arc(stick.ox,stick.oy,46,0,TAU);X.stroke();P(X,c=>c.arc(stick.ox+stick.x*40,stick.oy+stick.y*40,18,0,TAU),'rgba(247,234,217,.6)')}}
 let fall=0,fr=0;
-function draw(t,dt){
+function draw(t,dt){try{window.FIRE?.tick(t)}catch(e){}
  const p=S.p,k=1-Math.exp(-dt*9),title=mode==='title',fl=i=>calm?1:1+Math.sin(t*9+i*2)*.04+Math.sin(t*23+i)*.025,dead=mode==='end'&&p.light<=0;
  /* camera */
  const portrait=W<H,hx=portrait?6:11,hz=portrait?9:7.5;tv.set(clamp(p.x/U,hx,WW/U-hx),0,clamp(p.y/U,hz,WH/U-hz+1));if(title)tv.set(WW/2/U,0,WH/2/U+.6);focus.lerp(tv,title?1:k*.8);
