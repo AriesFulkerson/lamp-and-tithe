@@ -15,7 +15,7 @@ function model3(m,h){const buf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).bu
  g.computeBoundingBox();const q=g.boundingBox,k=h/(q.max.y-q.min.y);g.translate(0,-q.min.y,0);g.scale(k,k,k);g.rotateY(Math.PI/6);
  const t=new T.TextureLoader().load(m.map);t.encoding=T.sRGBEncoding;t.flipY=false;t.anisotropy=8;return{geo:g,mat:new T.MeshStandardMaterial({map:t,roughness:.7,metalness:0})}}
 const F=foeKit(T);const fl=F.floor(16,10,4);fl.position.set(-8,0,-5);sc.add(fl);
-const L=[{n:'vael',c:'#ff6a4a',y:1.55,s:1},{n:'ysme',c:'#a9e2ff',y:1.57,s:1},{n:'korr',c:'#f0d23e',y:1.76,s:1.25}];
+const L=[{n:'vael',c:'#ff6a4a',y:1.55,s:1},{n:'ysme',c:'#a9e2ff',y:1.57,s:1},{n:'korr',c:'#f0d23e',y:2.06,s:1.25}];
 L.forEach((l,i)=>{const M=model3(MODELS[l.n],2.3),me=new T.Mesh(M.geo,M.mat);me.castShadow=true;me.position.x=(i-1)*2.6;sc.add(me);
  const f=FIRE.make(T,l.c,1.15*l.s);f.position.set((i-1)*2.6,l.y,0);sc.add(f)});
 const row=[[0,'#ffb04d'],[.5,'#ffb04d'],[1,'#ffb04d'],[2,'#ffb04d'],[1,'#ffb04d',1],[1,'#a03a8c']];
