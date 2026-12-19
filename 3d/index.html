@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>The Lamp and the Tithe 3D</title>
-<meta name="claude:search" content="A playable 3D action RPG prototype with a tilted top-down camera and a painted, animated hero. You are the last lamplighter: light is your health, your ammo and your building material, and each lamp you place burns a god's flame that wants kills, mercy or your pain. Survive seven nights, choosing a boon after each. Dark ruined courtyard with glowing colored lamps. Also: survival arena, roguelite, tower defense hybrid.">
+<meta name="claude:search" content="A playable 3D action RPG prototype with a tilted top-down camera and a painted, animated hero. You are the last lamplighter: light is your health and your building material, and each lamp you place burns a god's flame that wants kills, mercy or your pain. Survive seven nights, choosing a boon after each. Dark ruined courtyard with glowing colored lamps. Also: survival arena, roguelite, tower defense hybrid.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600&family=Alegreya+Sans:wght@500;700&display=swap">
 <style>
@@ -72,7 +72,7 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 </div>
 <div class="ov" id="title"><div class="card">
  <h1>The Lamp and the Tithe</h1>
- <p>You carry the last light. It is your health and your ammo, and every lamp you plant locks some of it away. Each lamp burns for a god. Please the god and the lamp grows strong, and a devoted lamp becomes a shrine that stays. Ignore it and the lamp turns on you. Last seven nights in each place, find what sleeps there, and go down.</p>
+ <p>You carry the last light. It is your health, and every lamp you plant locks some of it away. Each lamp burns for a god. Please the god and the lamp grows strong, and a devoted lamp becomes a shrine that stays. Ignore it and the lamp turns on you. Last seven nights in each place, find what sleeps there, and go down.</p>
  <div class="gods">
   <div style="background:var(--v)"><b>Vael wants kills</b>The lamp shoots whatever comes near. Turned, it shoots you.</div>
   <div style="background:var(--y)"><b>Ysme wants mercy</b>The lamp heals you. Beaten enemies turn pale and run: let them go. Turned, it drains you.</div>
@@ -141,10 +141,10 @@ const GEAR=['Ash','Ember','Pyre'],gt=()=>S.gear.t,gg=g=>S.gear.t>0&&S.gear.g===g
 const ZONES=[
  {n:'The Ash Cloister',short:'Ash Cloister',sub:'Where the Order lived, and where every Lamplighter wakes.',bg:'#0d060c',tint:'#ffffff',moon:['#8d9be0',.12],
   elites:{3:['wick'],4:['knight'],5:['thief'],6:['wick','knight'],7:['thief']},
-  boss:{n:'The Snuffer',hp:3000,sum:'shade',n2:2,ring:10,c:'190,90,130',every:8,arrive:'The Snuffer is coming for your lamps.',kneel:'The Snuffer kneels. Strike it down, or wait and let it leave.',
+  boss:{n:'The Snuffer',hp:1400,sum:'shade',n2:2,ring:10,c:'190,90,130',every:8,arrive:'The Snuffer is coming for your lamps.',kneel:'The Snuffer kneels. Strike it down, or wait and let it leave.',
    spared:'He walks into the dark without looking back. You think you hear him say: Go down. See for yourself.',killed:'His bell rings once and goes still. Vael is pleased. Something else is not.'},
-  lairs:[{n:'The Ashen Abbot',at:[300,300],hp:2000,sum:'shade',n2:3,ring:8,c:'170,160,190',every:6,sz:.85,col:'#b9a9d9',drop:'cowl',found:'Among the urns, something in a hood lifts its head.',falls:'The urns are quiet. The Abbot leaves its hood behind.'},
-   {n:'The Kiln-Mother',at:[2300,1500],hp:2200,sum:'spit',n2:1,ring:12,c:'255,120,60',every:7,fire:1,sz:.9,col:'#ff7a32',drop:'kgaunt',found:'The oven door is open. It is warm inside.',falls:'The kiln cools for the first time in a hundred years.'}],
+  lairs:[{n:'The Ashen Abbot',at:[300,300],hp:900,sum:'shade',n2:3,ring:8,c:'170,160,190',every:6,sz:.85,col:'#b9a9d9',drop:'cowl',found:'Among the urns, something in a hood lifts its head.',falls:'The urns are quiet. The Abbot leaves its hood behind.'},
+   {n:'The Kiln-Mother',at:[2300,1500],hp:1000,sum:'spit',n2:1,ring:12,c:'255,120,60',every:7,fire:1,sz:.9,col:'#ff7a32',drop:'kgaunt',found:'The oven door is open. It is warm inside.',falls:'The kiln cools for the first time in a hundred years.'}],
   chests:[[2380,230,'pmantle'],[210,1590,'kcoat'],[1300,1660,'awraps'],[1320,140,'khood']],
   lore:['The ash in these halls is not from the fires. It is from the Lamplighters who came before you.',
    'Ledger, page one: one lamp, one tithe, one night held. The arithmetic was simple, once.',
@@ -158,10 +158,10 @@ const ZONES=[
    'The Warden carved one line above his door: "A lamp that is never lit cannot be stolen."']},
  {n:'The Sunken Choir',short:'Sunken Choir',sub:'The bells rang here to call the light home.',bg:'#04090d',tint:'#6f9fb4',moon:['#6fc0d8',.22],
   elites:{1:['wick'],2:['knight'],3:['thief'],4:['wick','thief'],5:['knight','wick'],6:['thief','knight'],7:['wick']},
-  boss:{n:'The Drowned Cantor',hp:3600,sum:'moth',n2:3,ring:14,c:'120,200,220',every:7,arrive:'The Drowned Cantor rises, still singing.',kneel:'The song breaks. The Cantor kneels in the water. Strike, or let it sink.',
+  boss:{n:'The Drowned Cantor',hp:1600,sum:'moth',n2:3,ring:14,c:'120,200,220',every:7,arrive:'The Drowned Cantor rises, still singing.',kneel:'The song breaks. The Cantor kneels in the water. Strike, or let it sink.',
    spared:'He sinks back under the water, humming. The bells above you shiver once.',killed:'The song stops. For the first time in a long time, the Choir is silent.'},
-  lairs:[{n:'The Bellringer',at:[2300,300],hp:2600,sum:'husk',n2:1,ring:10,c:'220,190,120',every:8,sz:1.05,col:'#e0c070',hush:1,drop:'rcloak',found:'A rope runs up into the dark. Something on the other end pulls back.',falls:'The rope goes slack, and the bell above stays silent.'},
-   {n:'The Hollow Organist',at:[300,1500],hp:2300,sum:'moth',n2:4,ring:6,c:'160,130,210',every:6,sz:.9,col:'#9a86c8',drop:'veil',found:'A low chord fills the water, and the Moths turn toward it.',falls:'The last chord fades. The Moths drift, lost.'}],
+  lairs:[{n:'The Bellringer',at:[2300,300],hp:1150,sum:'husk',n2:1,ring:10,c:'220,190,120',every:8,sz:1.05,col:'#e0c070',hush:1,drop:'rcloak',found:'A rope runs up into the dark. Something on the other end pulls back.',falls:'The rope goes slack, and the bell above stays silent.'},
+   {n:'The Hollow Organist',at:[300,1500],hp:1050,sum:'moth',n2:4,ring:6,c:'160,130,210',every:6,sz:.9,col:'#9a86c8',drop:'veil',found:'A low chord fills the water, and the Moths turn toward it.',falls:'The last chord fades. The Moths drift, lost.'}],
   chests:[[200,900,'dmantle'],[2400,900,'fists'],[900,1660,'cgloves'],[1750,150,'bhelm']],
   lore:['The bells rang for forty days after the sun went out. Then the bell-ringers stopped, one by one.',
    'Ledger: the Choir paid its tithe in song. The gods did not want song.',
@@ -193,7 +193,7 @@ const kit=sl=>{const i=S.eq[sl];return i?ITEMS[i].z+1:0},setN=st=>Object.values(
 const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
 const BOONS=[
  ['wick','Long wick','Your maximum light rises by 20.'],['glow','Wide glow','Every lamp shines 20% farther.'],
- ['quick','Quick hands','You attack 25% faster.'],['split','Split flame','Each attack throws a second spark, for the same light.'],
+ ['quick','Quick hands','You attack 25% faster.'],['split','Split flame','Each attack throws a second spark.'],
  ['thrift','Thrifty lamps','Each lamp locks away 4 less light.'],['patient','Patient gods','Favor fades 35% slower.'],
  ['open','Open hand','Spared enemies leave twice the light.'],['butcher',"Butcher's share",'Kills leave 3 more light.'],
  ['iron','Iron penance','You take 25% less damage. Korr still counts the full blow.'],['treaty','Uneasy truce','Schism builds 40% slower.'],
@@ -241,7 +241,7 @@ function spawn(k,at,mark,b){
  const hp=K.hp*(k==='boss'?1:1+lv()*.1);
  const e={k,x,y,r:K.r,hp,max:hp,cd:rnd(.5,1.5),broken:0,born:0,hit:0,ph:rnd(0,9),sum:6,sz:ESC[k]||1,fa:0,mark:mark||null};
  if(k==='knight')e.shield=true;
- if(b){e.b=b;e.hp=e.max=b.hp*(1+S.zone*.6);e.acd=3;e.sz=b.sz||1;e.r=K.r*e.sz;e.sum=b.every||8;if(b.li!=null){e.lair=b.li;e.home={x:at.x,y:at.y};e.x=at.x;e.y=at.y}}
+ if(b){e.b=b;e.hp=e.max=b.hp*(1+S.zone*.3);e.acd=3;e.sz=b.sz||1;e.r=K.r*e.sz;e.sum=b.every||8;if(b.li!=null){e.lair=b.li;e.home={x:at.x,y:at.y};e.x=at.x;e.y=at.y}}
  if(mark){e.hp=e.max=hp*1.5;e.fd=0}
  S.en.push(e);
  if(mark==='bound'){const o={...e,x:clamp(x+rnd(-50,50),40,WW-40),y:clamp(y+rnd(-50,50),40,WH-40),ph:rnd(0,9)};e.mate=o;o.mate=e;S.en.push(o)}
@@ -368,7 +368,7 @@ function step(dt,inp){
  let v=190*(S.lamps.some(l=>tier(l)>=0&&D(l,p)<glow(l))?1.3+.06*setN('choir'):1);if(p.dash>0){p.dash-=dt;v=640;if(has('step'))for(const e of S.en)if(D(e,p)<e.r+26&&!(e.burn>S.t)){e.burn=S.t+.4;fx(e.x,e.y,'#ff7a32',14,190);ring(e.x,e.y,e.r+34,'#ff7a32');if(e.shield){e.shield=false;say('Its wax armor melts away.');fx(e.x,e.y,'#f2e2b8',30,160)}hurtEnemy(e,20)}if(mode!=='play')return}
  const mm=p.dash>0&&!(inp.x||inp.y)?[p.mx||1,p.my||0]:[inp.x,inp.y];
  p.x+=mm[0]*v*dt;p.y+=mm[1]*v*dt;for(const e of S.en)if(e.k==='boss'){const d=D(e,p),m=e.r+p.r;if(d<m&&d>0){p.x=e.x+(p.x-e.x)/d*m;p.y=e.y+(p.y-e.y)/d*m}}push(p);/* the Snuffer is solid: you can't walk inside it */if(p.dash>0){p.da=Math.atan2(mm[1],mm[0]);const h=has('step');S.trail.push({x:p.x,y:p.y,a:p.da,hot:h,t:h?.6:.38,T:h?.6:.38,ph:rnd(0,9),g:S.trail.length%3===0})}p.face=inp.ang;
- if(inp.fire&&p.cd<=0&&p.dash<=0){const weak=p.light<=5;p.cd=(has('quick')?.21:.28)*(1-.08*kit('gloves'));if(!weak)p.light-=.9;
+ if(inp.fire&&p.cd<=0&&p.dash<=0){const weak=false;/* shooting is free: light is only health and lamp fuel */p.cd=(has('quick')?.21:.28)*(1-.08*kit('gloves'));
   const dmg=(9+8*maxL()/100)*(weak?.5:1)*(1+.12*gt()+(gg(0)?.08*gt():0)+.06*setN('kiln')),k=has('split')?[-.09,.09]:[0];
   const ce=S.en.find(e=>!e.gone&&!(e.safe>0)&&!e.hid&&!e.broken&&!e.shield&&D(e,p)<p.r+e.r+12&&Math.abs(Math.atan2(Math.sin(ang2(p,e)-inp.ang),Math.cos(ang2(p,e)-inp.ang)))<1.05);
   if(ce){hurtEnemy(ce,dmg,'you');if(setN('kiln')>2)ce.burnT=S.t+2;fx(ce.x,ce.y,'#fff0c9',5,100);snd(700,.06,'triangle',.025,420);if(mode!=='play')return}else
