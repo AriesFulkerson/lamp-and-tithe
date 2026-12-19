@@ -94,7 +94,7 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 <div id="fps"></div>
 <div id="zcard"><h1 id="zcH"></h1><p id="zcP"></p></div>
 <div class="ov" id="gear" hidden><div class="card" style="width:min(760px,100%)"><h2>Gear</h2><p id="gearP"></p><div id="gearL"></div><button class="go" id="gearBack">Back</button></div></div>
-<div class="ov" id="altar" hidden><div class="card" style="width:min(860px,100%)"><h2>Altar of the three lamps</h2><p>You rest. Your light is full, and the roaming dead walk again. Spend what the gods left you.</p><p id="altP"></p><div id="altL"></div><button class="go" id="altBack">Back to the dark</button> <button id="altNight"></button></div></div>
+<div class="ov" id="altar" hidden><div class="card" style="width:min(860px,100%)"><h2>Altar of the three lamps</h2><p>You rest. Your light is full, and the roaming dead walk again. Spend what the gods left you.</p><p id="altP"></p><div id="altL"></div><button class="go" id="altBack">Back to the dark</button> <button id="altNight"></button> <button class="go" id="altNext"></button></div></div>
 <div class="ov" id="boon" hidden><div class="card"><h2 id="boonH"></h2><p class="lore" id="boonLore" hidden></p><p id="boonP"></p><div class="boons" id="boonL"></div></div></div>
 <div class="ov" id="pause" hidden><div class="card" style="width:min(420px,100%)"><h2>Paused</h2><p>The dark is waiting.</p><button class="go" id="resumeB">Resume</button> <button class="go" id="restB" hidden>Rest until dawn</button> <button id="gearB">Gear</button> <button id="autoB"></button> <button id="sndB"></button> <button id="quitB">Start over</button></div></div>
 <div class="ov" id="end" hidden><div class="card" style="width:min(560px,100%)"><h2 id="endH"></h2><p id="endP"></p><button class="go" id="retryB"></button> <button class="go" id="againB">Play again</button></div></div>
@@ -395,7 +395,7 @@ function altarHTML(){const i=S.alt,lit=ZONES[S.zone].altars.map((a,j)=>j).filter
  $('altP').innerHTML=CUR.map((c,g)=>`<span class="cur" style="--c:${c[1]}"><i></i>${S.cur[g]} ${c[0]}</span>`).join(' ');
  $('altL').innerHTML=BUY.map((list,g)=>`<div class="gearS" style="color:${GODS[g].c}">${GODS[g].n}'s lamp, paid in ${CUR[g][0]}</div><div class="boons">`+list.map(([k,n,d])=>{const l=bl(k),pr=PRICE[l];return`<button data-k="${k}" data-g="${g}" class="${l>=5||S.cur[g]<pr?'no':''}"><b>${n} ${l?'level '+l:''}</b>${d}<i>${l>=5?'Highest level.':'Level '+(l+1)+' costs '+pr+' '+CUR[g][0]+'.'}</i></button>`}).join('')+'</div>').join('')
   +'<div class="gearS">Travel to another lit altar</div><div class="boons">'+(lit.length?lit.map(j=>{const a=ZONES[S.zone].altars[j];return`<button data-t="${j}"><b>${altName(a)}</b>Step through the light.</button>`}).join(''):'<span style="opacity:.6">Light more altars to travel between them.</span>')+'</div>';
- const nb=$('altNight');nb.hidden=S.phase==='night'&&!S.clear;nb.textContent=S.phase==='night'?'Rest until dawn':'Call the night now'}
+ const nb=$('altNight'),nx=$('altNext');nb.hidden=S.phase!=='night'||!S.clear;nb.textContent='Rest until dawn (explore first)';nx.hidden=S.phase==='night'&&!S.clear||S.clear&&S.night>=NIGHTS;nx.textContent=S.phase==='night'?'Rest and start night '+(S.night+1)+' now':'Start night '+S.night+' now'}
 const altName=a=>(a[1]<WH*.33?'North':a[1]>WH*.66?'South':'')+(a[0]<WW*.33?(a[1]<WH*.33||a[1]>WH*.66?'west':'West'):a[0]>WW*.66?(a[1]<WH*.33||a[1]>WH*.66?'east':'East'):'')+(Math.abs(a[0]-WW/2)<WW*.17&&Math.abs(a[1]-WH/2)<WH*.17?'Center':'')+' altar';
 function openAltar(i){if(S.en.some(e=>!e.gone&&(!e.roam||e.agro)&&!e.broken&&D(e,S.p)<400)){say('You cannot rest while enemies are close. Get away from them first.',3);snd(160,.15,'square',.03,120);return}const reset=S.phase==='night'&&!S.clear;if(reset){S.en=S.en.filter(e=>e.roam&&!e.agro);startNight();say('You rest, and the night begins again.',5)}rest(i);mode='altar';clearIn();altarHTML();$('altar').hidden=false;(document.querySelector('#altL button:not(.no)')||$('altBack')).focus()}
 function closeAltar(){$('altar').hidden=true;document.activeElement?.blur();mode='play'}
@@ -528,7 +528,7 @@ function boons(h,t,lore){$('boonH').textContent=h;$('boonP').textContent=t;$('bo
  const txt=b=>ABIL[b[0]]?`<b>${b[1]} ${alv(b[0])?'level '+(alv(b[0])+1):'(new)'}</b>${ABIL[b[0]].d(alv(b[0])+1)}`:`<b>${b[1]}</b>${b[2]}`;
  $('boonL').innerHTML=pool.length?pool.map(b=>`<button data-b="${b[0]}">${txt(b)}</button>`).join(''):'<button data-b="none"><b>Go on</b>The gods have nothing more to give.</button>';$('boon').hidden=false;snd(392,.6,'sine',.08,784);
 }
-$('boonL').onclick=e=>{const b=e.target.closest('button');if(!b||mode!=='boon')return;if(b.dataset.b!=='none')S.boons.push(b.dataset.b);if(b.dataset.b==='wick')S.p.light+=20;$('boon').hidden=true;if(S.next){S.next=0;enterZone(S.zone+1)}else startCalm()};
+$('boonL').onclick=e=>{const b=e.target.closest('button');if(!b||mode!=='boon')return;if(b.dataset.b!=='none')S.boons.push(b.dataset.b);if(b.dataset.b==='wick')S.p.light+=20;$('boon').hidden=true;if(S.next){S.next=0;S.goNext=0;enterZone(S.zone+1)}else{startCalm();if(S.goNext){S.goNext=0;S.dusk=0}}};
 
 /* drawing */
 const FK=Math.min(1,2600/WW),floor=document.createElement('canvas');floor.width=Math.round(WW*FK);floor.height=Math.round(WH*FK);{
@@ -807,7 +807,8 @@ $('altBack').onclick=closeAltar;
 $('altL').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t!=null){const j=+b.dataset.t,p=S.p;fx(p.x,p.y,'#ffd28a',18,160);toAlt(j);rest(j,true);fx(S.p.x,S.p.y,'#ffd28a',18,160);snd(520,.5,'sine',.07,1040);closeAltar();say('You step through the light to the '+altName(ZONES[S.zone].altars[j])+'.');return}
  const k=b.dataset.k,g=+b.dataset.g,l=bl(k),pr=PRICE[l];if(l>=5||S.cur[g]<pr){snd(160,.15,'square',.03,120);return}S.cur[g]-=pr;S.buy[k]=l+1;if(k==='vigor')S.p.light=Math.min(maxL(),S.p.light+15);save();snd(660,.3,'sine',.07,990);buzz(120,.3,.3);
  const n=[...document.querySelectorAll('#altL button')].indexOf(b);altarHTML();document.querySelectorAll('#altL button')[n]?.focus()};
-$('altNight').onclick=()=>{if(S.phase==='calm'){closeAltar();S.dusk=0;return}if(S.clear){closeAltar();dawn()}};
+$('altNight').onclick=()=>{if(S.clear){closeAltar();dawn()}};
+$('altNext').onclick=()=>{if(S.phase==='calm'){closeAltar();S.dusk=0;return}if(S.clear){S.goNext=1;closeAltar();dawn()}};
 function resume(){wake();$('pause').hidden=true;document.activeElement?.blur();mode='play'}
 addEventListener('blur',()=>{if(mode==='play')pause();else clearIn()});
 $('pauseB').onclick=()=>{if(mode==='play')pause()};$('resumeB').onclick=resume;
