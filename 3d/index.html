@@ -328,7 +328,7 @@ function drop(x,y,g,n){for(let i=0;i<Math.min(n,12);i++){const a=rnd(0,TAU),v=rn
 function hurtEnemy(e,d,by){
  if(e.gone||e.safe>0)return;e.hit=.12;
  /* Korr's gold: paid for damage you deal up close. Each enemy only pays so much, so one kept alive is no farm */
- if(by==='you'&&D(e,S.p)<e.r+S.p.r+70){const cap=3+2*worth(e),g=Math.min(cap-(e.dg||0),d/12);if(g>0){e.dg=(e.dg||0)+g;S.dare=(S.dare||0)+g;if(S.dare>=1){const n=Math.floor(S.dare);S.dare-=n;S.cur[2]+=n;fx(S.p.x,S.p.y,'#d99a00',4,80);word(S.p.x,S.p.y-34,'+'+n+' daring','#e0a800');snd(300,.05,'sine',.025,380)}}}
+ if(by==='you'&&D(e,S.p)<e.r+S.p.r+70){const cap=worth(e),g=Math.min(cap-(e.dg||0),d/30);if(g>0){e.dg=(e.dg||0)+g;S.dare=(S.dare||0)+g;if(S.dare>=1){const n=Math.floor(S.dare);S.dare-=n;S.cur[2]+=n;fx(S.p.x,S.p.y,'#d99a00',4,80);word(S.p.x,S.p.y-34,'+'+n+' daring','#e0a800');snd(300,.05,'sine',.025,380)}}}
  if(!e.broken){e.hp-=d;
   if(e.hp<=e.max*BREAK){e.hp=Math.max(1,e.max*(e.k==='boss'?.06:BREAK*.6));/* a kneeling boss must be killable in its 9 s with no build */e.broken=e.k==='boss'?9:3;e.safe=.3;e.bx=e.x;e.by=e.y;if(e.lamp)elitEnd({x:e.x,y:e.y,lamp:e.lamp,done:1},0),e.lamp=null;
    if(e.k==='boss'){e.atk=null;e.ch=0;const B=e.b||ZONES[0].boss;say(B.kneel||B.n+' kneels. Strike it down, or let it go. Either way, it leaves what it guarded.',9);S.bolts=[];snd(300,1,'sine',.1,90)}}
@@ -392,7 +392,7 @@ function altarHTML(){const i=S.alt,lit=ZONES[S.zone].altars.map((a,j)=>j).filter
   +'<div class="gearS">Travel to another lit altar</div><div class="boons">'+(lit.length?lit.map(j=>{const a=ZONES[S.zone].altars[j];return`<button data-t="${j}"><b>${altName(a)}</b>Step through the light.</button>`}).join(''):'<span style="opacity:.6">Light more altars to travel between them.</span>')+'</div>';
  const nb=$('altNight');nb.hidden=S.phase!=='night'&&!(S.phase==='calm');nb.textContent=S.phase==='night'?(S.clear?'Rest until dawn':S.night>=NIGHTS?'The last night cannot be skipped':'Skip this night (no gift at dawn)'):'Call the night now';nb.classList.toggle('no',S.phase==='night'&&!S.clear&&S.night>=NIGHTS)}
 const altName=a=>(a[1]<WH*.33?'North':a[1]>WH*.66?'South':'')+(a[0]<WW*.33?(a[1]<WH*.33||a[1]>WH*.66?'west':'West'):a[0]>WW*.66?(a[1]<WH*.33||a[1]>WH*.66?'east':'East'):'')+(Math.abs(a[0]-WW/2)<WW*.17&&Math.abs(a[1]-WH/2)<WH*.17?'Center':'')+' altar';
-function openAltar(i){rest(i);mode='altar';clearIn();altarHTML();$('altar').hidden=false;(document.querySelector('#altL button:not(.no)')||$('altBack')).focus()}
+function openAltar(i){if(S.en.some(e=>!e.gone&&(!e.roam||e.agro)&&!e.broken&&D(e,S.p)<400)){say('You cannot rest while enemies are close. Get away from them first.',3);snd(160,.15,'square',.03,120);return}rest(i);mode='altar';clearIn();altarHTML();$('altar').hidden=false;(document.querySelector('#altL button:not(.no)')||$('altBack')).focus()}
 function closeAltar(){$('altar').hidden=true;document.activeElement?.blur();mode='play'}
 function near(){let b=null,d=75;for(const l of S.lamps){const q=D(l,S.p);if(q<d){d=q;b=l}}return b}
 function plant(g){if(mode!=='play')return;const p=S.p;
