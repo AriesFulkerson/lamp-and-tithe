@@ -94,9 +94,9 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 <script src="models/lamp-vael.js?v=12182200"></script>
 <script src="models/lamp-ysme.js?v=12182200"></script>
 <script src="models/lamp-korr.js?v=12182200"></script>
-<script src="models/lamplighter.js?v=12180640"></script>
+<script src="models/lamplighter.js?v=12190900"></script>
 <script src="rig.js?v=12182330"></script>
-<script src="hero.js?v=12190200"></script>
+<script src="hero.js?v=12190900"></script>
 <script src="models/shade.js?v=12181950"></script>
 <script src="models/spitter.js?v=12181950"></script>
 <script src="models/moth.js?v=12181950"></script>
@@ -197,7 +197,13 @@ const BOONS=[
  ['thrift','Thrifty lamps','Each lamp locks away 4 less light.'],['patient','Patient gods','Favor fades 35% slower.'],
  ['open','Open hand','Spared enemies leave twice the light.'],['butcher',"Butcher's share",'Kills leave 3 more light.'],
  ['iron','Iron penance','You take 25% less damage. Korr still counts the full blow.'],['treaty','Uneasy truce','Schism builds 40% slower.'],
- ['step','Burning step','Your dash burns enemies you pass through.']];
+ ['step','Burning step','Your dash burns enemies you pass through.'],
+ ['orbit','Orbiting embers',''],['wisp','Wisp minions',''],['nova','Ember nova','']];
+/* abilities level up like a survivors game: take one again to make it stronger, up to its max level */
+const ABIL={orbit:{max:5,d:l=>l<2?'Two embers circle you and burn whatever they touch.':'One more ember circles you, and they all burn hotter.'},
+ wisp:{max:4,d:l=>l<2?'A wisp follows you and shoots at the nearest enemy.':'Another wisp joins you, and they all shoot harder.'},
+ nova:{max:5,d:l=>l<2?'Every few seconds a ring of flame bursts out around you.':'The burst comes sooner, reaches farther and burns hotter.'}};
+const alv=b=>S.boons.filter(x=>x===b).length;
 /* columns are placed by a seeded random walk per zone, away from the start, the lairs and the chests */
 function genCols(z){let sd=97+z*7919;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,Z=ZONES[z],out=[],keep=[[WW/2,WH/2,340],...Z.lairs.map(l=>[l.at[0],l.at[1],250]),...Z.chests.map(c=>[c[0],c[1],95])];
  for(let i=0;i<3000&&out.length<26;i++){const c={x:140+r()*(WW-280),y:140+r()*(WH-280),r:20+r()*14};if(keep.some(k=>Math.hypot(c.x-k[0],c.y-k[1])<k[2]+c.r))continue;if(out.some(o=>D(o,c)<170))continue;out.push(c)}return out}
@@ -283,6 +289,16 @@ function shard(e){S.shards++;word(e.x,e.y-34,'+ lantern shard','#ffd28a');fx(e.x
   say(`Your lantern grows: ${GEAR[t]} lantern, marked by ${GODS[g].n}. `+[`Shots hit harder.`,`You fade slower in the dark.`,`You take less damage.`][g]+(t>1?[' Shots now pierce.',' Spared enemies leave more light.',' Blows you take burst into flame.'][g]:''),6);gearLook()}}
 function gearLook(){try{heroPose?.H?.gear?.set?.(S.gear.t,S.gear.g);heroPose?.H?.gear?.kit?.(S.eq)}catch(e){}}
 function fx(x,y,c,n=8,s=120){for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(.3,1)*s;S.fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:rnd(.3,.7),c,r:rnd(1.5,4)})}if(S.fx.length>260)S.fx.splice(0,S.fx.length-260)}
+function abilities(dt){const p=S.p;
+ /* orbiting embers: 1+level flames circle you; each burns an enemy at most twice a second */
+ const ol=alv('orbit');S.orbs=[];if(ol){S.orbA=(S.orbA||0)+dt*(2.6+.2*ol);const n=1+ol,r=62+5*ol;for(let i=0;i<n;i++){const a=S.orbA+i*TAU/n,o={x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r};S.orbs.push(o);
+  for(const e of S.en)if(D(e,o)<e.r+14&&!((e.oh||0)>S.t)){e.oh=S.t+.5;fx(o.x,o.y,'#ffb04d',6,120);hurtEnemy(e,7+3*ol,'you')}}}
+ /* wisps: one per level, trail behind you and shoot the nearest enemy in range */
+ const wl=alv('wisp');S.wisps=S.wisps||[];while(S.wisps.length<wl)S.wisps.push({x:p.x,y:p.y,cd:.5+S.wisps.length*.3,ph:Math.random()*9});S.wisps.length=wl;
+ S.wisps.forEach((w,i)=>{const a=(p.face||0)+Math.PI+(i-(wl-1)/2)*.9,tx=p.x+Math.cos(a)*48,ty=p.y+Math.sin(a)*48,k=Math.min(1,dt*5);w.x+=(tx-w.x)*k;w.y+=(ty-w.y)*k;w.cd-=dt;
+  if(w.cd<=0){let b=null,bd=380;for(const e of S.en){if(e.hid)continue;const d=D(e,w);if(d<bd){bd=d;b=e}}if(b){w.cd=1.05-.08*wl;const an=Math.atan2(b.y-w.y,b.x-w.x);S.shots.push({x:w.x,y:w.y,vx:Math.cos(an)*460,vy:Math.sin(an)*460,t:.9,d:8+2*wl,c:'170,225,255',by:'you'})}else w.cd=.2}});
+ /* ember nova: a ring of flame bursts from you every few seconds */
+ const nl=alv('nova');if(nl){S.nv=(S.nv??2)-dt;if(S.nv<=0&&S.en.length){S.nv=4.6-.5*nl;const r=110+18*nl;ring(p.x,p.y,r,'#ff8a3c');fx(p.x,p.y,'#ff8a3c',16,r*1.6);snd(220,.25,'triangle',.05,110);for(const e of S.en)if(D(e,p)<r+e.r)hurtEnemy(e,14+6*nl,'you')}}}
 function ring(x,y,r,c){S.fx.push({ring:1,x,y,r,c,t:.5})}
 function word(x,y,s,c){const k=S.fx.filter(f=>f.word&&f.t>.35&&Math.abs(f.x-x)<70&&Math.abs(f.y-y)<70).length;S.fx.push({word:s,x,y,vx:0,vy:-34,t:1,c,oy:Math.min(k,4)*20})}
 function favor(l,v,why){const a=tier(l);if(v>0)S.gp[l.g]+=v;if(l.sh){l.fav=100;return}/* a shrine never loses favor */l.fav=clamp(l.fav+v,0,100);if(why)word(l.x,l.y,(v>0?'+':'')+Math.round(v)+' '+why,GODS[l.g].c);const b=tier(l);
@@ -426,7 +442,7 @@ function step(dt,inp){
  {
  }
  /* shots */
- for(const s of S.shots){s.t-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;for(const c of COLS)if(D(s,c)<c.r)s.t=0;
+ abilities(dt);for(const s of S.shots){s.t-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;for(const c of COLS)if(D(s,c)<c.r)s.t=0;
   if(s.t>0)for(const e of S.en)if(!e.gone&&e!==s.last&&Math.hypot(e.x-s.x,e.y-s.y)<e.r+7&&!(e.safe>0)&&!(s.by==='lamp'&&e.k==='boss'&&e.broken)){
    if(e.shield&&!e.broken){const o=Math.atan2(s.y-e.y,s.x-e.x)-e.fa;if(Math.abs(Math.atan2(Math.sin(o),Math.cos(o)))<1.15){fx(s.x,s.y,'#f2e2b8',6,110);if(!(e.bw>S.t)){e.bw=S.t+1.2;word(e.x,e.y-36,'blocked','#f2e2b8')}snd(1200,.04,'square',.015,900);s.t=0;break}}
    hurtEnemy(e,s.d,s.by);if(s.burn)e.burnT=S.t+2;fx(s.x,s.y,'rgb('+s.c+')',4,90);if(s.pr>0){s.pr--;s.last=e}else s.t=0;break}if(mode!=='play')return}
@@ -444,8 +460,10 @@ function dawn(){
  const shT=S.newSh?(S.newSh>1?S.newSh+' lamps held their devotion through the night and became shrines. ':'A lamp held its devotion through the night and became a shrine. '):'';S.newSh=0;
  boons('Dawn after night '+(S.night-1),shT+'Your lamps still stand. Choose one gift to carry into night '+S.night+'. Lantern: '+GEAR[S.gear.t]+(S.gear.t?' ('+GODS[S.gear.g].n+')':'')+', '+S.shards+(S.shards<4?' of '+(S.shards<2?2:4):'')+' shards.',pk?(typeof pk[1]==='string'?pk[1]:pk[1][0]):'')}
 function boons(h,t,lore){$('boonH').textContent=h;$('boonP').textContent=t;$('boonLore').textContent=lore;$('boonLore').hidden=!lore;
- const pool=BOONS.filter(b=>!has(b[0])).sort(()=>Math.random()-.5).slice(0,3);
- $('boonL').innerHTML=pool.length?pool.map(b=>`<button data-b="${b[0]}"><b>${b[1]}</b>${b[2]}</button>`).join(''):'<button data-b="none"><b>Go on</b>The gods have nothing more to give.</button>';$('boon').hidden=false;snd(392,.6,'sine',.08,784);
+ const ok=b=>ABIL[b[0]]?alv(b[0])<ABIL[b[0]].max:!has(b[0]);let pool=BOONS.filter(ok).sort(()=>Math.random()-.5).slice(0,3);
+ if(!S.boons.some(b=>ABIL[b]))pool=[...BOONS.filter(b=>b[0]==='orbit'||b[0]==='wisp'),...BOONS.filter(b=>ok(b)&&!ABIL[b[0]]).sort(()=>Math.random()-.5).slice(0,1)];
+ const txt=b=>ABIL[b[0]]?`<b>${b[1]} ${alv(b[0])?'level '+(alv(b[0])+1):'(new)'}</b>${ABIL[b[0]].d(alv(b[0])+1)}`:`<b>${b[1]}</b>${b[2]}`;
+ $('boonL').innerHTML=pool.length?pool.map(b=>`<button data-b="${b[0]}">${txt(b)}</button>`).join(''):'<button data-b="none"><b>Go on</b>The gods have nothing more to give.</button>';$('boon').hidden=false;snd(392,.6,'sine',.08,784);
 }
 $('boonL').onclick=e=>{const b=e.target.closest('button');if(!b||mode!=='boon')return;if(b.dataset.b!=='none')S.boons.push(b.dataset.b);if(b.dataset.b==='wick')S.p.light+=20;$('boon').hidden=true;if(S.next){S.next=0;enterZone(S.zone+1)}else startNight()};
 
@@ -566,6 +584,7 @@ const views=new Map();function sync(list,make){for(const o of list)if(!views.has
 function prune(live){for(const[o,v]of views)if(!live.has(o)){scene3.remove(v);views.delete(o);v.traverse(x=>{if(x.isSkinnedMesh)x.skeleton.dispose()});if(v.u?.R){v.u.R.mixer.stopAllAction();v.u.R.mixer.uncacheRoot(v.u.R.root)}if(v.u?.ring){v.u.ring.material.dispose();v.u.f.outer.material.dispose()}}}
 function pool(make){const a=[];return(list,up)=>{for(let i=0;i<Math.max(list.length,a.length);i++){if(i>=list.length){a[i].visible=false;continue}if(!a[i]){a[i]=make();scene3.add(a[i])}a[i].visible=true;up(a[i],list[i])}}}
 /* Model gen's shots.js draws the projectiles; the plain ball is the fallback */
+const orbP=pool(()=>{const g=flame3('#ffb04d',1.1);g.add(sprite('#ffc46a',2,.85));return g}),wispP=pool(()=>{const g=new T.Group();g.add(new T.Mesh(GEO.ball,basic('#e8f8ff')),sprite('#8fd0ff',2.2,.9));g.children[0].scale.setScalar(1.5);return g});
 const shotP=pool(()=>{if(window.SHOTS)return SHOTS.make(T);const g=new T.Group();g.add(new T.Mesh(GEO.ball,cream),sprite('#ffe2a0',1,.9));return g}),emberP=pool(()=>{const g=new T.Group();g.add(new T.Mesh(GEO.ember,basic('#ffdc8c')),sprite('#ffcf6a',.9,.7));return g}),
  ringP=pool(()=>{const m=new T.Mesh(new T.RingGeometry(.94,1,48),new T.MeshBasicMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}));m.rotation.x=-Math.PI/2;m.position.y=.06;return m});
 const fireP=pool(()=>flame3('#ff6a26',.5)),trailP=pool(()=>{const g=flame3('#ffb04d',1);g.children[0].scale.setScalar(.3);g.add(sprite('#ffc46a',1.7,.35));return g}),ghostP=pool(()=>{const mat=new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending}),H=heroPose?.H;if(!H){const m=mesh(GEO.hero,mat,false);m.mat=mat;return m}
@@ -640,6 +659,7 @@ function draw(t,dt){
   else{v.position.y=.1+bob*.07;v.rotation.z=bob*.05}}
  prune(new Set([...S.lamps,...S.en]));
  /* small things */
+ orbP(S.orbs||[],(m,o)=>{m.position.set(o.x/U,.9,o.y/U)});wispP(S.wisps||[],(m,w)=>{m.position.set(w.x/U,1.35+Math.sin(t*3+w.ph)*.12,w.y/U)});
  shotP([...S.shots,...S.bolts],(m,s)=>{m.position.set(s.x/U,.95,s.y/U);const bad=S.bolts.includes(s);if(window.SHOTS)return SHOTS.pose(m,s,{bad,t});const c='rgb('+s.c+')';m.children[0].material=basic(bad?'#ffc2d4':'#fff3cf');m.children[1].material=haloMat(bad&&s.c!==GODS[0].rgb?'#ff5f92':c,.95);m.children[1].scale.setScalar(bad?1.5:1.2)});
  emberP(S.embers,(m,e)=>{m.position.set(e.x/U,.4+Math.sin(e.ph)*.1,e.y/U);m.rotation.y=e.ph*.6;m.scale.setScalar((e.t<3?.6+.3*Math.sin(t*12):1)*(.8+e.v*.03))});
  ringP(S.fx.filter(f=>f.ring),(m,f)=>{m.position.x=f.x/U;m.position.z=f.y/U;m.scale.setScalar(Math.max(.01,f.r/U*(1.02-Math.max(0,f.t))));m.material.color.set(f.c);m.material.opacity=clamp(f.t*2,0,1)});
@@ -732,7 +752,7 @@ function warm(){const tmp=[],p=S.p,put=(v,i)=>{v.position.set(p.x/U+(i%6-2.5)*.9
  const G=heroPose?.H?.gear,old=S.gear&&[S.gear.t,S.gear.g];
  try{for(let t=0;t<3;t++){if(G?.set)G.set(t,t%3);R3.compile(scene3,eye);R3.render(scene3,eye)}}catch(e){}
  /* a dash afterimage too: draw one frame with a fake afterimage in the trail, then drop it */
- try{const tr=S.trail;S.trail=[{x:p.x,y:p.y+60,a:0,hot:false,t:.3,T:.38,ph:0,g:true}];const sh=S.shots,bo=S.bolts;S.shots=[0,1,2].map(g=>({x:p.x+40*g,y:p.y+80,vx:300,vy:0,c:GODS[g].rgb,by:g?'lamp':'you'}));S.bolts=[{x:p.x,y:p.y+120,vx:-200,vy:0,c:'255,95,146'}];const fx=S.fx;S.fx=[{ring:1,x:p.x,y:p.y,r:80,c:'255,80,80',t:.5}];draw(0,0);S.trail=tr;S.shots=sh;S.bolts=bo;S.fx=fx}catch(e){}
+ try{const tr=S.trail;S.trail=[{x:p.x,y:p.y+60,a:0,hot:false,t:.3,T:.38,ph:0,g:true}];const sh=S.shots,bo=S.bolts;S.shots=[0,1,2].map(g=>({x:p.x+40*g,y:p.y+80,vx:300,vy:0,c:GODS[g].rgb,by:g?'lamp':'you'}));S.bolts=[{x:p.x,y:p.y+120,vx:-200,vy:0,c:'255,95,146'}];const fx=S.fx,ob=S.orbs,wi=S.wisps;S.fx=[{ring:1,x:p.x,y:p.y,r:80,c:'#ff5050',t:.5}];S.orbs=[{x:p.x+60,y:p.y}];S.wisps=[{x:p.x-50,y:p.y,ph:0}];draw(0,0);S.trail=tr;S.shots=sh;S.bolts=bo;S.fx=fx;S.orbs=ob;S.wisps=wi}catch(e){}
  for(const v of tmp)scene3.remove(v);try{if(G?.set&&old)G.set(old[0],old[1])}catch(e){}}
 /* the two full-set outfits swap in a whole new body; build their shaders once they have loaded */
 function warmSuits(){const G=heroPose?.H?.gear;if(!G?.kit)return;const p=S.p,tr=S.trail;
