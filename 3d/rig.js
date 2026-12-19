@@ -8,7 +8,10 @@ function loadRig(T,m,h){
  const mat=new T.MeshStandardMaterial({map:tex,roughness:.75,metalness:0}),bones=m.bones.map(b=>{const o=new T.Bone();o.name=b[0];o.position.fromArray(b[2]);o.quaternion.fromArray(b[3]);return o}),root=new T.Group(),bone={};
  m.bones.forEach((b,i)=>{bone[b[0]]=bones[i];(b[1]<0?root:bones[b[1]]).add(bones[i])});
  const inv=new Float32Array(buf(m.inv)),skel=new T.Skeleton(bones,bones.map((_,i)=>new T.Matrix4().fromArray(inv,i*16))),skin=new T.SkinnedMesh(g,mat);
- skin.frustumCulled=false;skin.castShadow=skin.receiveShadow=true;root.add(skin);skin.bind(skel,new T.Matrix4());root.scale.setScalar(h/(g.boundingBox.max.y-g.boundingBox.min.y));
+ skin.frustumCulled=false;skin.castShadow=skin.receiveShadow=true;root.add(skin);skin.bind(skel,new T.Matrix4());
+ /* props cut from an earlier model (a bell, a book) ride on one bone; built once per model and shared */
+ (m.props||[]).forEach(p=>{if(!p._g){const q=p._g=new T.BufferGeometry();q.setAttribute('position',A(new Float32Array(buf(p.pos)),3));q.setAttribute('normal',A(new Int16Array(buf(p.nor)),3,true));q.setAttribute('uv',A(new Float32Array(buf(p.uv)),2));q.setIndex(A(new Uint16Array(buf(p.idx)),1));const t=new T.TextureLoader().load(p.map);t.encoding=T.sRGBEncoding;t.flipY=false;t.anisotropy=8;p._m=new T.MeshStandardMaterial({map:t,roughness:.75,metalness:0})}
+  const o=new T.Mesh(p._g,p._m);o.castShadow=true;o.frustumCulled=false;o.name='prop';(bone[p.b]||root).add(o)});root.scale.setScalar(h/(g.boundingBox.max.y-g.boundingBox.min.y));
  /* the game moves the body, so steady travel is taken out of every motion except a fall */
  /* the motions are built once per model and shared by every copy (rebuilding them stalled each spawn) */
  const mixer=new T.AnimationMixer(root),act={},fresh2=!m._c,clips=m._c||(m._c={});
