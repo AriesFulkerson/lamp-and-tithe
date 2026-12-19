@@ -64,15 +64,45 @@
   uniform vec3 color,uHot;varying float vA;
   void main(){vec2 q=gl_PointCoord-.5;float d=1.-smoothstep(.15,.5,length(q));float a=d*vA;
    gl_FragColor=vec4(mix(color,uHot,d*.7)*a,a);}`;
+ /* the Meshy-sculpted flame (models/flame.js): its painted colors are baked into the points; here it sways,
+    twists, breathes, its tips lick and break up, and it glows brighter and dimmer, all tinted by the god color */
+ const SC_V=NOISE+`
+  uniform float uTime,uPow,uWild;uniform vec2 uWind;attribute vec3 aCol;varying float vH;varying float vRim;varying vec3 vCol;varying vec3 vP;varying float vS;varying float vF;
+  void main(){float s=seedOf(),t=uTime+s;vec3 p=position;float h=clamp((p.y+.2)/.75,0.,1.);vH=h;vCol=aCol;vP=position;vS=s;
+   float pw=.55+.45*clamp(uPow,0.,2.);
+   float tw=(sin(t*1.7)*.35+sin(t*3.1+1.)*.15)*h*uWild;float cs=cos(tw),sn=sin(tw);p.xz=mat2(cs,-sn,sn,cs)*p.xz;
+   float n=nz(vec3(p.x*6.,p.y*5.-t*3.,p.z*6.+s));
+   p.xz*=(1.+uWild*.22*n*h)*mix(1.,.85+.15*pw,h)*(1.+.05*sin(t*6.3));
+   p.y=-.2+(p.y+.2)*(pw*(1.+.1*sin(t*7.9)*h+.05*sin(t*12.7+1.3)*h));
+   p.xz+=(vec2(sin(t*2.3)+.5*sin(t*5.1+.7),cos(t*1.9+.4)+.5*sin(t*4.3))*.05*uWild+uWind*.35)*h*h;
+   vF=.88+.12*sin(t*9.3)+.08*sin(t*15.1+2.);
+   vec4 wp=modelMatrix*vec4(p,1.);vec3 vd=normalize(cameraPosition-wp.xyz);vec3 wn=normalize(mat3(modelMatrix)*normal);vRim=abs(dot(vd,wn));
+   gl_Position=projectionMatrix*viewMatrix*wp;}`;
+ const SC_F=NOISE.replace(/float seedOf[^\n]*/,'')+`
+  uniform vec3 color,uHot;uniform float uAlpha,uPow,uTime;varying float vH;varying float vRim;varying vec3 vCol;varying vec3 vP;varying float vS;varying float vF;
+  void main(){float t=uTime+vS;float lum=dot(vCol,vec3(.3,.59,.11));
+   vec3 c=mix(color*(.55+.6*lum),uHot,smoothstep(.55,.95,lum)*(1.-vH*.6));
+   c=mix(c,uHot,(1.-smoothstep(0.,.35,vH))*.55);
+   float n=nz(vec3(vP.x*9.,vP.y*7.-t*5.,vP.z*9.+vS));
+   float a=smoothstep(.0,.25,(1.-vH)*1.3+n*.45)*mix(.72,1.,smoothstep(.1,.6,vRim))*uAlpha*(.8+.2*clamp(uPow,0.,1.));
+   c*=vF*(1.+.25*max(n,0.));
+   gl_FragColor=vec4(c*a,a);}`;
  function init(three){if(R)return;T=three;R={};
   const pts=[[0,-.2],[.1,-.17],[.16,-.08],[.17,.03],[.14,.15],[.1,.27],[.06,.38],[.025,.47],[0,.55]].map(a=>new T.Vector2(...a));
   R.body=new T.LatheGeometry(new T.SplineCurve(pts).getPoints(22),20);
+  const M=window.MODELS&&MODELS.flame;
+  if(M){const buf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer,g=new T.BufferGeometry(),P=new Float32Array(buf(M.pos));
+   for(let i=0;i<P.length;i+=3){P[i]*=.75;P[i+1]=P[i+1]*.75-.2;P[i+2]*=.75}       /* 1 tall, base at 0 -> the old flame's footprint */
+   g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(buf(M.nor)),3));
+   g.setAttribute('aCol',new T.BufferAttribute(new Uint8Array(buf(M.col)),3,true));g.setIndex(new T.BufferAttribute(new Uint16Array(buf(M.idx)),1));R.sculpt=g}
   const N=18,seed=new Float32Array(N),pos=new Float32Array(N*3);for(let i=0;i<N;i++)seed[i]=(i*.618034)%1;
   R.emb=new T.BufferGeometry();R.emb.setAttribute('position',new T.BufferAttribute(pos,3));R.emb.setAttribute('aSeed',new T.BufferAttribute(seed,1));
   R.emb.boundingSphere=new T.Sphere(new T.Vector3(0,.6,0),1.2);
   const base={transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor};
   R.outerM=new T.ShaderMaterial({...base,side:T.DoubleSide,vertexShader:BODY_V,fragmentShader:BODY_F,
    uniforms:{uTime:TIME,color:{value:new T.Color()},uHot:{value:new T.Color('#fff4d6')},uAlpha:{value:.95},uRag:{value:.75},uTint:{value:0},uPow:{value:1},uWild:{value:1},uWind:{value:new T.Vector2()}}});
+  R.sculptM=new T.ShaderMaterial({...base,side:T.DoubleSide,vertexShader:SC_V,fragmentShader:SC_F,
+   uniforms:{uTime:TIME,color:{value:new T.Color()},uHot:{value:new T.Color('#fff4d6')},uAlpha:{value:.92},uPow:{value:1},uWild:{value:1},uWind:{value:new T.Vector2()}}});
   R.coreM=new T.ShaderMaterial({...base,vertexShader:BODY_V,fragmentShader:BODY_F,
    uniforms:{uTime:TIME,color:{value:new T.Color()},uHot:{value:new T.Color('#ffffff')},uAlpha:{value:1},uRag:{value:.35},uTint:{value:.55},uPow:{value:1},uWild:{value:.45},uWind:{value:new T.Vector2()}}});
   R.embM=new T.ShaderMaterial({...base,vertexShader:EMB_V,fragmentShader:EMB_F,
@@ -81,9 +111,9 @@
  /* a material copy that shares the clock and compiled shader but owns its color, power and wind */
  function own(m){const c=m.clone();c.uniforms.uTime=TIME;const w=c.uniforms.uWind.value=new T.Vector2();c.color=c.uniforms.color.value;return c}
  function make(three,color='#ffb04d',size=1){init(three);
-  const g=new T.Group(),om=own(R.outerM),cm=own(R.coreM),em=own(R.embM);
+  const g=new T.Group(),om=own(R.sculpt?R.sculptM:R.outerM),cm=own(R.coreM),em=own(R.embM);
   om.color.set(color);em.uniforms.color.value=cm.uniforms.color.value=om.color;   // core and embers follow the flame color
-  const outer=new T.Mesh(R.body,om),core=new T.Mesh(R.body,cm),emb=new T.Points(R.emb,em);
+  const outer=new T.Mesh(R.sculpt||R.body,om),core=new T.Mesh(R.body,cm),emb=new T.Points(R.emb,em);
   core.scale.set(.5,.62,.5);core.position.y=-.07;
   outer.renderOrder=2;core.renderOrder=3;emb.renderOrder=4;
   for(const o of [outer,core,emb])o.frustumCulled=false;
