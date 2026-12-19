@@ -461,7 +461,6 @@ function dawn(){
  boons('Dawn after night '+(S.night-1),shT+'Your lamps still stand. Choose one gift to carry into night '+S.night+'. Lantern: '+GEAR[S.gear.t]+(S.gear.t?' ('+GODS[S.gear.g].n+')':'')+', '+S.shards+(S.shards<4?' of '+(S.shards<2?2:4):'')+' shards.',pk?(typeof pk[1]==='string'?pk[1]:pk[1][0]):'')}
 function boons(h,t,lore){$('boonH').textContent=h;$('boonP').textContent=t;$('boonLore').textContent=lore;$('boonLore').hidden=!lore;
  const ok=b=>ABIL[b[0]]?alv(b[0])<ABIL[b[0]].max:!has(b[0]);let pool=BOONS.filter(ok).sort(()=>Math.random()-.5).slice(0,3);
- if(!S.boons.some(b=>ABIL[b]))pool=[...BOONS.filter(b=>b[0]==='orbit'||b[0]==='wisp'),...BOONS.filter(b=>ok(b)&&!ABIL[b[0]]).sort(()=>Math.random()-.5).slice(0,1)];
  const txt=b=>ABIL[b[0]]?`<b>${b[1]} ${alv(b[0])?'level '+(alv(b[0])+1):'(new)'}</b>${ABIL[b[0]].d(alv(b[0])+1)}`:`<b>${b[1]}</b>${b[2]}`;
  $('boonL').innerHTML=pool.length?pool.map(b=>`<button data-b="${b[0]}">${txt(b)}</button>`).join(''):'<button data-b="none"><b>Go on</b>The gods have nothing more to give.</button>';$('boon').hidden=false;snd(392,.6,'sine',.08,784);
 }
