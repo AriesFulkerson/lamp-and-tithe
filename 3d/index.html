@@ -78,7 +78,7 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 <div class="ov" id="title"><div class="card">
  <h1>The Lamp and the Tithe</h1>
  <p>You carry the last light. It is your health, and every lamp you plant locks some of it away. Each lamp burns for a god. Please the god and the lamp grows strong, and a devoted lamp becomes a shrine that stays. Ignore it and the lamp turns on you. Last seven nights in each place, find what sleeps there, and go down.</p>
- <p>Altars are your checkpoints. Rest at one to refill your light and wake there if you fall. Spend the blood of the slain on Vael's blessings, the tears of the spared on Ysme's, and the gold of your own pain on Korr's.</p>
+ <p>Altars are your checkpoints. Rest at one to refill your light and wake there if you fall. Spend the blood of the slain on Vael's blessings, the tears of the spared on Ysme's, and the gold you earn by fighting up close on Korr's.</p>
  <div class="gods">
   <div style="background:var(--v)"><b>Vael wants kills</b>The lamp shoots whatever comes near. Turned, it shoots you.</div>
   <div style="background:var(--y)"><b>Ysme wants mercy</b>The lamp heals you. Beaten enemies turn pale and run: let them go. Turned, it drains you.</div>
@@ -321,8 +321,8 @@ function favor(l,v,why){const a=tier(l);if(v>0)S.gp[l.g]+=v;if(l.sh){l.fav=100;r
  if(b>a){if(b===1){if(!l.sh)say(GODS[l.g].n+' is devoted to this lamp. Keep it devoted while you fight the night, and at dawn it becomes a shrine.',6);snd(520,.4,'sine',.07,780)}ring(l.x,l.y,glow(l),GODS[l.g].c)}
  if(b<a&&b===-1){say(GODS[l.g].n+"'s lamp has turned on you. Tithe to it or snuff it.",4);snd(190,.6,'sawtooth',.05,60)}}
 function ember(x,y,v){S.embers.push({x,y,v,t:14,ph:rnd(0,6)})}
-/* the three gods' currencies: blood (Vael) from kills, tears (Ysme) from enemies you spare, deep yellow (Korr) from blows you take */
-const CUR=[['blood','#c3122e'],['tears','#f2f6ff'],['pain','#d99a00']];
+/* the three gods' currencies: blood (Vael) from kills, tears (Ysme) from enemies you spare, deep yellow daring (Korr) from fighting up close */
+const CUR=[['blood','#c3122e'],['tears','#f2f6ff'],['daring','#d99a00']];
 const worth=e=>e.k==='boss'?25:ELITE[e.k]?6:e.mark?3:1;
 function drop(x,y,g,n){for(let i=0;i<Math.min(n,12);i++){const a=rnd(0,TAU),v=rnd(60,170);S.drops.push({x,y,g,v:i<11?1:n-11,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:45,w:g===2?.8:.35,ph:rnd(0,9)})}}
 function hurtEnemy(e,d,by){
@@ -357,7 +357,7 @@ function hurt(d,quiet){const p=S.p;
  if(!quiet){if(p.inv>0||p.dash>0)return;p.inv=.55;shake=.25;buzz(160,.7,.5);fx(p.x,p.y,'#fff0c9',10);snd(110,.2,'sawtooth',.07,50);
   for(const l of S.lamps)if(l.g===2&&D(l,p)<glow(l)){favor(l,d*1.7,'pain');if(tier(l)>0){ring(l.x,l.y,glow(l),GODS[2].c);for(const e of [...S.en])if(D(e,l)<glow(l)&&!(e.k==='boss'&&e.broken))hurtEnemy(e,22*power(l),'lamp')}}}
  if(!quiet&&gg(2)&&gt()>1){ring(p.x,p.y,90,GODS[2].c);for(const e of [...S.en])if(D(e,p)<90&&!(e.k==='boss'&&e.broken))hurtEnemy(e,14)}
- if(!quiet){drop(p.x,p.y,2,Math.max(1,Math.round(d/6)));if(bl('thorns')){ring(p.x,p.y,110,'#d99a00');for(const e of [...S.en])if(D(e,p)<110+e.r&&!(e.k==='boss'&&e.broken))hurtEnemy(e,12*bl('thorns'))}}
+ if(!quiet){if(bl('thorns')){ring(p.x,p.y,110,'#d99a00');for(const e of [...S.en])if(D(e,p)<110+e.r&&!(e.k==='boss'&&e.broken))hurtEnemy(e,12*bl('thorns'))}}
  if(!quiet&&setN('bell')>2){ring(p.x,p.y,110,'#e0c070');snd(880,.6,'sine',.05,440);for(const e of S.en)if(e.k!=='boss'&&D(e,p)<110){const a=Math.atan2(e.y-p.y,e.x-p.x);e.x+=Math.cos(a)*90;e.y+=Math.sin(a)*90;push(e)}}
  p.light-=d*(has('iron')&&!quiet?.75:1)*(quiet?1:1-.08*bl('endure'))*(gg(2)&&!quiet?1-.1*gt():1)*(quiet?1:1-.05*setN('bell'));if(p.light<=0)die()}
 function die(){const p=S.p,l=S.lamps.filter(l=>tier(l)>0&&!l.cold).sort((a,b)=>b.fav-a.fav)[0];
@@ -502,6 +502,8 @@ function step(dt,inp){
  for(const b of S.bolts){b.t-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;for(const c of COLS)if(D(b,c)<c.r)b.t=0;if(b.t>0&&Math.hypot(b.x-p.x,b.y-p.y)<p.r+6){b.t=0;hurt(b.d);if(mode!=='play')return}}
  for(const m of S.drops){m.t-=dt;m.ph+=dt*4;m.w-=dt;m.x+=m.vx*dt;m.y+=m.vy*dt;m.vx*=1-Math.min(1,dt*5);m.vy*=1-Math.min(1,dt*5);if(m.w>0)continue;const d=D(m,p)||1;if(d<140){m.x+=(p.x-m.x)/d*420*dt;m.y+=(p.y-m.y)/d*420*dt}if(d<22){m.t=0;S.cur[m.g]+=m.v;snd([520,990,300][m.g],.06,'sine',.03,[700,1320,380][m.g])}}
  S.drops=S.drops.filter(m=>m.t>0);
+ /* Korr's gold: earned by daring to fight up close. Each awake enemy within reach speeds it up, up to three */
+ {const k=S.en.filter(e=>!e.gone&&(!e.roam||e.agro)&&!e.broken&&e.born>.5&&D(e,p)<e.r+p.r+70).length;if(k){S.dare=(S.dare||0)+dt*(1+.5*Math.min(2,k-1));if(S.dare>=.8){S.dare-=.8;S.cur[2]++;fx(p.x,p.y,'#d99a00',5,80);word(p.x,p.y-34,'+1 daring','#e0a800');snd(300,.05,'sine',.025,380)}}}
  if(S.phase==='calm'){S.dusk-=dt;if(S.dusk<=0){S.en=S.en.filter(e=>e.roam&&e.agro);startNight();return}}
  for(const m of S.embers){m.t-=dt;m.ph+=dt*4;const d=D(m,p)||1;if(d<95){m.x+=(p.x-m.x)/d*300*dt;m.y+=(p.y-m.y)/d*300*dt}if(d<20){m.t=0;p.light=Math.min(maxL(),p.light+m.v);snd(880,.08,'sine',.035,1180)}}
  S.en=S.en.filter(e=>!e.gone);S.shots=S.shots.filter(s=>s.t>0);S.bolts=S.bolts.filter(s=>s.t>0);S.embers=S.embers.filter(m=>m.t>0);
