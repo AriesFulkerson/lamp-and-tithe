@@ -60,6 +60,7 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 @media(max-width:640px){.gods,.boons{grid-template-columns:1fr}#flames span{display:none}#flames button{grid-template-columns:24px 1fr;padding:6px 8px}#flames svg{width:24px;grid-row:auto}.gods div{padding:8px 12px}}
 #curBox{display:flex;gap:12px;margin:6px 0 2px;font:600 15px system-ui,sans-serif}.cur{display:inline-flex;align-items:center;gap:5px}.cur i{width:11px;height:11px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
 #altL button.no{opacity:.45}#altL button i{display:block;font-style:normal;opacity:.75;margin-top:4px}#altP{font-size:17px}
+#fps{position:fixed;left:8px;bottom:6px;font:600 12px system-ui,sans-serif;color:rgba(243,220,174,.7);pointer-events:none;z-index:5}
 #mini{position:fixed;right:12px;top:96px;width:176px;height:120px;border:1px solid rgba(243,220,174,.35);border-radius:8px;background:rgba(13,6,12,.6);pointer-events:none}
 </style></head><body>
 <canvas id="c"></canvas><canvas id="o"></canvas>
@@ -90,6 +91,7 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
  <div class="keys tc"><span>Drag anywhere on the ground to move. Hold Attack to fire at the nearest enemy that isn't fleeing.</span></div>
  <button class="go" id="startB">Begin night one</button> <span id="best"></span>
 </div></div>
+<div id="fps"></div>
 <div id="zcard"><h1 id="zcH"></h1><p id="zcP"></p></div>
 <div class="ov" id="gear" hidden><div class="card" style="width:min(760px,100%)"><h2>Gear</h2><p id="gearP"></p><div id="gearL"></div><button class="go" id="gearBack">Back</button></div></div>
 <div class="ov" id="altar" hidden><div class="card" style="width:min(860px,100%)"><h2>Altar of the three lamps</h2><p>You rest. Your light is full, and the roaming dead walk again. Spend what the gods left you.</p><p id="altP"></p><div id="altL"></div><button class="go" id="altBack">Back to the dark</button> <button id="altNight"></button></div></div>
@@ -529,8 +531,8 @@ $('boonL').onclick=e=>{const b=e.target.closest('button');if(!b||mode!=='boon')r
 /* drawing */
 const FK=Math.min(1,2600/WW),floor=document.createElement('canvas');floor.width=Math.round(WW*FK);floor.height=Math.round(WH*FK);{
  const f=floor.getContext('2d');f.setTransform(FK,0,0,FK,0,0);f.fillStyle='#4a2f33';f.fillRect(0,0,WW,WH);let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,tones=['#8a5d52','#93665a','#7d5350','#9c7060','#845a55'];
- for(let y=0,n=0;y<WH;y+=62,n++)for(let x=-(n%2)*50;x<WW;){const w=70+r()*70;if(r()>.05){f.fillStyle=tones[r()*5|0];f.beginPath();f.roundRect(x+2,y+2,w-4,58,5);f.fill();f.fillStyle='rgba(255,225,190,.10)';f.fillRect(x+6,y+3,w-12,3);f.fillStyle='rgba(40,15,30,.18)';f.fillRect(x+5,y+54,w-10,5);
-   if(r()<.25){f.strokeStyle='rgba(50,20,32,.5)';f.lineWidth=2;f.beginPath();let a=x+r()*w,b=y+4;f.moveTo(a,b);for(let i=0;i<3;i++){a+=(r()-.5)*30;b+=17;f.lineTo(a,b)}f.stroke()}}x+=w}
+ for(let y=0,n=0;y<WH;y+=31,n++)for(let x=-(n%2)*25;x<WW;){const w=35+r()*35;if(r()>.05){f.fillStyle=tones[r()*5|0];f.beginPath();f.roundRect(x+1,y+1,w-2,29,3);f.fill();f.fillStyle='rgba(255,225,190,.10)';f.fillRect(x+3,y+2,w-6,2);f.fillStyle='rgba(40,15,30,.18)';f.fillRect(x+3,y+26,w-6,3);
+   if(r()<.25){f.strokeStyle='rgba(50,20,32,.5)';f.lineWidth=2;f.beginPath();let a=x+r()*w,b=y+2;f.moveTo(a,b);for(let i=0;i<3;i++){a+=(r()-.5)*15;b+=8;f.lineTo(a,b)}f.stroke()}}x+=w}
  f.strokeStyle='rgba(247,220,180,.28)';f.lineWidth=7;for(const q of[230,205]){f.beginPath();f.arc(WW/2,WH/2,q,0,TAU);f.stroke()}f.lineWidth=4;f.beginPath();for(let j=0;j<4;j++)f.lineTo(WW/2+Math.cos(j*TAU/3-1.57)*200,WH/2+Math.sin(j*TAU/3-1.57)*200);f.stroke();
  f.strokeStyle='#2a1620';f.lineWidth=40;f.strokeRect(0,0,WW,WH)}
 /* drawing: 3D. Game rules run in flat pixels; U pixels make one 3D unit. */
@@ -579,7 +581,7 @@ const floorTex=new T.CanvasTexture(floor);floorTex.encoding=T.sRGBEncoding;floor
 const bumpTex=new T.CanvasTexture(floor);bumpTex.anisotropy=4;
 const ground=new T.Mesh(new T.PlaneGeometry(WW/U,WH/U),new T.MeshStandardMaterial({map:floorTex,bumpMap:bumpTex,bumpScale:.06,roughness:.82}));ground.rotation.x=-Math.PI/2;ground.position.set(WW/2/U,0,WH/2/U);ground.receiveShadow=true;scene3.add(ground);
 /* Meshy floor tiles over the painted floor, whose dark grout shows between them. Phones keep the painted floor only. */
-let floorM=null;if(FOES&&window.MODELS?.floor&&!coarse&&!/nofloor/.test(location.search)){floorM=FOES.floor(WW/U,WH/U,4);scene3.add(floorM)}
+let floorM=null;if(FOES&&window.MODELS?.floor&&!coarse&&!/nofloor/.test(location.search)){floorM=FOES.floor(WW/U,WH/U,2);scene3.add(floorM)}
 const wallG=new T.Group();scene3.add(wallG);
 {let sd=11;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,parts=[],stone=['#a07a6c','#8c695f','#b08a78','#7d5d58'],w=WW/U,h=WH/U;
  for(const side of[0,1,2,3])for(let q=0,L=side<2?w:h;q<L;){const l=.9+r()*1.2,ht=(side===1?.5:1.1)+r()*(side===1?.4:1.5);if(r()>.1){const p=side===0?[q+l/2,ht/2,0]:side===1?[q+l/2,ht/2,h]:side===2?[0,ht/2,q+l/2]:[w,ht/2,q+l/2];if(window.MODELS?.wall&&FOES){const m=FOES.wall(l*.97,ht);m.position.x=p[0];m.position.z=p[2];m.rotation.y=(side<2?0:Math.PI/2)+(r()-.5)*.06;wallG.add(m)}else parts.push([G.box(side<2?l*.95:.9,ht,side<2?.9:l*.95),stone[r()*4|0],p,[0,(r()-.5)*.08,0]])}q+=l}
@@ -823,7 +825,7 @@ if(best)$('best').textContent=best>ZONES.length*NIGHTS?'You have reached the end
 function scene(){S=fresh();const ox=(WW-1700)/2,oy=(WH-1200)/2;S.lamps=[{g:0,x:640+ox,y:470+oy,fav:80,cd:9},{g:1,x:1050+ox,y:450+oy,fav:60,cd:9},{g:2,x:860+ox,y:790+oy,fav:60,cd:9}];for(const[k,x,y]of[['shade',560,680],['husk',1120,760],['spit',470,450],['moth',980,320],['shade',1220,520]])S.en.push({k,x:x+ox,y:y+oy,r:KINDS[k].r,hp:9,max:9,born:2,hit:0,ph:x,broken:0,sz:1})}
 let last=0;
 let loopErr=0;
-function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,(n-last)/1000||0);last=n;try{pollPad(dt);if(mode==='play'){for(let r=dt;r>1e-5&&mode==='play';){const d=Math.min(r,1/60);step(d,control());r-=d}}
+let fpsN=0,fpsT=0;function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,(n-last)/1000||0);fpsN++;fpsT+=(n-last)/1000||0;if(fpsT>=.5){$('fps').textContent=Math.round(fpsN/fpsT)+' fps';fpsN=0;fpsT=0}last=n;try{pollPad(dt);if(mode==='play'){for(let r=dt;r>1e-5&&mode==='play';){const d=Math.min(r,1/60);step(d,control());r-=d}}
  if(mode!=='pause')tickFx(dt);if(mode==='title'&&!calm)for(const e of S.en)e.ph+=dt*4;draw(n/1000,dt);pace(dt);if(mode!=='title')hud();}catch(e){if(loopErr++<5)console.error('frame error',e)}}
 /* warm(): the first time a model is seen, the graphics card must build its shaders and upload its pictures, which froze the game
    for a moment each time a new kind of enemy, a boss, a lamp or a new staff appeared. On the title screen we build one of each, show
