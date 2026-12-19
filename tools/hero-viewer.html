@@ -4,7 +4,7 @@
 <!-- Model gen chat's check page for the Lamplighter, his staff and his book, run through the real hero.js.
      ?state=idle|run|attack|roll|cast|hit &cam=front|right|left|back|top|rh|lh|game &t=seconds into the motion &rest=1 (bind pose, no motion) -->
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="../3d/models/lamplighter.js?v=12190600"></script><script src="../3d/rig.js?v=12182100"></script><script src="../3d/models/outfit-pilgrim.js?v=12190100"></script><script src="../3d/models/outfit-kiln.js?v=12190100"></script><script src="../3d/hero.js?v=12190601"></script>
+<script src="../3d/models/lamplighter.js?v=12191300"></script><script src="../3d/rig.js?v=12182100"></script><script src="../3d/models/outfit-pilgrim.js?v=12190100"></script><script src="../3d/models/outfit-kiln.js?v=12190100"></script><script src="../3d/hero.js?v=12191301"></script>
 <script>
 const T=THREE,TAU=Math.PI*2,Q=new URLSearchParams(location.search),r=new T.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);r.outputEncoding=T.sRGBEncoding;r.shadowMap.enabled=true;document.body.appendChild(r.domElement);
 const sc=new T.Scene();sc.background=new T.Color('#2a2230');sc.add(new T.HemisphereLight('#d8d0f0','#3a2a30',.8));const d=new T.DirectionalLight('#ffe8d0',.9);d.position.set(3,6,5);d.castShadow=true;sc.add(d);

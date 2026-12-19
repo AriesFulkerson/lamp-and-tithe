@@ -73,7 +73,7 @@ function heroGear(T,H,hero3,{merge,G,flame3,sprite}){
  bookH.add(book,P([[G.cyl(.019,.019,.24,10),'#4a2a1a',[0,0,0],[0,0,Math.PI/2]],...[-1,1].map(e=>[G.box(.03,.19,.008),'#4a2a1a',[e*.1,.09,0],[0,0,e*.3]]),...[-1,1].map(e=>[G.cyl(.012,.012,.012,8),gold,[e*.072,.16,0],[Math.PI/2,0,0]])]));grip.Left.g.add(bookH);
  /* tuning: where each prop sits in its fist (offset from the curled middle finger), and how far each finger joint bends (1 is the knuckle, 3 the tip) */
  /* the detailed Lamplighter (2026-12-18) is modeled with open hands, so every finger curls into a fist around the staff and the book strap */
- const K=heroGear.K={staff:[0,-.08,-.035],staffTilt:[2,6],book:[0,-.1,.045],bookTilt:[8,14],curlR:[1.3,1.5,1.1],curlL:[1.3,1.5,1.1],thumbR:[1,.8,.5],thumbL:[1,.8,.5],thumbAxis:[0,0,1],headTilt:.1,fore:[.1,-1,.15],bookY:[0,-1,0],bookZ:[-1,0,0],
+ const K=heroGear.K={staff:[-.03,-.08,0],staffTilt:[2,6],book:[0,-.1,.045],bookTilt:[8,14],curlR:[1.3,1.5,1.1],curlL:[1.3,1.5,1.1],thumbR:[1,.8,.5],thumbL:[1,.8,.5],thumbAxis:[0,0,1],headTilt:.1,fore:[.35,-1,.3],bookY:[0,-1,0],bookZ:[-1,0,0],
   /* each Meshy staff, in its own units (it stands y -.95 .. .95): k scale, grip = the height held in the fist, lan = lantern middle, lw = lantern half-width */
   tiers:[{m:'staff_ash',k:.9,grip:-.1,lan:.65,lw:.09},{m:'staff_ember',k:.9,grip:-.1,lan:.47,lw:.17},{m:'staff_pyre',k:.9,grip:-.1,lan:.56,lw:.12}]};
  const qa=new T.Quaternion(),qb=new T.Quaternion(),qh=new T.Quaternion(),xa=new T.Vector3(1,0,0),ta=new T.Vector3(),M=new T.Matrix4(),bx=V(),by=V(),bz=V();
