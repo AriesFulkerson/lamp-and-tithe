@@ -145,11 +145,23 @@ function heroGear(T,H,hero3,{merge,G,flame3,sprite}){
   const g=new T.BufferGeometry();g.setIndex(og.index);g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('uv',og.attributes.uv);
   g.setAttribute('skinIndex',new T.BufferAttribute(si,4));g.setAttribute('skinWeight',SW);g.computeBoundingBox();g.computeBoundingSphere();
   const mt=new T.MeshStandardMaterial({map:o.mat.map,roughness:.75,metalness:0});mt.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*(.16+smoothstep(.8,.95,dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)))*1.3);')};/* only the eyes glow */
-  const sm=new T.SkinnedMesh(g,mt);sm.bind(sk,H.skin.bindMatrix.clone());sm.frustumCulled=false;sm.castShadow=sm.receiveShadow=true;sm.visible=false;H.skin.parent.add(sm);return outs[k]=sm}
- api.outfit=k=>outfit(k);api.body=()=>{for(const k in outs)if(outs[k].visible)return outs[k];return H.skin};/* the mesh he is wearing now, for the dash afterimage */
+  const sm=new T.SkinnedMesh(g,mt);sm.bind(sk,H.skin.bindMatrix.clone());sm.frustumCulled=false;sm.castShadow=sm.receiveShadow=true;sm.visible=false;H.skin.parent.add(sm);parts(sm);return outs[k]=sm}
+ /* each body (his own and each outfit) is split into three parts by bone: 0 robe/body (cloak), 1 head (hood), 2 forearms and hands (gloves).
+    A part is shown by giving its group the real material and hidden by the invisible one, so single pieces show from their outfit too */
+ const HID=new T.MeshBasicMaterial({visible:false});
+ function parts(sm){if(sm.u3)return;const g=sm.geometry,bn=sm.skeleton.bones.map(b=>b.name),rg=bn.map(n=>/^(Neck|Head)/.test(n)?1:/(ForeArm|Hand)/.test(n)?2:0),SI=g.attributes.skinIndex,SW=g.attributes.skinWeight,ix=g.index.array,L=[[],[],[]];
+  for(let t=0;t<ix.length;t+=3){const s3=[0,0,0];for(let j=0;j<3;j++){const v=ix[t+j];s3[rg[SI.getX(v)]||0]+=SW.getX(v);s3[rg[SI.getY(v)]||0]+=SW.getY(v);s3[rg[SI.getZ(v)]||0]+=SW.getZ(v);s3[rg[SI.getW(v)]||0]+=SW.getW(v)}
+   const r=s3[1]>s3[0]&&s3[1]>=s3[2]?1:s3[2]>s3[0]?2:0;L[r].push(ix[t],ix[t+1],ix[t+2])}
+  const A=new (ix.constructor)(ix.length);let o=0;g.clearGroups();L.forEach((l,i)=>{A.set(l,o);g.addGroup(o,l.length,i);o+=l.length});g.setIndex(new T.BufferAttribute(A,1));
+  sm.u3=sm.material;sm.material=[sm.u3,sm.u3,sm.u3]}
+ function show(sm,on){sm.visible=on.some(x=>x);if(sm.u3)sm.material=on.map(x=>x?sm.u3:HID)}
+ api.outfit=k=>outfit(k);api.body=()=>{if(H.skin.visible)return H.skin;for(const k in outs)if(outs[k].visible)return outs[k];return H.skin};/* the mesh he is wearing now, for the dash afterimage */
  const dv=(u,c)=>{if(c){const k=new T.Color(c).convertSRGBToLinear();u.value.set(k.r,k.g,k.b,1)}else u.value.w=0};
- function kit(eq){eq=eq||{};const k=[eq.hood,eq.cloak,eq.gloves].join();if(k===kk)return;kk=k;lastEq=eq;const D=H.dye||{},st=SETOF[eq.hood]&&SETOF[eq.hood]===SETOF[eq.cloak]&&SETOF[eq.hood]===SETOF[eq.gloves]?SETOF[eq.hood]:null,ob=st&&outfit(st),h=ob?null:HOOD[eq.hood],g=ob?null:GLOVE[eq.gloves],c=ob?null:CAPE[eq.cloak];
-  H.skin.visible=!ob;for(const k in outs)outs[k].visible=outs[k]===ob;api.suit=ob?st:'';
+ function kit(eq){eq=eq||{};const k=[eq.hood,eq.cloak,eq.gloves].join();if(k===kk)return;kk=k;lastEq=eq;const D=H.dye||{};
+  /* a piece from a set with its own outfit model shows that outfit's part of the body; other pieces dye his own body and add small parts */
+  const src=['cloak','hood','gloves'].map(sl=>{const st=SETOF[eq[sl]];return st?outfit(st):null}),h=src[1]?null:HOOD[eq.hood],g=src[2]?null:GLOVE[eq.gloves],c=src[0]?null:CAPE[eq.cloak];
+  parts(H.skin);show(H.skin,src.map(x=>!x));for(const n in outs)show(outs[n],src.map(x=>x===outs[n]));
+  api.suit=src[0]&&src[0]===src[1]&&src[1]===src[2]?Object.keys(outs).find(n=>outs[n]===src[0]):'';
   head.clear();if(h)for(const o of h.m())head.add(o);
   for(const sd of['Right','Left']){hands[sd].clear();if(g){const m=P(g.m());if(sd==='Left'){m.scale.x=-1;m.material=matD}hands[sd].add(m)}}
   if(D.uHood){dv(D.uHood,h?.c);dv(D.uCloak,c?.[0]);dv(D.uGlove,g?.c)}

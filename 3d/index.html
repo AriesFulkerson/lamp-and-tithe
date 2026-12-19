@@ -96,7 +96,7 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 <script src="models/lamp-korr.js?v=12182200"></script>
 <script src="models/lamplighter.js?v=12180640"></script>
 <script src="rig.js?v=12182330"></script>
-<script src="hero.js?v=12182300"></script>
+<script src="hero.js?v=12190200"></script>
 <script src="models/shade.js?v=12181950"></script>
 <script src="models/spitter.js?v=12181950"></script>
 <script src="models/moth.js?v=12181950"></script>
@@ -736,7 +736,7 @@ function warm(){const tmp=[],p=S.p,put=(v,i)=>{v.position.set(p.x/U+(i%6-2.5)*.9
  for(const v of tmp)scene3.remove(v);try{if(G?.set&&old)G.set(old[0],old[1])}catch(e){}}
 /* the two full-set outfits swap in a whole new body; build their shaders once they have loaded */
 function warmSuits(){const G=heroPose?.H?.gear;if(!G?.kit)return;const p=S.p,tr=S.trail;
- try{for(const eq of[{hood:'cowl',cloak:'pmantle',gloves:'awraps'},{hood:'khood',cloak:'kcoat',gloves:'kgaunt'}]){G.kit(eq);R3.compile(scene3,eye);S.trail=[{x:p.x,y:p.y+60,a:0,hot:false,t:.3,T:.38,ph:0,g:true}];draw(0,0)}}catch(e){}
+ try{for(const eq of[{hood:'cowl',cloak:'pmantle',gloves:'awraps'},{hood:'khood',cloak:'kcoat',gloves:'kgaunt'},{hood:'veil',cloak:'kcoat',gloves:'fists'},{hood:'bhelm',cloak:'pmantle',gloves:'cgloves'}]){G.kit(eq);R3.compile(scene3,eye);S.trail=[{x:p.x,y:p.y+60,a:0,hot:false,t:.3,T:.38,ph:0,g:true}];draw(0,0)}}catch(e){}
  S.trail=tr;try{G.kit(S.eq||{})}catch(e){}}
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();try{if(checkpoint&&mode!=='end')sessionStorage.setItem('lt-resume',JSON.stringify(checkpoint))}catch(x){}
  const m=document.createElement('div');m.textContent='The graphics card reset. Reloading your night...';m.style.cssText='position:fixed;inset:0;display:grid;place-items:center;background:#0d060c;color:#f3dcae;font:20px Georgia,serif;z-index:99';document.body.append(m);setTimeout(()=>location.reload(),1200)});
