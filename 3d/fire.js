@@ -22,7 +22,8 @@
   float nz(vec3 p){vec3 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);
    return mix(mix(mix(dot(h3(i),f),dot(h3(i+vec3(1,0,0)),f-vec3(1,0,0)),u.x),mix(dot(h3(i+vec3(0,1,0)),f-vec3(0,1,0)),dot(h3(i+vec3(1,1,0)),f-vec3(1,1,0)),u.x),u.y),
               mix(mix(dot(h3(i+vec3(0,0,1)),f-vec3(0,0,1)),dot(h3(i+vec3(1,0,1)),f-vec3(1,0,1)),u.x),mix(dot(h3(i+vec3(0,1,1)),f-vec3(0,1,1)),dot(h3(i+vec3(1,1,1)),f-vec3(1,1,1)),u.x),u.y),u.z);}
-  float seedOf(){return fract(dot(modelMatrix[3].xyz,vec3(12.9898,7.233,3.71))*.618)*40.;}`;
+  uniform float uSeed;
+  float seedOf(){return uSeed;}`;
  /* flame body: a teardrop whose surface is pushed by rising noise; the tip flickers and sways most */
  const BODY_V=NOISE+`
   uniform float uTime,uPow,uWild;uniform vec2 uWind;varying float vH;varying float vRim;varying float vN;varying vec3 vP;varying float vS;
@@ -119,6 +120,8 @@
   for(const o of [outer,core,emb])o.frustumCulled=false;
   g.add(core,outer,emb);g.scale.setScalar(size);
   g.outer=outer;g.core=core;g.embers=emb;
+  /* each fire gets its own fixed flicker rhythm when made (it used to come from its position, which made moving fires stutter) */
+  {const sd=Math.random()*40;for(const m of [om,cm,em])m.uniforms.uSeed={value:sd}}
   g.setPower=p=>{for(const m of [om,cm,em])m.uniforms.uPow.value=p;outer.visible=core.visible=p>.02;return g};
   g.setWind=(x,z)=>{for(const m of [om,cm,em])m.uniforms.uWind.value.set(x,z);return g};
   g.dispose=()=>{om.dispose();cm.dispose();em.dispose()};
