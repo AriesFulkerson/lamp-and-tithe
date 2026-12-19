@@ -96,17 +96,17 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 <script src="models/lamp-korr.js?v=12182200"></script>
 <script src="models/lamplighter.js?v=12180640"></script>
 <script src="rig.js?v=12182100"></script>
-<script src="hero.js?v=12182015"></script>
+<script src="hero.js?v=12182300"></script>
 <script src="models/shade.js?v=12181950"></script>
 <script src="models/spitter.js?v=12181950"></script>
 <script src="models/moth.js?v=12181950"></script>
 <script src="models/husk.js?v=12181950"></script>
-<script src="models/snuffer.js?v=12180640"></script>
+<script src="models/snuffer.js?v=12182300"></script>
 <script src="models/wick.js?v=12181950"></script>
 <script src="models/knight.js?v=12182100"></script>
 <script src="models/thief.js?v=12182100"></script>
-<script src="models/abbot.js?v=12180640"></script>
-<script src="models/kiln.js?v=12180640"></script>
+<script src="models/abbot.js?v=12182300"></script>
+<script src="models/kiln.js?v=12182300"></script>
 <script src="models/bellringer.js?v=12180640"></script>
 <script src="models/organist.js?v=12180640"></script>
 <script src="models/cantor.js?v=12180640"></script>
@@ -114,7 +114,7 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 <script src="models/column.js?v=12180640"></script>
 <script src="models/wall.js?v=12180640"></script>
 <script src="models/floor.js?v=12180640"></script>
-<script src="foes.js?v=12182100"></script>
+<script src="foes.js?v=12182300"></script>
 <script src="shots.js?v=12182200"></script>
 <script>
 try{
@@ -572,9 +572,9 @@ const fireP=pool(()=>flame3('#ff6a26',.5)),trailP=pool(()=>{const g=flame3('#ffb
  /* an afterimage of the Meshy body: the same mesh with a frozen copy of its bones, plus a frozen cape */
  const g=new T.Group(),a=H.skin.skeleton,k=new T.Skeleton(a.bones,a.boneInverses),b=new T.SkinnedMesh(H.skin.geometry,mat);k.computeBoneTexture();k.update=()=>{};b.bind(k,new T.Matrix4());b.frustumCulled=false;
  /* the new Lamplighter's cape is part of his body, so a separate cape copy is only made when the model has one */
- g.add(b);if(H.cape){const cg=new T.BufferGeometry();cg.setIndex(H.cape.geometry.index);cg.setAttribute('position',H.cape.geometry.attributes.position.clone());const c=new T.Mesh(cg,mat);c.matrixAutoUpdate=false;c.frustumCulled=false;g.add(c);g.c=c}g.mat=mat;g.k=k;return g});
+ g.b=b;g.body=H.skin;g.add(b);if(H.cape){const cg=new T.BufferGeometry();cg.setIndex(H.cape.geometry.index);cg.setAttribute('position',H.cape.geometry.attributes.position.clone());const c=new T.Mesh(cg,mat);c.matrixAutoUpdate=false;c.frustumCulled=false;g.add(c);g.c=c}g.mat=mat;g.k=k;return g});
 if(heroPose?.H)heroPose.H.cape=heroPose.H.root.children.find(c=>c.lift);
-function freeze3(f){const H=heroPose.H,k=H.skin.skeleton;hero3.updateMatrixWorld(true);k.update();f.snap={b:k.boneMatrices.slice(0,k.bones.length*16),c:H.cape?.geometry.attributes.position.array.slice(),m:H.cape?.matrixWorld.clone()}}
+function freeze3(f){const H=heroPose.H,body=H.gear?.body?.()||H.skin,k=body.skeleton;hero3.updateMatrixWorld(true);k.update();f.snap={body,b:k.boneMatrices.slice(0,k.bones.length*16),c:H.cape?.geometry.attributes.position.array.slice(),m:H.cape?.matrixWorld.clone()}}
 hero3.rotation.order='YXZ';
 const bits=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial(),260);bits.frustumCulled=false;bits.setColorAt(0,new T.Color('#fff'));scene3.add(bits);
 const tc=new T.Color(),tm=new T.Matrix4(),tv=new T.Vector3(),ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),-.6),ndc=new T.Vector2();
@@ -645,7 +645,7 @@ function draw(t,dt){
  ringP(S.fx.filter(f=>f.ring),(m,f)=>{m.position.x=f.x/U;m.position.z=f.y/U;m.scale.setScalar(Math.max(.01,f.r/U*(1.02-Math.max(0,f.t))));m.material.color.set(f.c);m.material.opacity=clamp(f.t*2,0,1)});
  fireP(S.fires,(m,f)=>{const q=Math.min(1,f.t/.5,(f.T-f.t)*4+.2);m.position.set(f.x/U,.05,f.y/U);m.scale.set(.42*q,.5*q*fl(f.ph),.42*q)});
  trailP(S.trail,(m,f)=>{const q=f.t/f.T,w=(f.hot?1.5:.8)*Math.sqrt(q);m.position.set(f.x/U+Math.sin(f.ph)*.09,.28+(1-q)*.25,f.y/U+Math.cos(f.ph)*.09);m.scale.set(w,w*(1.1+(calm?0:Math.sin(t*26+f.ph)*.2)),w);m.outer.material.color.set(f.hot?'#ff5a1f':'#ffb04d');m.children[2].material=haloMat(f.hot?'#ff6a26':'#ffc46a',f.hot?.3:.25)});
- ghostP(S.trail.filter(f=>f.g),(m,f)=>{if(m.k){if(!f.snap)freeze3(f);if(m.f!==f){m.f=f;m.k.boneMatrices.set(f.snap.b);m.k.boneTexture.needsUpdate=true;if(m.c&&f.snap.c){const q=m.c.geometry.attributes.position;q.array.set(f.snap.c);q.needsUpdate=true;m.c.matrix.copy(f.snap.m);m.c.matrixWorldNeedsUpdate=true}}}
+ ghostP(S.trail.filter(f=>f.g),(m,f)=>{if(m.k){if(!f.snap)freeze3(f);if(m.f!==f){m.f=f;if(m.b&&f.snap.body&&m.body!==f.snap.body){const bd=f.snap.body,a=bd.skeleton,k=new T.Skeleton(a.bones,a.boneInverses);k.computeBoneTexture();k.update=()=>{};m.k.dispose();m.b.geometry=bd.geometry;m.b.bind(k,bd.bindMatrix.clone());m.k=k;m.body=bd}m.k.boneMatrices.set(f.snap.b);m.k.boneTexture.needsUpdate=true;if(m.c&&f.snap.c){const q=m.c.geometry.attributes.position;q.array.set(f.snap.c);q.needsUpdate=true;m.c.matrix.copy(f.snap.m);m.c.matrixWorldNeedsUpdate=true}}}
   else{m.position.set(f.x/U,0,f.y/U);m.rotation.set(.5,Math.PI/2-f.a,0,'YXZ')}m.mat.color.set(f.hot?'#b0430f':'#8a5c2c');m.mat.opacity=.45*f.t/f.T});
  let n=0;for(const f of S.fx)if(!f.ring&&!f.word&&n<260){f.h=Math.max(.04,(f.h??.8)+(f.vh=(f.vh??rnd(1,3.5))-9*dt)*dt);const s=f.r/U*1.1*clamp(f.t*3,.1,1);tm.makeScale(s,s,s).setPosition(f.x/U,f.h,f.y/U);bits.setMatrixAt(n,tm);bits.setColorAt(n++,tc.set(f.c))}bits.count=n;bits.instanceMatrix.needsUpdate=true;bits.instanceColor.needsUpdate=true;
  R3.render(scene3,eye);overlay(t)}
@@ -734,12 +734,16 @@ function warm(){const tmp=[],p=S.p,put=(v,i)=>{v.position.set(p.x/U+(i%6-2.5)*.9
  /* a dash afterimage too: draw one frame with a fake afterimage in the trail, then drop it */
  try{const tr=S.trail;S.trail=[{x:p.x,y:p.y+60,a:0,hot:false,t:.3,T:.38,ph:0,g:true}];const sh=S.shots,bo=S.bolts;S.shots=[0,1,2].map(g=>({x:p.x+40*g,y:p.y+80,vx:300,vy:0,c:GODS[g].rgb,by:g?'lamp':'you'}));S.bolts=[{x:p.x,y:p.y+120,vx:-200,vy:0,c:'255,95,146'}];draw(0,0);S.trail=tr;S.shots=sh;S.bolts=bo}catch(e){}
  for(const v of tmp)scene3.remove(v);try{if(G?.set&&old)G.set(old[0],old[1])}catch(e){}}
+/* the two full-set outfits swap in a whole new body; build their shaders once they have loaded */
+function warmSuits(){const G=heroPose?.H?.gear;if(!G?.kit)return;const p=S.p,tr=S.trail;
+ try{for(const eq of[{hood:'cowl',cloak:'pmantle',gloves:'awraps'},{hood:'khood',cloak:'kcoat',gloves:'kgaunt'}]){G.kit(eq);R3.compile(scene3,eye);S.trail=[{x:p.x,y:p.y+60,a:0,hot:false,t:.3,T:.38,ph:0,g:true}];draw(0,0)}}catch(e){}
+ S.trail=tr;try{G.kit(S.eq||{})}catch(e){}}
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();try{if(checkpoint&&mode!=='end')sessionStorage.setItem('lt-resume',JSON.stringify(checkpoint))}catch(x){}
  const m=document.createElement('div');m.textContent='The graphics card reset. Reloading your night...';m.style.cssText='position:fixed;inset:0;display:grid;place-items:center;background:#0d060c;color:#f3dcae;font:20px Georgia,serif;z-index:99';document.body.append(m);setTimeout(()=>location.reload(),1200)});
 function start(d){try{const r=sessionStorage.getItem('lt-resume');if(r){sessionStorage.removeItem('lt-resume');const c=JSON.parse(r);if(c&&c.night)d=c}}catch(x){}scene();if(d&&d.night){load(d);pause()}requestAnimationFrame(loop);
  /* after the title has drawn once, and again once the Meshy staffs have loaded */
- setTimeout(()=>{warm();(window.STAFFS_READY||Promise.resolve()).then(()=>setTimeout(warm,50))},120)}
-window.__lt={R3,scene3,eye,spawn,shard,give,enterZone,setZone,openChest,nearChest,bossEnd,ZONES,control,pollPad,draw,hurt,load,get dev(){return dev},get S(){return S},get mode(){return mode},step,plant,tithe,dash,begin,startNight,near,glow,tier,maxL,D};
+ setTimeout(()=>{warm();(window.STAFFS_READY||Promise.resolve()).then(()=>setTimeout(warm,50));(window.OUTFITS_READY||Promise.resolve()).then(()=>setTimeout(warmSuits,80))},120)}
+window.__lt={get hp(){return heroPose},R3,scene3,eye,spawn,shard,give,enterZone,setZone,openChest,nearChest,bossEnd,ZONES,control,pollPad,draw,hurt,load,get dev(){return dev},get S(){return S},get mode(){return mode},step,plant,tithe,dash,begin,startNight,near,glow,tier,maxL,D};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>checkpoint&&mode!=='end'?checkpoint:{});
 if(hot?.ready)hot.ready(start);else start(hot?.data??{});
 }catch(e){console.error(e);document.getElementById('title').hidden=true;document.getElementById('fail').hidden=false}
