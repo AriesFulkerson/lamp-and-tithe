@@ -38,7 +38,7 @@ function heroPose(p,dt,t,fl,dead,k){const{S,mode}=now(),H=HERO,A=H.act,ease=1-Ma
  H.hold+=((st==='Dead'||st==='Roll_Dodge_1'||st==='mage_soell_cast_7'||st==='Hit_Reaction'?0:1)-H.hold)*ease;
  const b=H.bone,K=heroGear.K;if(H.hold>.01){/* turn the chest back toward the aim, then the arms hold the staff and the book */
   b.Spine.parent.getWorldQuaternion(hq2);hq.setFromAxisAngle(hup,-H.legs*H.hold);const inv=hq2.clone().invert();b.Spine.quaternion.premultiply(inv.multiply(hq).multiply(hq2));
-  const f=clamp(p.cd/.2,0,1),sway=calm?0:Math.sin(t*(go?11:2))*.05;b.Head.parent.getWorldQuaternion(hq2);hv.set(1,0,0).applyQuaternion(hero3.quaternion);hq.setFromAxisAngle(hv,-.42*H.w.Idle_3*H.hold);b.Head.quaternion.premultiply(hq2.clone().invert().multiply(hq).multiply(hq2));
+  const f=clamp(p.cd/.2,0,1),sway=calm?0:Math.sin(t*(go?11:2))*.05;b.Head.parent.getWorldQuaternion(hq2);hv.set(1,0,0).applyQuaternion(hero3.quaternion);hq.setFromAxisAngle(hv,-K.headTilt*H.w.Idle_3*H.hold);b.Head.quaternion.premultiply(hq2.clone().invert().multiply(hq).multiply(hq2));
   /* the staff is carried at his side and swung forward on an attack; the book is held against his hip */
   point3(b.RightArm,-.3,-1+f*.55,.22+f*.7,H.hold*.95);point3(b.RightForeArm,-.06,-.12+f*.35+sway,1,H.hold*.95);
   point3(b.LeftArm,.3,-1,.22,H.hold*.9);point3(b.LeftForeArm,K.fore[0],K.fore[1],K.fore[2],H.hold*.9)}
@@ -73,7 +73,7 @@ function heroGear(T,H,hero3,{merge,G,flame3,sprite}){
  bookH.add(book,P([[G.cyl(.019,.019,.24,10),'#4a2a1a',[0,0,0],[0,0,Math.PI/2]],...[-1,1].map(e=>[G.box(.03,.19,.008),'#4a2a1a',[e*.1,.09,0],[0,0,e*.3]]),...[-1,1].map(e=>[G.cyl(.012,.012,.012,8),gold,[e*.072,.16,0],[Math.PI/2,0,0]])]));grip.Left.g.add(bookH);
  /* tuning: where each prop sits in its fist (offset from the curled middle finger), and how far each finger joint bends (1 is the knuckle, 3 the tip) */
  /* the detailed Lamplighter (2026-12-18) is modeled with open hands, so every finger curls into a fist around the staff and the book strap */
- const K=heroGear.K={staff:[0,-.08,.035],staffTilt:[2,6],book:[0,-.1,.045],bookTilt:[8,14],curlR:[1.3,1.5,1.1],curlL:[1.3,1.5,1.1],thumbR:[1,.8,.5],thumbL:[1,.8,.5],thumbAxis:[0,0,1],fore:[.1,-1,.15],bookY:[0,-1,0],bookZ:[-1,0,0],
+ const K=heroGear.K={staff:[0,-.08,-.035],staffTilt:[2,6],book:[0,-.1,.045],bookTilt:[8,14],curlR:[1.3,1.5,1.1],curlL:[1.3,1.5,1.1],thumbR:[1,.8,.5],thumbL:[1,.8,.5],thumbAxis:[0,0,1],headTilt:.1,fore:[.1,-1,.15],bookY:[0,-1,0],bookZ:[-1,0,0],
   /* each Meshy staff, in its own units (it stands y -.95 .. .95): k scale, grip = the height held in the fist, lan = lantern middle, lw = lantern half-width */
   tiers:[{m:'staff_ash',k:.9,grip:-.1,lan:.65,lw:.09},{m:'staff_ember',k:.9,grip:-.1,lan:.47,lw:.17},{m:'staff_pyre',k:.9,grip:-.1,lan:.56,lw:.12}]};
  const qa=new T.Quaternion(),qb=new T.Quaternion(),qh=new T.Quaternion(),xa=new T.Vector3(1,0,0),ta=new T.Vector3(),M=new T.Matrix4(),bx=V(),by=V(),bz=V();
