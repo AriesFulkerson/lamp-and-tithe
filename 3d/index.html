@@ -103,7 +103,7 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 <script src="models/lamp-vael.js?v=12182200"></script>
 <script src="models/lamp-ysme.js?v=12182200"></script>
 <script src="models/lamp-korr.js?v=12182200"></script>
-<script src="models/lamplighter.js?v=12191301"></script>
+<script src="models/hero-blender.js?v=12201001"></script>
 <script src="rig.js?v=12182330"></script>
 <script src="hero.js?v=12191301"></script>
 <script src="models/shade.js?v=12181950"></script>
@@ -604,6 +604,8 @@ const hero3=new T.Group();{const b=mesh(GEO.hero),e=mesh(eyesGeo(.07,1.2,.27,.03
  const l=mesh(GEO.foot),r=mesh(GEO.foot);l.position.set(-.13,.08,0);r.position.set(.13,.08,0);hero3.add(b,e,arm,l,r);hero3.u={b,arm,l,r,f};scene3.add(hero3)}
 /* The Meshy Lamplighter lives in hero.js. Without it the stand-in body is used. */
 const heroPose=window.heroBody?heroBody({T,U,TAU,G,hero3,flame3:live3,sprite,mesh,merge,paint,clamp,turn:(o,a,k)=>turn(o,a,k),calm,now:()=>({S,mode})}):null;
+/* the Blender Lamplighter's candle head gets a live flame on its wick (the model file says where the wick is) */
+if(heroPose?.H&&window.MODELS?.hero?.wick){const H=heroPose.H,k=H.skin.skeleton,B=k.boneInverses[k.bones.indexOf(H.bone.Head)],f=live3('#ffc46a',.16);f.position.fromArray(MODELS.hero.wick).applyMatrix4(B);f.quaternion.setFromRotationMatrix(B);H.bone.Head.add(f);H.wickF=f}
 /* an enemy's body: its own model, or a base kind's body plus a few extras; marked enemies stand in a colored glow */
 function elite3(e){const own=FOES&&FOES.make(e.k,e),v=own||foe3(BASE[e.k]||e.k),w=v.u;if(!own&&BASE[e.k])w.base=BASE[e.k];
  if(e.k==='wick'){w.belly=sprite('#ffb04d',1,.7);w.belly.position.set(0,.75,.15);v.add(w.belly)}
