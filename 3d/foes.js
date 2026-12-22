@@ -14,8 +14,10 @@ function foeKit(T){
  const M=window.MODELS||{},buf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer,texs={},geos={};
  const tex=(k,m)=>{if(!texs[k]){const x=new T.TextureLoader().load(m.map);x.encoding=T.sRGBEncoding;x.flipY=false;x.anisotropy=8;texs[k]=x}return texs[k]};
  /* still models (pack_static.py): positions are in a 1-unit box centred on 0 */
- const geo=k=>{if(!geos[k]){const m=M[k],g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(buf(m.pos)),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(buf(m.nor)),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(buf(m.uv)),2));g.setIndex(new T.BufferAttribute(new Uint16Array(buf(m.idx)),1));g.computeBoundingBox();geos[k]=g}return geos[k]};
- const stdMat=(k,m)=>{const t=tex(k,m);return new T.MeshStandardMaterial({map:t,emissiveMap:t,emissive:new T.Color(.16,.16,.16),roughness:.8,metalness:0})};
+ const geo=k=>{if(!geos[k]){const m=M[k],g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(buf(m.pos)),3));g.setAttribute('normal',m.bones?new T.BufferAttribute(new Int16Array(buf(m.nor)),3,true):new T.BufferAttribute(new Float32Array(buf(m.nor)),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(buf(m.uv)),2));g.setIndex(new T.BufferAttribute(new Uint16Array(buf(m.idx)),1));g.computeBoundingBox();geos[k]=g}return geos[k]};
+ const stdMat=(k,m)=>{const t=tex(k,m),q=new T.MeshStandardMaterial({map:t,emissiveMap:t,emissive:new T.Color(.16,.16,.16),roughness:.8,metalness:0});rigMaps(T,m,q);return q};
+ /* enemies registered by the zone files: k -> {model,h,hover,sway,walk,near,pose} */
+ const DEF={};const define=(k,d)=>{DEF[k]=d};
  /* a vertex bend shared by the body and its shadow: uT = time, uF = wing beat */
  const bend=(mat,code,u)=>{mat.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader='uniform float uT;uniform float uF;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+code)};mat.customProgramCacheKey=()=>code;return mat};
  /* robe hem: the lower body drifts like cloth (model units, y -.5 .. .5) */
@@ -31,7 +33,7 @@ function foeKit(T){
  /* sizes in game units: the stand-ins were about this big */
  /* elites are drawn bigger by the game (e.sz: wick 1.45 and growing, knight 1.15, thief 1.1), so these are their sizes before that */
  /* bosses: model and height before the game's e.sz (Abbot .85, Kiln-Mother .9, Bellringer 1.05, Organist .9); the name decides */
- const BOSS={abbot:4.2,kiln:4,bellringer:4.2,organist:4.6,cantor:4.8},bossOf=x=>{const n=((x&&(x.b||x).n)||'').toLowerCase();return Object.keys(BOSS).find(b=>n.includes(b)&&M[b])};
+ const BOSS={abbot:4.2,kiln:4,bellringer:4.2,organist:4.6,cantor:4.8},bossOf=x=>{const q=x&&(x.b||x);if(q?.model&&M[q.model])return q.model;const n=((x&&(x.b||x).n)||'').toLowerCase();return Object.keys(BOSS).find(b=>n.includes(b)&&M[b])};
  const H={shade:1.35,spit:2.3,moth:1.7,husk:2.1,boss:4.4,wick:1.35,knight:2.1,thief:1.6},key={shade:'shade',spit:'spitter',moth:'moth',husk:'husk',boss:'snuffer',wick:'wick',knight:'knight',thief:'thief'};
  /* a small candle flame: a glow card that always faces the camera */
  let flameTex;const flame=()=>{if(!flameTex){const c=document.createElement('canvas');c.width=32;c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(16,40,1,16,36,26);g.addColorStop(0,'rgba(255,250,220,1)');g.addColorStop(.3,'rgba(255,200,100,.9)');g.addColorStop(1,'rgba(255,120,30,0)');x.fillStyle=g;x.fillRect(0,0,32,64);flameTex=new T.CanvasTexture(c)}
@@ -48,10 +50,13 @@ function foeKit(T){
   const band=new T.Mesh(new T.TorusGeometry(.05,.015,8,16),brass);band.rotation.x=Math.PI/2;band.position.y=1.05;
   const cap=new T.Mesh(new T.SphereGeometry(.06,10,8),brass);cap.position.y=-1.07;
   for(const o of[pole,bell,band,cap]){o.castShadow=true;g.add(o)}g.mats=[brass,wood];return g}
- function make(k,e){const bn=k==='boss'?bossOf(e):null,name=bn||key[k];if(!name||!M[name])return null;const g=new T.Group(),u=g.u={k,fk:true,paint:[],eyes:new T.Object3D(),mats:[]};
-  if(k==='husk'||k==='boss'||k==='knight'||k==='thief'){const R=loadRig(T,M[name],bn?BOSS[bn]:H[k]);R.mat.emissiveMap=R.mat.map;R.mat.emissive=new T.Color(.16,.16,.16);u.R=R;u.mats.push(R.mat);g.add(R.root);
+ function make(k,e){const df=DEF[k],bn=k==='boss'?bossOf(e):null,name=bn||key[k]||df?.model,bd=k==='boss'?(e?.b||e):null;if(!name||!M[name])return null;const g=new T.Group(),u=g.u={k,fk:true,paint:[],eyes:new T.Object3D(),mats:[]};
+  if(df&&!M[name].bones){const S=still(name,...(df.sway==='robe'?[SWAY]:df.sway==='flap'?[FLAP,FLAPN]:[])),b=new T.Group(),bb=geo(name).boundingBox,s=df.h/(bb.max.y-bb.min.y);S.me.scale.setScalar(s);S.me.position.y=-bb.min.y*s;u.S=S;u.df=df;u.mats.push(S.m);b.add(S.me);g.add(b);u.body=b;return g}
+  if(k==='husk'||k==='boss'||k==='knight'||k==='thief'||df){const R=loadRig(T,M[name],bn?(BOSS[bn]||bd?.h||4.4):df?df.h:H[k]);if(!R.mat.userData.glow){R.mat.emissiveMap=R.mat.map;R.mat.emissive=new T.Color(.16,.16,.16)}u.R=R;u.df=df;u.walk=bn?bd?.walk||1.2:df?.walk||1.2;u.mats.push(R.mat);g.add(R.root);
    if(R.act.Punch_Forward_with_Both_Fists)R.act.Punch=R.act.Punch_Forward_with_Both_Fists;
-   u.cur=null;u.play=(n,f=.25,once)=>{if(u.cur===n)return;const a=R.act[n];a.reset();a.setLoop(once?T.LoopOnce:T.LoopRepeat);a.clampWhenFinished=!!once;a.fadeIn(f).play();if(u.cur)R.act[u.cur].fadeOut(f);u.cur=n};u.play(k==='thief'?'Running':'Walking',0);
+   /* a hand-made skeleton may leave some motions out */
+   {const any=R.clips.Walking||Object.values(R.clips)[0];for(const n of k==='boss'?['Walking','Cast','Kneel']:['Walking'])if(!R.clips[n]){R.clips[n]=any;const c=any.clone();c.name=n;R.act[n]=R.mixer.clipAction(c)}}
+   u.cur=null;u.play=(n,f=.25,once)=>{if(u.cur===n)return;const a=R.act[n];if(!a)return;a.reset();a.setLoop(once?T.LoopOnce:T.LoopRepeat);a.clampWhenFinished=!!once;a.fadeIn(f).play();if(u.cur)R.act[u.cur].fadeOut(f);u.cur=n};u.play(k==='thief'?'Running':'Walking',0);if(df)return g;
    if(k==='knight'){
     /* the game shows u.shield while the wax armor holds: here that lights the whole body a warm wax amber instead of a prop */u.shield=new T.Object3D();g.add(u.shield);
     /* a flame on each candle of the crown, riding the neck bone so they move with the body */
@@ -73,9 +78,9 @@ function foeKit(T){
  function pose(v,e,o){const w=v.u,dt=o.dt,br=o.br;
   /* a hit flashes the body white, a broken foe goes pale */
   const hit=e.hit>0?1:0;w.fl=Math.max(hit,(w.fl||0)-dt*8);
-  for(const m of w.mats){if(!m.map){m.emissiveIntensity=1+w.fl*2;continue}m.color.copy(br?pale:white);tmp.copy(dim);if(w.shield){w.wx=(w.wx||0)+((w.shield.visible&&!br?1:0)-(w.wx||0))*Math.min(1,dt*4);tmp.lerp(wax,w.wx*(.8+.2*Math.sin((o.t||0)*3)))}m.emissive.copy(tmp.lerp(white,w.fl*.85+(br?.12:0)))}
+  for(const m of w.mats){if(m.userData.glow){m.color.copy(br?pale:white);const q=1+w.fl*5;m.emissive.setRGB(q,q,q);continue}if(!m.map){m.emissiveIntensity=1+w.fl*2;continue}m.color.copy(br?pale:white);tmp.copy(dim);if(w.shield){w.wx=(w.wx||0)+((w.shield.visible&&!br?1:0)-(w.wx||0))*Math.min(1,dt*4);tmp.lerp(wax,w.wx*(.8+.2*Math.sin((o.t||0)*3)))}m.emissive.copy(tmp.lerp(white,w.fl*.85+(br?.12:0)))}
   const x=v.position.x,z=v.position.z,sp=w.px==null?0:Math.hypot(x-w.px,z-w.pz)/Math.max(dt,1e-3);w.px=x;w.pz=z;w.spd=(w.spd||0)+(sp-(w.spd||0))*Math.min(1,dt*6);
-  if(w.S){const S=w.S;S.u.uT.value=o.t+(e.ph||0);
+  if(w.S){const S=w.S;S.u.uT.value=o.t+(e.ph||0);if(w.df){const d=w.df;w.body.position.y=(d.hover||0)+o.bob*(d.hover?.12:.03);w.body.rotation.z=o.bob*.05;S.u.uF.value=Math.sin(e.ph*3.2)*.75+.15;if(d.pose)try{d.pose(v,e,o,w)}catch(x){}return}
    if(e.k==='moth'){w.body.position.y=1.1+o.bob*.16;S.u.uF.value=Math.sin(e.ph*3.2)*.75+.15;w.body.rotation.x=.12}
    else if(e.k==='wick'){/* floats; each gulp from a lamp swells the belly and tips the mouth down */
     const ate=(e.eat||0)>(w.ate??(e.eat||0))+1e-4;w.ate=e.eat||0;w.gulp=(w.gulp||0)+((ate?1:0)-(w.gulp||0))*Math.min(1,dt*5);const gp=w.gulp*(.5+.5*Math.sin(o.t*9));
@@ -86,7 +91,8 @@ function foeKit(T){
     if(e.k==='spit'){const q=clamp01((e.cd-2.05)/.25);w.body.rotation.x=-Math.sin(q*Math.PI)*.25;w.body.scale.set(1+q*.06,1-q*.05,1+q*.06)}}
    return}
   const R=w.R,P=o.p,pd=Math.hypot(P.x-e.x,P.y-e.y);
-  if(e.k==='husk'){if(br)w.play('Running',.2);else if(pd<e.r+(P.r||14)+30)w.play('Punch',.15);else w.play('Walking',.3);
+  if(w.df){const d=w.df,A=R.act,run=A.Running&&(br||w.spd>w.walk*1.9);if(e.stun>0&&o.S&&e.stun>o.S.t)A[w.cur].timeScale=0;else{if(!br&&A.Punch&&pd<e.r*(e.sz||1)+(P.r||14)+(d.near??30))w.play('Punch',.15);else w.play(run?'Running':'Walking',.25);if(A.Punch)A.Punch.timeScale=d.punch||1.3;A.Walking.timeScale=clamp(w.spd/w.walk,.35,2.2);if(A.Running)A.Running.timeScale=clamp(w.spd/(w.walk*2.4),.6,1.6)}v.position.y=(d.hover||0)+(d.hover?o.bob*.1:0)}
+  else if(e.k==='husk'){if(br)w.play('Running',.2);else if(pd<e.r+(P.r||14)+30)w.play('Punch',.15);else w.play('Walking',.3);
    R.act.Walking.timeScale=clamp(w.spd/1.2,.4,1.6);R.act.Running.timeScale=1.1}
   else if(e.k==='knight'){if(br)w.play('Running',.2);else if(pd<e.r*(e.sz||1)+(P.r||14)+30)w.play('Punch',.15);else w.play('Walking',.3);
    R.act.Walking.timeScale=clamp(w.spd/1.1,.4,1.5);R.act.Punch.timeScale=1.3;
@@ -100,15 +106,17 @@ function foeKit(T){
     else if(w.ak==='slam'&&!br){w.slamT=.7;A.Slam.time=1.8;A.Slam.timeScale=1}}
    if(A.Roar&&e.p2&&!w.roared&&!br){w.roared=1;w.roarT=2.4;A.Roar.reset().play();A.Roar.time=.3;A.Roar.timeScale=1.3}
    w.ak=ak;
-   const st=br?'Kneel':A.Slam&&(ak==='slam'||w.slamT>0)?'Slam':A.Charge&&(e.ch>0||ak==='charge')?'Charge':w.roarT>0?'Roar':(e.sum<1.2||(w.cur==='Cast'&&R.act.CastUp.time<R.act.CastUp.getClip().duration-.05))?'Cast':'Walking';
-   if(st!==w.cur){if(st==='Cast')R.act.CastUp.reset().play();if(st==='Kneel')R.act.Kneel.reset().play();if(st==='Charge')A.Charge.reset().play();w.cur=st}
+   const st=br?'Kneel':e.chn?(A[cap(e.chn.m.anim)]&&e.chn.m.anim!=='Cast'?cap(e.chn.m.anim):'Cast'):ak==='cast'?'Cast':ak==='roar'&&A.Roar?'Roar':A.Slam&&(ak==='slam'||w.slamT>0)?'Slam':A.Charge&&(e.ch>0||ak==='charge')?'Charge':w.roarT>0?'Roar':(e.sum<1.2||(w.cur==='Cast'&&R.act.CastUp.time<R.act.CastUp.getClip().duration-.05))?'Cast':'Walking';
+   if(st!==w.cur){if(st==='Cast')R.act.CastUp.reset().play();if(st==='Kneel')R.act.Kneel.reset().play();if(st==='Charge')A.Charge.reset().play();if(st==='Roar'&&w.roarT<=0){A.Roar.reset().play();A.Roar.time=.3;A.Roar.timeScale=1.6}w.cur=st}
+   if(st==='Cast'&&e.chn&&R.act.CastUp.time>=R.act.CastUp.getClip().duration-.05)R.act.CastUp.reset().play();
    if(st==='Charge')A.Charge.timeScale=e.ch>0?1.4:.35;
    const goal=st==='Kneel'?{Kneel:1}:st==='Cast'?{WalkLegs:1,CastUp:1}:st==='Walking'?{Walking:1}:{[st]:1},f=Math.min(1,dt*(st==='Slam'||st==='Charge'?12:6));
    for(const n in w.wt){w.wt[n]+=((goal[n]||0)-w.wt[n])*f;R.act[n].setEffectiveWeight(w.wt[n])}
-   const ka=R.act.Kneel;if(st==='Kneel'&&w.kneelAt&&ka.time>=w.kneelAt){ka.time=w.kneelAt;ka.paused=true}else ka.paused=false;
+   const ka=R.act.Kneel;{const b=e.b;if(b?.pose)w.bpose=b.pose}if(st==='Kneel'&&w.kneelAt&&ka.time>=w.kneelAt){ka.time=w.kneelAt;ka.paused=true}else ka.paused=false;
    /* stride check: this walk covers about 1.2 game units a second at full speed */
-   R.act.Walking.timeScale=R.act.WalkLegs.timeScale=clamp(w.spd/1.2,.3,1.4)}
-  R.mixer.update(dt);
+   R.act.Walking.timeScale=R.act.WalkLegs.timeScale=clamp(w.spd/(w.walk||1.2),.3,1.6)}
+  /* take back last frame's flinch: the mixer only rewrites a bone when its motion changes */if(w.fqOn){R.bone.Spine.quaternion.copy(w.fq);w.fqOn=0}
+  R.mixer.update(dt);if(w.df?.pose)try{w.df.pose(v,e,o,w)}catch(x){if(!w.df.bad){w.df.bad=1;console.error('pose error',x)}}if(w.bpose)try{w.bpose(v,e,o,w)}catch(x){if(!w.bpose.bad){w.bpose.bad=1;console.error('pose error',x)}}
   /* the thief runs with the stolen lamp (the game's w.carry) hanging from its right hand */
   if(w.hand&&w.carry){v.updateMatrixWorld(true);R.bone.RightHand.getWorldPosition(w.hand);v.worldToLocal(w.hand);
    if(w.carry!==w.top?.c){w.carry.rotation.set(0,0,0);w.carry.position.set(0,0,0);v.updateMatrixWorld(true);const b=new T.Box3().setFromObject(w.carry);w.top={c:w.carry,h:(b.max.y-v.getWorldPosition(new T.Vector3()).y)/v.scale.y}}
@@ -119,7 +127,8 @@ function foeKit(T){
    /* grip point: past the wrist, inside the closed fist */
    w.st.position.copy(w.hand).addScaledVector(fw,.42/L*R.root.scale.x*.35);const lean=br?.3:w.cur==='Cast'||w.cur==='Slam'?.25:w.cur==='Charge'?.6:.1,side=clamp(-fw.x/L*.5,-.35,.35);w.lean=(w.lean??lean)+(lean-(w.lean??lean))*Math.min(1,dt*5);w.side=(w.side??side)+(side-(w.side??side))*Math.min(1,dt*8);w.st.rotation.set(w.lean,0,w.side)}
   /* a short flinch on a hit, laid over whatever motion is playing */
-  if(w.fl>0&&R.bone.Spine)R.bone.Spine.rotateX(-w.fl*.25)}
+  if(w.fl>0&&R.bone.Spine){(w.fq=w.fq||new T.Quaternion()).copy(R.bone.Spine.quaternion);w.fqOn=1;R.bone.Spine.rotateX(-w.fl*.25)}}
+ const cap=n=>n?n[0].toUpperCase()+n.slice(1).toLowerCase():'';
  const clamp01=x=>x<0?0:x>1?1:x,clamp=(x,a,b)=>x<a?a:x>b?b:x;
  /* arena pieces */
  function column(R,ht){const S=still('column'),bb=geo('column').boundingBox,me=S.me;me.scale.set(R*2.2/(bb.max.x-bb.min.x),ht/(bb.max.y-bb.min.y),R*2.2/(bb.max.z-bb.min.z));me.position.y=-bb.min.y*me.scale.y;return me}
@@ -130,8 +139,18 @@ function foeKit(T){
   const part=a=>{const q=new T.BufferGeometry();for(const n of['position','normal','uv'])q.setAttribute(n,G.attributes[n]);q.setIndex(a);return q},m=stdMat('chest',M.chest),s=.9/(bb.max.x-bb.min.x);
   m.side=T.DoubleSide;const g=new T.Group(),body=new T.Mesh(part(lo),m),lidM=new T.Mesh(part(hi),m),lid=new T.Group();body.castShadow=lidM.castShadow=true;body.receiveShadow=true;
   body.scale.setScalar(s);body.position.y=-bb.min.y*s;lid.position.set(0,(seam-bb.min.y)*s,bb.min.z*s);lidM.scale.setScalar(s);lidM.position.set(0,-seam*s,-bb.min.z*s);lid.add(lidM);g.add(body,lid);g.lid=lid;g.mats=[m];return g}
- function floor(w,d,tile=4){/* one instanced mesh of floor tiles, each turned a random quarter so the cracks don't repeat */
-  const g=geo('floor'),bb=g.boundingBox,nx=Math.ceil(w/tile),nz=Math.ceil(d/tile),m=stdMat('floor',M.floor),me=new T.InstancedMesh(g,m,nx*nz),q=new T.Object3D(),s=tile/(bb.max.x-bb.min.x);
-  let i=0;for(let a=0;a<nx;a++)for(let b=0;b<nz;b++){q.position.set((a+.5)*tile,-bb.max.y*s*.6,(b+.5)*tile);q.rotation.set(0,((a*7+b*13)%4)*Math.PI/2,0);q.scale.set(s*1.03,s*.6,s*1.03);q.updateMatrix();me.setMatrixAt(i++,q.matrix)}
-  me.receiveShadow=true;return me}
- return{make,pose,column,wall,floor,staff,chest}}
+ /* any still model by name: one standing on the floor, or many drawn at once (places in game pixels) */
+ function prop(k,h){if(!M[k])return null;const S=still(k),bb=geo(k).boundingBox,s=h/(bb.max.y-bb.min.y),g=new T.Group();S.me.scale.setScalar(s);S.me.position.y=-bb.min.y*s;g.add(S.me);g.me=S.me;return g}
+ const im={};function inst(k,list,shadow){const G=geo(k),bb=G.boundingBox,mt=im[k]||(im[k]=stdMat(k,M[k])),me=new T.InstancedMesh(G,mt,list.length),q=new T.Object3D(),H=bb.max.y-bb.min.y,Wd=bb.max.x-bb.min.x;
+  list.forEach((o,i)=>{const s=o.h/H,sx=o.R?o.R*2.2/Wd:o.L?o.L/Wd:s,sz=o.R?o.R*2.2/(bb.max.z-bb.min.z):s;q.position.set(o.x/40,-bb.min.y*s+(o.lift||0),o.y/40);q.rotation.set(0,o.ry||0,0);q.scale.set(sx,s,sz);q.updateMatrix();me.setMatrixAt(i,q.matrix)});
+  me.frustumCulled=false;me.castShadow=!!shadow;me.receiveShadow=true;return me}
+ /* leaving a zone: give its pictures back to the graphics card. They load again by themselves if needed */
+ function free(names){for(const k of names){const m=M[k];if(!m)continue;for(const t of[m._t,m._nmap,m._emap,texs[k]])t?.dispose?.();m._g?.dispose?.();geos[k]?.dispose?.();im[k]?.dispose?.()}}
+ function floor(w,d,tile=4,fk='floor'){/* one instanced mesh of floor tiles, each turned a random quarter so the cracks don't repeat */
+  const g=geo(fk),bb=g.boundingBox,nx=Math.ceil(w/tile),nz=Math.ceil(d/tile),m=stdMat(fk,M[fk]),out=new T.Group(),N=10,q=new T.Object3D(),s=tile/(bb.max.x-bb.min.x);
+  /* in blocks of 10 by 10 tiles, so the graphics card skips the blocks that are off screen */
+  for(let A=0;A<nx;A+=N)for(let B=0;B<nz;B+=N){const x1=Math.min(nx,A+N),z1=Math.min(nz,B+N),g2=new T.BufferGeometry();g2.index=g.index;for(const n in g.attributes)g2.setAttribute(n,g.attributes[n]);g2.boundingBox=bb;g2.boundingSphere=new T.Sphere(new T.Vector3((A+x1)/2*tile,0,(B+z1)/2*tile),Math.hypot(x1-A,z1-B)*tile/2+1);
+   const me=new T.InstancedMesh(g2,m,(x1-A)*(z1-B));let i=0;for(let a=A;a<x1;a++)for(let b=B;b<z1;b++){q.position.set((a+.5)*tile,-bb.max.y*s*.6,(b+.5)*tile);q.rotation.set(0,((a*7+b*13)%4)*Math.PI/2,0);q.scale.set(s*1.03,s*.6,s*1.03);q.updateMatrix();me.setMatrixAt(i++,q.matrix)}
+   me.receiveShadow=true;me.frustumCulled=true;out.add(me)}
+  return out}
+ return{make,pose,column,wall,floor,staff,chest,define,prop,inst,free}}

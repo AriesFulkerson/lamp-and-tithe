@@ -1,2 +1,9 @@
 concepts/chr6/
 concepts/_ref/
+tools/blender/out/
+tools/blender/__pycache__/
+tools/blender/*.blend*
+tools/blender/render_*.png
+tools/blender/hero_*
+tools/shots/
+__pycache__/

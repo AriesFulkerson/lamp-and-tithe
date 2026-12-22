@@ -159,7 +159,7 @@ function heroGear(T,H,hero3,{merge,G,flame3,sprite}){
  const dv=(u,c)=>{if(c){const k=new T.Color(c).convertSRGBToLinear();u.value.set(k.r,k.g,k.b,1)}else u.value.w=0};
  function kit(eq){eq=eq||{};const k=[eq.hood,eq.cloak,eq.gloves].join();if(k===kk)return;kk=k;lastEq=eq;const D=H.dye||{};
   /* a piece from a set with its own outfit model shows that outfit's part of the body; other pieces dye his own body and add small parts */
-  const src=['cloak','hood','gloves'].map(sl=>{const st=SETOF[eq[sl]];return st?outfit(st):null}),h=src[1]?null:HOOD[eq.hood],g=src[2]?null:GLOVE[eq.gloves],c=src[0]?null:CAPE[eq.cloak];
+  const src=['cloak','hood','gloves'].map(sl=>{const st=SETOF[eq[sl]];return st?outfit(st):null}),ZI=window.LTZ?.items||{},zc=id=>ZI[id]?.col&&{c:ZI[id].col,m:()=>[]},h=src[1]?null:HOOD[eq.hood]||zc(eq.hood),g=src[2]?null:GLOVE[eq.gloves]||zc(eq.gloves),c=src[0]?null:CAPE[eq.cloak]||(ZI[eq.cloak]?.col?[ZI[eq.cloak].col,ZI[eq.cloak].trim||'#c9a45a']:null);/* zone gear brings its own color */
   parts(H.skin);show(H.skin,src.map(x=>!x));for(const n in outs)show(outs[n],src.map(x=>x===outs[n]));
   api.suit=src[0]&&src[0]===src[1]&&src[1]===src[2]?Object.keys(outs).find(n=>outs[n]===src[0]):'';
   head.clear();if(h)for(const o of h.m())head.add(o);

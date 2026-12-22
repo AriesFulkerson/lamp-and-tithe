@@ -133,7 +133,7 @@ Each zone lists its name, its look, the enemies and elites it adds, its boss, an
 - Spared: "He sinks back under the water, humming. The bells above you shiver once."
 - Killed: "The song stops. For the first time in a long time, the Choir is silent."
 
-### 3. The Tallow Market
+### 3. The Tallow Market *(in game)*
 *The city where light was bought and sold. Candles are made from anything that burns, including people.* Waxy yellow light, dripping stalls, hanging chandeliers.
 **New enemies:** Wax Hounds (fast; they melt in Vael glow). **Elites:** more Tallow Knights; the Price-Taker (asks a light toll to pass).
 **Boss: The Chandler.** He makes the finest candles in the world. He's always looking for new wicks.
@@ -149,7 +149,7 @@ Each zone lists its name, its look, the enemies and elites it adds, its boss, an
 9. "A wax figure of a Lamplighter. Its face looks like yours."
 10. "The Chandler's sign: *Every flame has a body. Every body has a flame.*"
 
-### 4. The Moth Orchard
+### 4. The Moth Orchard *(in game)*
 *Ysme's garden. Pale trees, soft light, and a stillness that feels kind until it doesn't.* White bark, blue lamps, drifting moth wings like snow.
 **New enemies:** Gardeners (they heal other enemies). **Elite:** the Ash Choir (three Moths bound by a thread of fire).
 **Boss: The Mother of Moths.** Ysme's saint. She takes in every lost thing and never lets it leave.
@@ -165,7 +165,7 @@ Each zone lists its name, its look, the enemies and elites it adds, its boss, an
 9. "Scratched on the bark, shaky: *I could stay. It would be so easy to stay.* — W."
 10. "The Mother's song, half heard: *Little light, little light, why would you go?*"
 
-### 5. The Penitent Forge
+### 5. The Penitent Forge *(in game)*
 *Korr's prison-forge, where the faithful are hammered into something that cannot break.* Iron, chains, sparks, yellow-gold heat in the dark.
 **New enemies:** Chained (they pull you toward them). **Elite:** the Penitent (hitting it hurts you too).
 **Boss: The Penitent King.** He has suffered so long that pain is the only thing he trusts. He wants to give you his gift.
@@ -181,7 +181,7 @@ Each zone lists its name, its look, the enemies and elites it adds, its boss, an
 9. "The King's first prisoner was himself."
 10. "Ledger, in a hand that shakes: *the forge burns tithe, not coal. It always has.*"
 
-### 6. The Red Vigil
+### 6. The Red Vigil *(in game)*
 *Vael's endless war. Two armies have fought here since the sun went out, over a light that no longer exists.* Red sky glow, banners, broken shields, and fire in the trenches.
 **New enemies:** Soldiers in formation. **Elites:** Banner-bearers (they make enemies near them faster).
 **Boss: Vael's Hound.** The war's last general, now an animal. *Sister Wren is here as a Husk in its army. Spare her for her ending.*
@@ -197,7 +197,7 @@ Each zone lists its name, its look, the enemies and elites it adds, its boss, an
 9. "Ledger: the dead here do not become Shades. Vael does not let them go."
 10. "Peace was tried here once. The spot is marked by a ring of rusted swords stuck point-down."
 
-### 7. The Hearth
+### 7. The Hearth *(in game)*
 *The bottom of the world, where the sun fell. A crater of black glass around a cold, enormous ember.* Every god's lamp is brighter here, and every god is afraid.
 **Enemies:** the worst of every zone, and all three gods' favors swing hard.
 **Final boss: The First Lamplighter.** The founder of the Order, the one who made the pact. He is the Tallyman, finally without his ledger. He fights to keep the sun broken, because a whole sun would not need him.

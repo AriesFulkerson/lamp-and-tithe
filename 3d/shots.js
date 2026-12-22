@@ -38,7 +38,7 @@
   const key=(bad?'b':'g')+s.c;
   if(R.mats[key])return R.mats[key];
   let fire,hot,edge;
-  if(bad){fire=new T.Color('#ff3d86').lerp(base,.35);hot=new T.Color('#ffd0e4');edge=new T.Color('#5a1a6e')}
+  if(bad){fire=new T.Color('#ff3d86').lerp(base,.7);hot=new T.Color('#ffd0e4');edge=new T.Color('#5a1a6e')}
   else if(you){fire=new T.Color('#ffb347');hot=new T.Color('#fff6dc');edge=new T.Color('#ff7a2a')}
   else{fire=base.clone();hot=base.clone().lerp(new T.Color(1,1,1),.3);edge=base.clone().multiplyScalar(.8)}
   const L={bad,
