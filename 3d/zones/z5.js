@@ -1,64 +1,176 @@
 /* Zone 5: The Penitent Forge (index 4). Korr's prison-forge: iron, chains, anvils, slow channels of molten metal, gold light on black stone.
    Its own things: metal channels that burn whoever steps in them, a wind when the forge breathes (gone once The Bellows is beaten),
-   anvils to strike, cages to open, a blind smith, Wren's note, and a count of the blows you take. */
+   anvils to strike, cages to open, a blind smith, Wren's note, and a count of the blows you take. Also vaults behind a ring of metal
+   with a wheel to cool it, quenching troughs, walls of tally strokes, circles of people who count, and heaps to search.
+   The map, and with it the way the metal runs, is new in every run: see arrange. */
 (() => {
-  const Z = 4, U = 40, TAU = Math.PI * 2, WW = 4400, WH = 3000, hyp = Math.hypot, ang = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
+  const Z = 4, U = 40, TAU = Math.PI * 2, WW = 9200, WH = 6300, hyp = Math.hypot, ang = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
   const GOLD = '#ffb03a', HOT = '#ff8a2a';
 
-  /* ---------- the place ---------- */
-  const POT = { x: 2200, y: 1150 };
-  const CH = [ // the channels, from the great crucible out to the walls
-    [[2122, 1150], [1960, 1130], [1700, 1080], [1300, 1240], [900, 1130], [420, 990], [-30, 1010]],
-    [[2278, 1150], [2450, 1175], [2700, 1235], [3100, 1080], [3500, 905], [4000, 865], [4430, 940]],
-    [[1300, 1240], [1400, 1480], [1370, 1750], [1200, 2100], [1430, 2500], [1390, 3030]],
-    [[3100, 1080], [2990, 1350], [2960, 1650], [3120, 2060], [2830, 2450], [2900, 3030]],
-    [[2200, 1072], [2235, 900], [2260, 680], [2130, 350], [2200, -30]]].map(P => smooth(P));
-  const HW = 21; // half width of the metal, in pixels
-  function smooth(P) {
-    const Q = [P[0], ...P, P[P.length - 1]], out = [];
-    for (let i = 1; i < Q.length - 2; i++) for (let k = 0; k < 14; k++) {
-      const t = k / 14, f = j => { const a = Q[i - 1][j], b = Q[i][j], c = Q[i + 1][j], d = Q[i + 2][j]; return .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3); };
-      out.push([f(0), f(1)]);
-    }
-    out.push(P[P.length - 1]); return out;
-  }
-  const chDist = (x, y) => {
-    let m = 1e9;
-    for (const P of CH) for (let i = 1; i < P.length; i++) { const [ax, ay] = P[i - 1], [bx, by] = P[i], dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))), d = hyp(ax + dx * t - x, ay + dy * t - y); if (d < m) m = d; }
-    return m;
-  };
-  /* iron grates to walk across, every few steps along each channel */
-  const GR = [];
-  for (const P of CH) {
-    let L = 0, next = 170;
-    for (let i = 1; i < P.length; i++) { const [ax, ay] = P[i - 1], [bx, by] = P[i]; L += hyp(bx - ax, by - ay); if (L > next && bx > 90 && bx < WW - 90 && by > 90 && by < WH - 90) { GR.push({ x: bx, y: by, a: Math.atan2(by - ay, bx - ax) }); next = L + 330; } }
-  }
-  const onGrate = (x, y) => GR.some(g => { const dx = x - g.x, dy = y - g.y, c = Math.cos(g.a), s = Math.sin(g.a); return Math.abs(dx * c + dy * s) < 44 && Math.abs(-dx * s + dy * c) < 90; });
-  /* a coarse picture of where the metal is, so asking costs nothing */
-  const GS = 8, GW = Math.ceil(WW / GS), GH = Math.ceil(WH / GS); let grid = null;
-  function makeGrid() {
-    grid = new Uint8Array(GW * GH);
-    const each = (x, y, r, f) => { for (let gy = Math.max(0, (y - r) / GS | 0); gy <= Math.min(GH - 1, (y + r) / GS | 0); gy++) for (let gx = Math.max(0, (x - r) / GS | 0); gx <= Math.min(GW - 1, (x + r) / GS | 0); gx++) f(gy * GW + gx, (gx + .5) * GS, (gy + .5) * GS); };
-    for (const P of CH) for (let i = 1; i < P.length; i++) { const [ax, ay] = P[i - 1], [bx, by] = P[i], n = Math.ceil(hyp(bx - ax, by - ay) / 5); for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, y = ay + (by - ay) * k / n; each(x, y, HW, (i, cx, cy) => { if (hyp(cx - x, cy - y) < HW) grid[i] = 1; }); } }
-    for (const g of GR) each(g.x, g.y, 100, (i, cx, cy) => { if (onGrate(cx, cy)) grid[i] = 0; });
-  }
-  const inMetal = (x, y) => x > 0 && y > 0 && x < WW && y < WH && !!grid && grid[(y / GS | 0) * GW + (x / GS | 0)] === 1;
+  /* ---------- the place: every position is worked out from the map ---------- */
+  const HW = 21, GS = 10, GW = Math.ceil(WW / GS), GH = Math.ceil(WH / GS); // HW: half width of the metal in px. GS: cell size of the "where is the metal" picture
+  const grid = new Uint8Array(GW * GH); // 0 none, 1 metal, 2 metal under a grate, 4+i the moat of vault i
+  const POT = { x: 0, y: 0 }, SMITH = [0, 0], WREN = [0, 0];
+  let CH = [], GR = [], RING = [], DOTS = [], ALT = [], LAIR = [], ANV = [], CAGE = [], TALLY = [], CIRC = [], TROUGH = [], HEAP = [], VAULT = [], CAPT = [], DEC = {}, SOL = [];
+  const cellAt = (x, y) => x > 0 && y > 0 && x < WW && y < WH ? grid[(y / GS | 0) * GW + (x / GS | 0)] : 0;
+  const inMetal = (x, y) => { const v = cellAt(x, y); if (v < 4) return v === 1; const z = LTZ.api?.S?.zs; return !(z?.cool?.[v - 4] > z?.t); };
+  const each = (x, y, r, f) => { for (let gy = Math.max(0, (y - r) / GS | 0); gy <= Math.min(GH - 1, (y + r) / GS | 0); gy++) for (let gx = Math.max(0, (x - r) / GS | 0); gx <= Math.min(GW - 1, (x + r) / GS | 0); gx++) f(gy * GW + gx, (gx + .5) * GS, (gy + .5) * GS); };
+  const pour = (P, v) => { for (let i = 1; i < P.length; i++) { const [ax, ay] = P[i - 1], [bx, by] = P[i], n = Math.ceil(hyp(bx - ax, by - ay) / 6) || 1; for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, y = ay + (by - ay) * k / n; each(x, y, HW, (i, cx, cy) => { if (hyp(cx - x, cy - y) < HW) grid[i] = v; }); } } };
+  /* an iron grate to walk across: 88 px along the metal, 180 px over it */
+  const lay = g => { GR.push(g); const c = Math.cos(g.a), s = Math.sin(g.a); each(g.x, g.y, 100, (i, x, y) => { const dx = x - g.x, dy = y - g.y; if (grid[i] === 1 && Math.abs(dx * c + dy * s) < 40 && Math.abs(-dx * s + dy * c) < 90) grid[i] = 2; }); };
+  /* no metal within m of here */
+  const dry = (x, y, m) => { if (cellAt(x, y)) return false; for (let q = m; q > 0; q -= 34) for (let k = 0; k < 16; k++) if (cellAt(x + Math.cos(k * TAU / 16) * q, y + Math.sin(k * TAU / 16) * q)) return false; return true; };
 
-  const ALT = [[2200, 1710], [760, 2480], [3620, 2480], [480, 1400], [3950, 1350], [1250, 420], [3150, 420], [2200, 2720]];
-  const LAIR = [[440, 480], [3960, 480]], CHEST = [[190, 2780], [4210, 2780], [1720, 200], [2720, 210]];
-  const ANV = [[1760, 1500], [2640, 1500], [760, 1720], [3640, 1720], [2270, 2330], [1000, 780], [3420, 640]];
-  const CAGE = [[330, 1930], [4070, 1930], [1790, 2590], [3300, 2790]], SMITH = [2610, 2060], WREN = [3420, 1400];
-  /* solid things: pillars march along the channels, a few more stand about */
-  const SOL = [{ x: POT.x, y: POT.y, r: 74, m: 'z5crucible', h: 3.1, ry: 0 }, { x: SMITH[0], y: SMITH[1], r: 46, m: 'z5smith', h: 3.1, ry: 0 }];
-  ANV.forEach(([x, y], i) => SOL.push({ x, y, r: 25, m: 'z5anvil', h: 1.25, ry: i * 1.3 }));
-  CAGE.forEach(([x, y], i) => SOL.push({ x, y, r: 33, m: 'z5cage', h: 2.7, ry: i % 2 ? .3 : -.3 }));
-  for (const [x, y] of LAIR) for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + TAU / 8; SOL.push({ x: x + Math.cos(a) * 300, y: y + Math.sin(a) * 270, r: 27, m: 'z5pillar', h: 3.3, ry: k, post: 1 }); }
-  {
-    let sd = 4242; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647, far = (L, x, y, d) => !L.some(a => hyp(a[0] - x, a[1] - y) < d);
-    const ok = (x, y, m, gap = 150) => !(Math.abs(x - 2200) < 130 && y > 1250) && x > 130 && y > 130 && x < WW - 130 && y < WH - 130 && chDist(x, y) > m && !GR.some(g => hyp(g.x - x, g.y - y) < 130) && far(ALT, x, y, 210) && far(LAIR, x, y, 400) && far(CHEST, x, y, 130) && far([WREN], x, y, 120) && !SOL.some(s => hyp(s.x - x, s.y - y) < gap + (s.r > 40 ? 70 : 0));
-    for (const P of CH) { let L = 0, nx = 90; for (let i = 1; i < P.length; i++) { const [ax, ay] = P[i - 1], [bx, by] = P[i], l = hyp(bx - ax, by - ay) || 1; L += l; if (L < nx) continue; nx = L + 240; for (const s of [-1, 1]) { const x = bx - (by - ay) / l * 92 * s, y = by + (bx - ax) / l * 92 * s; if (ok(x, y, 70)) SOL.push({ x, y, r: 25, m: 'z5pillar', h: 2.7 + r() * .9, ry: r() * TAU }); } } }
-    for (let i = 0, n = 0; i < 4000 && n < 26; i++) { const x = r() * WW, y = r() * WH; if (ok(x, y, 120, 260)) { SOL.push({ x, y, r: 25, m: 'z5pillar', h: 2.4 + r() * 1.2, ry: r() * TAU }); n++; } }
+  /* The channels run out from under the great crucible, down the corridors and across the halls, and out through the walls.
+     One spread of distances from the crucible over 40 px cells, where turning costs extra, gives long straight runs. They keep
+     near one wall, so the rest of the way is a walkway, and stay out of the altars, the lairs and the small set pieces */
+  function channels(M) {
+    const S = 40, ox = POT.x % S, oy = POT.y % S, NX = Math.floor((WW - ox) / S) + 1, NY = Math.floor((WH - oy) / S) + 1, X = i => i * S + ox, Y = j => j * S + oy, cost = new Uint8Array(NX * NY), DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
+    const no = [...M.altars.map((a, i) => [a[0], a[1], i ? 165 : 260]), ...M.lairs.map(a => [a[0], a[1], 430]), ...M.nodes.filter(q => q.dead && q.kind !== 'lair').map(q => [q.x, q.y, q.r + 60]), ...(M.sites.vault || []).map(q => [q.x, q.y, 270]), [SMITH[0], SMITH[1], 170]];
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const x = X(i), y = Y(j), c = M.clear(x, y); if (c >= 64 && !no.some(q => hyp(q[0] - x, q[1] - y) < q[2])) cost[j * NX + i] = c > 128 ? 5 : 4; }
+    const D = new Int32Array(NX * NY * 4).fill(1e9), from = new Int32Array(NX * NY * 4).fill(-1), k0 = Math.round((POT.y - oy) / S) * NX + Math.round((POT.x - ox) / S), B = [[]]; cost[k0] = 4;
+    for (let d = 0; d < 4; d++) { D[k0 * 4 + d] = 0; B[0].push(k0 * 4 + d); }
+    for (let c = 0; c < B.length; c++) for (const s of B[c] || []) {
+      if (D[s] !== c) continue; const k = s >> 2, d = s & 3, i = k % NX, j = k / NX | 0;
+      for (let e = 0; e < 4; e++) { if (e === (d + 2) % 4) continue; const a = i + DX[e], b = j + DY[e]; if (a < 0 || b < 0 || a >= NX || b >= NY) continue; const n = b * NX + a; if (!cost[n]) continue; const v = c + cost[n] + (e === d ? 0 : 30), t = n * 4 + e; if (v < D[t]) { D[t] = v; from[t] = s; (B[v] = B[v] || []).push(t); } }
+    }
+    /* where a channel can leave: beside a wall, going straight into it */
+    const ends = [];
+    for (let t = 0; t < 900 && ends.length < 90; t++) {
+      const i = M.r() * NX | 0, j = M.r() * NY | 0, k = j * NX + i, x = X(i), y = Y(j), c = M.clear(x, y); if (!cost[k] || c > 104 || hyp(x - POT.x, y - POT.y) < 700) continue;
+      const [nx, ny] = M.dir(x, y), d = Math.abs(nx) > .94 ? (nx > 0 ? 2 : 0) : Math.abs(ny) > .94 ? (ny > 0 ? 3 : 1) : -1; if (d < 0 || D[k * 4 + d] > 1e8 || M.nodes.some(q => q.dead && hyp(q.x - x, q.y - y) < q.r + 160)) continue;
+      ends.push({ k, d, x, y, ex: x + DX[d] * (c + 26), ey: y + DY[d] * (c + 26) });
+    }
+    let sum = 0; const used = new Uint8Array(NX * NY), near = new Uint8Array(NX * NY), paths = []; used[k0] = 1;
+    for (let n = 0; n < 9 && ends.length && sum < 560; n++) {
+      /* the end farthest from everything poured so far */
+      let b = null, bs = -1; for (const e of ends) { let m = hyp(e.x - POT.x, e.y - POT.y); for (const P of paths) for (let i = 0; i < P.length; i += 3) m = Math.min(m, hyp(P[i][0] - e.x, P[i][1] - e.y)); if (m > bs) { bs = m; b = e; } }
+      ends.splice(ends.indexOf(b), 1); if (bs < 420) break;
+      const L = []; let s = b.k * 4 + b.d; while (s >= 0) { L.push(s >> 2); if (used[s >> 2]) break; s = from[s]; } L.reverse();
+      if (L.length < 8 || new Set(L).size < L.length || L.slice(5).filter(k => near[k]).length > 3) { n -= .7; continue; }
+      const Q = L.map(k => [X(k % NX), Y(k / NX | 0)]); sum += L.length; Q.push([b.ex, b.ey]); paths.push(bendy(Q));
+      for (const k of L) { used[k] = 1; if (hyp(X(k % NX) - POT.x, Y(k / NX | 0) - POT.y) > 260) for (let v = -3; v <= 3; v++) for (let u = -3; u <= 3; u++) { const a = k % NX + u, c = (k / NX | 0) + v; if (a >= 0 && c >= 0 && a < NX && c < NY) near[c * NX + a] = 1; } }
+    }
+    return paths.map(P => { let i = 0; while (i < P.length - 2 && hyp(P[i][0] - POT.x, P[i][1] - POT.y) < 70) i++; return P.slice(i); });
   }
+  /* straight runs with rounded corners, a point every 26 px */
+  function bendy(Q) {
+    const C = Q.filter((p, i) => !i || i === Q.length - 1 || Math.abs((p[0] - Q[i - 1][0]) * (Q[i + 1][1] - p[1]) - (p[1] - Q[i - 1][1]) * (Q[i + 1][0] - p[0])) > 1), R = [C[0]];
+    for (let i = 1; i < C.length - 1; i++) { const a = C[i - 1], b = C[i], c = C[i + 1], la = hyp(a[0] - b[0], a[1] - b[1]), lc = hyp(c[0] - b[0], c[1] - b[1]), r = Math.min(64, la / 2, lc / 2), p = [b[0] + (a[0] - b[0]) / la * r, b[1] + (a[1] - b[1]) / la * r], q = [b[0] + (c[0] - b[0]) / lc * r, b[1] + (c[1] - b[1]) / lc * r]; for (let k = 0; k <= 6; k++) { const t = k / 6, u = 1 - t; R.push([u * u * p[0] + 2 * u * t * b[0] + t * t * q[0], u * u * p[1] + 2 * u * t * b[1] + t * t * q[1]]); } }
+    R.push(C[C.length - 1]); const out = [R[0]];
+    for (let i = 1; i < R.length; i++) { const [ax, ay] = R[i - 1], [bx, by] = R[i], d = hyp(bx - ax, by - ay), n = Math.max(1, Math.round(d / 26)); if (d < 1) continue; for (let k = 1; k <= n; k++) out.push([ax + (bx - ax) * k / n, ay + (by - ay) * k / n]); }
+    return out;
+  }
+  /* places on a straight run where a grate fits. wide: both sides must be ground you can stand on */
+  function grateSpots(M) {
+    const out = []; for (const P of CH) for (let i = 3; i < P.length - 3; i++) {
+      const [x, y] = P[i], a = Math.atan2(P[i + 1][1] - P[i - 1][1], P[i + 1][0] - P[i - 1][0]), t = k => Math.abs(Math.sin(Math.atan2(P[i + k][1] - P[i + k - 1][1], P[i + k][0] - P[i + k - 1][0]) - a)) < .03; if (![-1, 0, 1, 2].every(t) || hyp(x - POT.x, y - POT.y) < 150) continue;
+      const nx = -Math.sin(a) * 62, ny = Math.cos(a) * 62; if (M.clear(x + nx, y + ny) < 20 || M.clear(x - nx, y - ny) < 20 || cellAt(x + nx, y + ny) || cellAt(x - nx, y - ny)) continue; out.push({ x, y, a, P, i });
+    } return out;
+  }
+  const apart = (g, d) => !GR.some(q => hyp(q.x - g.x, q.y - g.y) < d);
+  /* nobody may ever need to step in the metal: patches of ground that the channels cut off from each other get a grate between them.
+     Returns false if some place that matters is still cut off */
+  function joinUp(M, spots) {
+    const C = 20, NX = M.NX, NY = M.NY, lab = new Int32Array(NX * NY), ok = new Uint8Array(NX * NY), at = (x, y) => Math.round(y / C) * NX + Math.round(x / C);
+    for (let j = 1; j < NY - 1; j++) for (let i = 1; i < NX - 1; i++) { const v = cellAt(i * C, j * C); ok[j * NX + i] = M.f[j * NX + i] > 17 && v !== 1 ? 1 : 0; }
+    for (const q of M.solids) { const e = q.r + 15; for (let j = Math.max(0, Math.ceil((q.y - e) / C)); j <= Math.min(NY - 1, (q.y + e) / C); j++) for (let i = Math.max(0, Math.ceil((q.x - e) / C)); i <= Math.min(NX - 1, (q.x + e) / C); i++) if (hyp(i * C - q.x, j * C - q.y) < e) ok[j * NX + i] = 0; }
+    let n = 0; const top = [0], size = [0], find = a => { while (top[a] !== a) a = top[a]; return a; };
+    for (let k = 0; k < ok.length; k++) { if (!ok[k] || lab[k]) continue; top.push(++n); lab[k] = n; const q = [k]; for (let h = 0; h < q.length; h++) for (const m of [q[h] - 1, q[h] + 1, q[h] - NX, q[h] + NX]) if (ok[m] && !lab[m]) { lab[m] = n; q.push(m); } size.push(q.length); }
+    const side = (x, y) => { for (const [a, b] of [[0, 0], [C, 0], [-C, 0], [0, C], [0, -C]]) { const l = lab[at(x + a, y + b)]; if (l) return find(l); } return 0; };
+    const tie = g => { const nx = -Math.sin(g.a) * 60, ny = Math.cos(g.a) * 60; return [side(g.x + nx, g.y + ny), side(g.x - nx, g.y - ny)]; };
+    for (const g of spots) { const [a, b] = tie(g); if (!a || !b || a === b || Math.min(size[a], size[b]) < 12 || M.solids.some(q => hyp(q.x - g.x, q.y - g.y) < q.r + 84)) continue; if (!apart(g, 90)) continue; lay({ x: g.x, y: g.y, a: g.a }); top[a] = b; size[b] += size[a]; }
+    const home = side(M.altars[0][0], M.altars[0][1] + 70), there = (x, y) => { for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const l = lab[at(x + i * C, y + j * C)]; if (l && find(l) === home) return true; } return false; };
+    return M.altars.every(a => there(a[0], a[1] + 70)) && M.lairs.every(a => there(a[0], a[1])) && M.chests.every(a => there(a[0], a[1])) && M.marks.every(a => there(a[0], a[1]));
+  }
+
+  function arrange(M) {
+    CH = []; GR = []; RING = []; DOTS = []; ANV = []; CAGE = []; TALLY = []; CIRC = []; TROUGH = []; HEAP = []; VAULT = []; CAPT = []; DEC = { z5chains: [], z5ingots: [], z5nails: [] }; grid.fill(0);
+    ALT = M.altars; LAIR = M.lairs; SOL = M.solids; const r = M.r, rr = M.rr, rooms = M.nodes.filter(q => q.kind === 'room'), pot = M.sites.pot[0], sm = M.sites.smith[0], wr = M.sites.wren[0];
+    for (let i = rooms.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0;[rooms[i], rooms[j]] = [rooms[j], rooms[i]]; }
+    Object.assign(POT, { x: Math.round(pot.x), y: Math.round(pot.y) }); SMITH[0] = Math.round(sm.x); SMITH[1] = Math.round(sm.y - 50);
+    CH = channels(M); for (const P of CH) pour(P, 1);
+    (M.sites.vault || []).forEach((q, i) => { const x = Math.round(q.x), y = Math.round(q.y), P = []; for (let k = 0; k <= 32; k++) { const a = (k % 32) / 32 * TAU; P.push([x + Math.cos(a) * 108, y + Math.sin(a) * 108]); } RING.push(P); pour(P, 4 + i); VAULT.push({ x, y, q }); });
+    for (const P of CH) { const D = P.filter((p, i) => i % 4 === 0 || i === P.length - 1); DOTS.push(D); }
+
+    /* grates: first where the ways between clearings cross the metal, then every few steps */
+    const spots = grateSpots(M);
+    for (const L of M.links) for (let i = 1; i < L.pts.length; i++) { const [ax, ay] = L.pts[i - 1], [bx, by] = L.pts[i], n = Math.ceil(hyp(bx - ax, by - ay) / 16); for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, y = ay + (by - ay) * k / n; if (cellAt(x, y) !== 1) continue; let b = null, bd = 110; for (const g of spots) { const d = hyp(g.x - x, g.y - y); if (d < bd) { bd = d; b = g; } } if (b && apart(b, 190)) lay({ x: b.x, y: b.y, a: b.a }); } }
+    for (const g of spots) if (apart(g, 290)) lay({ x: g.x, y: g.y, a: g.a });
+
+    /* ---- helpers to put things down ---- */
+    const S = q => M.solid(q), clearOfGrates = (x, y, d) => !GR.some(g => hyp(g.x - x, g.y - y) < d);
+    /* a solid thing needs its place, no metal, and either to touch the wall or to leave room to walk behind it */
+    const fits = (x, y, q, gap = 46, m = 34) => { const w = M.clear(x, y) - q; return w >= -6 && (w <= 14 || w >= 50) && !M.keep.some(k => hyp(x - k[0], y - k[1]) < k[2] + q) && !M.solids.some(s => hyp(x - s.x, y - s.y) < s.r + q + gap) && dry(x, y, q + m) && clearOfGrates(x, y, q + 92); };
+    const put = (x, y, q, m, h, ry, gap, wet, more) => fits(x, y, q, gap, wet) ? S({ x, y, r: q, m, h, ry: ry ?? r() * TAU, ...more }) : null;
+    /* from the middle of a clearing toward the wall: the last place where something of radius q still stands free */
+    const edge = (q, a, rad, L = 520) => { let x = q.x, y = q.y; for (let d = 0; d < L; d += 8) { const X = q.x + Math.cos(a) * d, Y = q.y + Math.sin(a) * d; if (M.clear(X, Y) < rad + 2) break; x = X; y = Y; } return [x, y]; };
+    const inward = (x, y) => { const [a, b] = M.dir(x, y); return Math.atan2(b, a); }, face = a => Math.atan2(Math.cos(a), Math.sin(a));
+    const corners = (q, h = 2.9) => { for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const [x, y] = edge(q, Math.atan2(v * (q.h || q.r), u * (q.w || q.r)), 26); put(x, y, 25, 'z5pillar', h + r() * .7); } };
+    const dec = (m, x, y, h, ry) => { if (M.clear(x, y) > 12 && dry(x, y, 40) && !M.solids.some(s => hyp(s.x - x, s.y - y) < s.r + 14)) DEC[m].push({ x, y, h, ry: ry ?? r() * TAU }); };
+    const mark = (x, y, n) => M.marks.push([x, y, n]);
+    const anvil = (x, y) => { const s = put(x, y, 25, 'z5anvil', 1.25, r() * TAU, 60); if (s) { ANV.push([x, y]); mark(x, y + 50, 'anvil'); M.keep.push([x, y, 70]); for (let k = 0; k < 3; k++) dec(k ? 'z5ingots' : 'z5nails', x + rr(-90, 90), y + rr(-80, 80), k ? .34 : .7); } return !!s; };
+
+    /* ---- the great crucible ---- */
+    S({ x: POT.x, y: POT.y, r: 74, m: 'z5crucible', h: 3.1, ry: 0 }); M.keep.push([POT.x, POT.y, 130]); corners(pot, 3.6);
+    for (let k = 0; k < 12; k++) { const [x, y] = edge(pot, k / 12 * TAU + .13, 26); put(x, y, 25, 'z5pillar', 3 + r() * .6, null, 90); }
+    /* ---- the lairs: four posts each. The Bellows is chained to the first four ---- */
+    LAIR.forEach(([x, y], i) => { for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + TAU / 8; S({ x: x + Math.cos(a) * 300, y: y + Math.sin(a) * 270, r: 27, m: 'z5pillar', h: 3.3, ry: k, post: 1, li: i }); } for (let k = 0; k < 14; k++) { const a = r() * TAU, d = rr(170, 300); dec(k % 3 ? 'z5chains' : 'z5nails', x + Math.cos(a) * d, y + Math.sin(a) * d, k % 3 ? .36 : .9); } });
+    /* ---- the smith and his bench ---- */
+    S({ x: SMITH[0], y: SMITH[1], r: 46, m: 'z5smith', h: 3.1, ry: 0 }); mark(SMITH[0], SMITH[1] + 70, 'smith'); M.keep.push([SMITH[0], SMITH[1] + 60, 80]);
+    anvil(SMITH[0] - 130, SMITH[1] + 20) || anvil(SMITH[0] + 130, SMITH[1] + 20); corners(sm);
+    for (let k = 0; k < 8; k++) { const [x, y] = edge(sm, -Math.PI * (k + .5) / 8, 42); k % 2 ? put(x, y, 40, 'z5ingots', .95, null, 30) : dec('z5nails', x, y, .9); }
+    /* ---- cells: a cage at the far end of its own dead end ---- */
+    for (const q of M.sites.cage) {
+      const [ex, ey] = edge(q, q.a + Math.PI, 78), x = Math.round((q.x + ex * 2) / 3), y = Math.round((q.y + ey * 2) / 3); CAGE.push([x, y]); S({ x, y, r: 33, m: 'z5cage', h: 2.7, ry: rr(-.3, .3) }); mark(x, y + 64, 'cage'); M.keep.push([x, y, 85]); corners(q, 2.3);
+      for (let k = 0; k < 6; k++) { const a = r() * TAU, d = rr(60, 130); dec(k % 3 ? 'z5chains' : 'z5nails', x + Math.cos(a) * d, y + Math.sin(a) * d, k % 3 ? .34 : .8); }
+    }
+    /* ---- Wren's note, at the end of a way that leads nowhere else ---- */
+    { const [ex, ey] = edge(wr, wr.a + Math.PI, 60); WREN[0] = Math.round((wr.x + ex) / 2); WREN[1] = Math.round((wr.y + ey) / 2); mark(WREN[0], WREN[1], 'wren'); M.keep.push([WREN[0], WREN[1], 80]); corners(wr, 2.4); for (let k = 0; k < 7; k++) { const a = r() * TAU, d = rr(85, 130); dec('z5nails', WREN[0] + Math.cos(a) * d, WREN[1] + Math.sin(a) * d, .6 + r() * .4); } }
+    /* ---- the cold vaults: something kept inside a ring of metal, and the wheel that shuts the metal off ---- */
+    VAULT.forEach((v, i) => {
+      mark(v.x, v.y, 'vault'); M.keep.push([v.x, v.y, 175]); let b = null; for (let k = 0; k < 24; k++) { const a = r() * TAU, d = rr(190, 330), x = Math.round(v.x + Math.cos(a) * d), y = Math.round(v.y + Math.sin(a) * d); if (fits(x, y, 24, 50)) { b = [x, y]; break; } }
+      if (b) { v.wh = b; S({ x: b[0], y: b[1], r: 24, hide: true }); mark(b[0], b[1] + 54, 'wheel'); M.keep.push([b[0], b[1], 80]); } corners(v.q, 3.3);
+    });
+
+    /* ---- a small theme for every plain hall ---- */
+    const trough = (x, y) => { if (!fits(x, y, 30, 46) || !fits(x - 34, y, 26, 46) || !fits(x + 34, y, 26, 46)) return false; for (const u of [-34, 0, 34]) S({ x: x + u, y, r: 26, hide: true }); TROUGH.push([x, y]); mark(x, y + 56, 'trough'); M.keep.push([x, y, 95]); return true; };
+    const some = (q, rad, f, n = 30, k = .7) => { for (let t = 0; t < n; t++) { const x = Math.round(q.x + rr(-k, k) * (q.w || q.r)), y = Math.round(q.y + rr(-k, k) * (q.h || q.r)); if (M.clear(x, y) > rad && f(x, y)) return true; } return false; };
+    const stack = (q, n) => { const a = r() * TAU; for (let k = 0; k < n; k++) { const [x, y] = edge(q, a + (k - n / 2) * .36, 42); put(x, y, 40, 'z5ingots', .85 + r() * .25, null, 14); } };
+    const THEME = {
+      row(q) { corners(q); const y = q.y + rr(-30, 30); for (const u of [-1, 0, 1]) (u || r() < .3) && anvil(Math.round(q.x + u * (q.w || q.r) * .5), Math.round(y)); stack(q, 3); },
+      tally(q) { corners(q, 2.3); some(q, 60, (x, y) => { if (![-32, 0, 32].every(u => fits(x + u, y, 20, 46))) return false; for (const u of [-32, 0, 32]) S({ x: x + u, y, r: 20, hide: true }); S({ x, y, r: 20, m: 'z5wall', h: 2.5, ry: 0 }); TALLY.push([x, y]); mark(x, y + 54, 'tally'); M.keep.push([x, y, 100]); for (let k = 0; k < 5; k++) dec('z5nails', x + rr(-90, 90), y + rr(10, 60), .5 + r() * .4); return true; }, 60); },
+      circle(q) { corners(q); some(q, 150, (x, y) => { if (!dry(x, y, 170) || !clearOfGrates(x, y, 230) || !M.free(x, y, 130, 10)) return false; for (let k = 0; k < 7; k++) { if (k === 2) continue; const a = k / 7 * TAU - .22, X = x + Math.cos(a) * 104, Y = y + Math.sin(a) * 92; S({ x: X, y: Y, r: 19, hide: true }); CAPT.push({ x: X, y: Y, h: 1.2, ry: face(a + Math.PI) }); } CIRC.push([x, y]); mark(x, y, 'circle'); M.keep.push([x, y, 135]); return true; }, 60, .5); },
+      quench(q) { some(q, 80, trough, 60); stack(q, 2); corners(q, 2.4); some(q, 40, anvil); },
+      stock(q) { for (const u of [-1, 0, 1]) for (const v of [-1, 1]) put(q.x + u * 150, q.y + v * 95, 40, 'z5ingots', .9 + r() * .3, r() < .5 ? 0 : Math.PI / 2, 40); corners(q); stack(q, 3); },
+      cells(q) { corners(q); const a = r() * TAU; for (let k = 0; k < 6; k++) { const [x, y] = edge(q, a + k * TAU / 6, 34); if (put(x, y, 33, 'z5cage', 2.2 + r() * .5, face(inward(x, y)) + rr(-.2, .2))) dec('z5chains', x + Math.cos(inward(x, y)) * 60, y + Math.sin(inward(x, y)) * 60, .34); } },
+      pillars(q) { for (const u of [-1.5, -.5, .5, 1.5]) for (const v of [-1, 1]) put(q.x + u * 150, q.y + v * 110, 25, 'z5pillar', 2.6 + r() * .9); for (let k = 0; k < 5; k++) dec('z5chains', q.x + rr(-180, 180), q.y + rr(-150, 150), .38); some(q, 40, anvil); }
+    };
+    const PLAN = ['tally', 'circle', 'quench', 'row', 'cells', 'tally', 'circle', 'quench', 'stock', 'row', 'pillars', 'quench', 'tally', 'cells', 'row', 'stock', 'quench', 'pillars', 'cells', 'row'];
+    rooms.forEach((q, i) => { THEME[PLAN[i % PLAN.length]](q); });
+    M.nodes.filter(q => q.kind === 'altar').forEach((q, i) => { corners(q, 2.8); if (i && i % 2 === 0) stack(q, 2); });
+    for (const q of M.nodes) if (q.kind === 'chest') { const [x, y] = edge(q, q.a + Math.PI * .6, 40); put(x, y, 33, 'z5cage', 2.3, face(q.a), 20); for (let k = 0; k < 3; k++) dec('z5chains', q.x + rr(-110, 110), q.y + rr(-100, 100), .34); }
+    /* what the halls were too full for goes somewhere else */
+    for (const q of [...rooms].sort((a, b) => b.r - a.r)) if (CIRC.length < 2) THEME.circle(q);
+    for (let i = 0; i < 40 && TROUGH.length < 5; i++) { const p = M.pick(70, { gap: 40 }); if (p) trough(Math.round(p[0]), Math.round(p[1])); }
+    for (let i = 0; i < 80 && ANV.length < 11; i++) { const p = M.pick(40, { gap: 60, away: 500 }); if (p && !ANV.some(a => hyp(a[0] - p[0], a[1] - p[1]) < 800)) anvil(Math.round(p[0]), Math.round(p[1])); }
+    /* ---- heaps of scrap along the ways, worth a look ---- */
+    for (let i = 0; i < 400 && HEAP.length < 11; i++) { const p = M.pick(44, { gap: 50, max: 62, away: 600, tries: 60 }); if (!p) continue; const x = Math.round(p[0]), y = Math.round(p[1]); if (HEAP.some(h => hyp(h[0] - x, h[1] - y) < 900) || !put(x, y, 38, 'z5ingots', 1, null, 40)) continue; HEAP.push([x, y]); { const [a, b] = M.dir(x, y); mark(x + a * 66, y + b * 66, 'heap'); } M.keep.push([x, y, 90]); }
+    /* ---- pillars march beside the metal and along the ways ---- */
+    for (const P of CH) for (let i = 5; i < P.length - 3; i += 9) { const [x, y] = P[i], a = Math.atan2(P[i + 1][1] - P[i - 1][1], P[i + 1][0] - P[i - 1][0]); for (const s of [-1, 1]) put(x - Math.sin(a) * 96 * s, y + Math.cos(a) * 96 * s, 25, 'z5pillar', 2.7 + r() * .9, null, 120, 30); }
+    for (const w of M.walls(330, 27)) if (r() < .6) put(w.x, w.y, 25, 'z5pillar', 2.3 + r() * 1.1, null, 150);
+
+    /* two halls can end up with a wall between them so thin that the way-finder, which looks every 40 px, does not see it. Small hidden stones inside it make it look */
+    { const f = M.f, N = M.NX, C = M.C; for (let j = 1; j < M.NY - 1; j++) for (let i = 1; i < N - 1; i++) { const k = j * N + i; if (f[k] <= 0 && (f[k - 1] > 13 && f[k + 1] > 13 || f[k - N] > 13 && f[k + N] > 13)) S({ x: i * C, y: j * C, r: 7, hide: true }); } }
+    if (!joinUp(M, spots)) M.marks.push([10, 10, 'cut off by the metal']); // no way around without burning: the engine then tries another map
+    /* ---- small things on the floor ---- */
+    const strew = (m, n, h, hug) => { for (let t = 0, k = 0; t < n * 14 && k < n; t++) { const x = rr(60, WW - 60), y = rr(60, WH - 60), c = M.clear(x, y); if (c < 12 || hug && c > 44 || cellAt(x, y) || !dry(x, y, 44) || [...ALT, ...M.chests].some(q => hyp(q[0] - x, q[1] - y) < 80) || SOL.some(q => hyp(q.x - x, q.y - y) < q.r + 12)) continue; DEC[m].push({ x, y, h: rr(...h), ry: r() * TAU }); k++; } };
+    strew('z5chains', 80, [.28, .42]); strew('z5ingots', 40, [.36, .5]); strew('z5nails', 60, [.7, 1.4], true);
+  }
+  const LAND = {
+    room: 'rect', path: 'bend', half: [130, 185], loops: .5, rooms: 18, roomR: [230, 340], walk: .47, lairR: 370, chestR: 130, altarR: 235,
+    sites: [{ id: 'pot', r: 380, shape: 'rect' }, { id: 'smith', r: 260 }, { id: 'vault', n: 2, r: 290, far: 1200, maybe: true }, { id: 'cage', n: 4, r: 165, dead: 1, far: 900 }, { id: 'wren', r: 150, dead: 1, far: 1600 }], arrange
+  };
 
   /* ---------- chains: thrown, pulling, or holding something ---------- */
   let pull = null, thr = [], tether = null, linkM = null, wind = null, streaks = [], cageFx = null;
@@ -71,11 +183,12 @@
   const chainFx = (x, y, a, L, h = 1.1) => thr.push({ x, y, a, L, h, t: .42, T: .42 });
   /* how far a chain flies before a solid thing stops it */
   function reach(G, x, y, a, L) {
-    const c = Math.cos(a), s = Math.sin(a);
+    const c = Math.cos(a), s = Math.sin(a); L = Math.max(30, G.reach(x, y, a, L));
     for (const q of G.COLS) { const dx = q.x - x, dy = q.y - y, al = dx * c + dy * s; if (al < 0 || al > L + q.r) continue; if (Math.abs(-dx * s + dy * c) < q.r + 4) L = Math.min(L, Math.max(30, al - q.r)); }
     return L;
   }
-  function shove(G, o, a, d) { o.x += Math.cos(a) * d; o.y += Math.sin(a) * d; G.push(o); }
+  /* in small steps, so nothing is pushed through a wall */
+  function shove(G, o, a, d) { for (; d > 0; d -= 18) { const q = Math.min(18, d); o.x += Math.cos(a) * q; o.y += Math.sin(a) * q; G.push(o); } }
   const grab = (G, e, t = .7) => { pull = { e, t }; G.snd(500, .3, 'sawtooth', .04, 160); G.buzz(200, .6, .4); };
 
   LTZ.on('step', (G, dt) => {
@@ -185,22 +298,22 @@
   /* pushes (v>0) or pulls (v<0) everything in the cone */
   function blowWind(G, e, A, L, h, v, dt) {
     const sh = cone(e, A.a, L, h), p = G.S.p;
-    if (!(p.dash > 0) && G.inShape(sh, p, 0) && (v > 0 || G.D(e, p) > e.r + p.r + 8)) shove(G, p, ang(e, p), v * dt);
-    for (const q of G.S.en) if (q !== e && !q.gone && G.inShape(sh, q, 0)) { shove(G, q, ang(e, q), v * .8 * dt); q.z5k = .8; }
+    if (!(p.dash > 0) && G.inShape(sh, p, 0) && (v > 0 || G.D(e, p) > e.r + p.r + 8)) shove(G, p, ang(e, p) + (v < 0 ? Math.PI : 0), Math.abs(v) * dt);
+    for (const q of G.S.en) if (q !== e && !q.gone && G.inShape(sh, q, 0)) { shove(G, q, ang(e, q) + (v < 0 ? Math.PI : 0), Math.abs(v) * .8 * dt); q.z5k = .8; }
     for (let i = 0; i < 2; i++) { const a = A.a + G.rnd(-h, h), d = v > 0 ? G.rnd(40, L * .5) : G.rnd(L * .5, L); streaks.push({ x: e.x + Math.cos(a) * d, y: e.y + Math.sin(a) * d, a, v: v * 1.7, t: .5, T: .5, h: G.rnd(.4, 2) }); }
   }
   const bellows = {
-    n: 'The Bellows', model: 'z5bellows', h: 5.3, sz: 1.05, hp: 12000, walk: 1.1, sum: 'casthand', n2: 2, every: 12, ring: 0, c: '255,160,60', at: LAIR[0], col: '#ff9a3c', drop: 'z5hide',
+    n: 'The Bellows', model: 'z5bellows', h: 5.3, sz: 1.05, hp: 12000, walk: 1.1, sum: 'casthand', n2: 2, every: 12, ring: 0, c: '255,160,60', at: [0, 0], col: '#ff9a3c', drop: 'z5hide',
     found: 'Something breathes in, and the fires lean toward it.', falls: 'One long breath out. All over the forge, the wind stops.', kneel: 'The Bellows kneels, and for once it does not breathe. Strike, or let it rest.',
     base: ['slam'],
     moves: [
       { id: 'inhale', min: 190, max: 1000, wind: 1.1, cd: [.5, 1], w: 3, anim: 'Roar', aim: true, tele: (e, A) => [cone(e, A.a, 600, .5)], run(G) { G.snd(90, 1.8, 'sawtooth', .05, 240); }, dur: 1.9, chan(G, e, dt, A) { e.br = -1; blowWind(G, e, A, 600, .5, -265, dt); } },
       { id: 'exhale', min: 0, max: 480, wind: 1, cd: [1.6, 2.6], w: 3, anim: 'Cast', aim: true, tele: (e, A) => [cone(e, A.a, 460, .52)], run(G, e) { e.bt = .15; G.snd(240, 1.3, 'sawtooth', .07, 70); G.shake(.3); }, dur: 1.3,
-        chan(G, e, dt, A) { e.br = 1; blowWind(G, e, A, 460, .52, 380, dt); e.bt -= dt; if (e.bt > 0) return; e.bt = .5; blow(G, cone(e, A.a, 460, .52), 13); const a = A.a + G.rnd(-.4, .4), d = G.rnd(220, 430); G.fire(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d, 4); } },
-      { id: 'coals', min: 0, max: 1000, wind: .8, cd: [2, 3], w: 2, anim: 'Cast', run(G, e) { const p = G.S.p; G.snd(160, .5, 'square', .05, 60); for (let i = 0; i < (e.p2 ? 9 : 6); i++) { const a = G.rnd(0, TAU), d = i ? G.rnd(50, 230) : 0; G.area({ x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, r: 62, t: 1 + i * .14, dmg: 13, sky: true, c: HOT }); } } }],
+        chan(G, e, dt, A) { e.br = 1; blowWind(G, e, A, 460, .52, 380, dt); e.bt -= dt; if (e.bt > 0) return; e.bt = .5; blow(G, cone(e, A.a, 460, .52), 13); const a = A.a + G.rnd(-.4, .4), d = Math.min(G.rnd(220, 430), G.reach(e.x, e.y, a, 440) - 20); if (d > 60) G.fire(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d, 4); } },
+      { id: 'coals', min: 0, max: 1000, wind: .8, cd: [2, 3], w: 2, anim: 'Cast', run(G, e) { const p = G.S.p; G.snd(160, .5, 'square', .05, 60); for (let i = 0; i < (e.p2 ? 9 : 6); i++) { const a = G.rnd(0, TAU), d = i ? G.rnd(50, 230) : 0; const [x, y] = G.snap(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, 20); G.area({ x, y, r: 62, t: 1 + i * .14, dmg: 13, sky: true, c: HOT }); } } }],
     tick(G, e) {
       /* four chains hold it: it can't go far from its lair */
-      if (e.home && !e.ret) { const d = hyp(e.x - e.home.x, e.y - e.home.y); if (d > 330) { const k = 330 / d; e.x = e.home.x + (e.x - e.home.x) * k; e.y = e.home.y + (e.y - e.home.y) * k; } }
+      if (e.home && !e.ret) { const d = hyp(e.x - e.home.x, e.y - e.home.y); if (d > 330) { const k = 330 / d; e.x = e.home.x + (e.x - e.home.x) * k; e.y = e.home.y + (e.y - e.home.y) * k; G.push(e); } }
       if (!e.chn) e.br = e.atk?.m ? (e.atk.m.id === 'exhale' ? -.6 : e.atk.m.id === 'inhale' ? .8 : 0) : 0;
     },
     phase2(G) { G.say('The Bellows draws the fire in with the air.', 4); },
@@ -209,7 +322,7 @@
   };
 
   const warden = {
-    n: 'The Chain-Warden', model: 'z5warden', h: 5, sz: .92, hp: 10500, walk: 1.5, sum: 'chained', n2: 1, every: 13, ring: 8, c: '255,205,110', at: LAIR[1], col: '#5fd0c0', drop: 'z5fists',
+    n: 'The Chain-Warden', model: 'z5warden', h: 5, sz: .92, hp: 10500, walk: 1.5, sum: 'chained', n2: 1, every: 13, ring: 8, c: '255,205,110', at: [0, 0], col: '#5fd0c0', drop: 'z5fists',
     found: 'Keys, somewhere close. Many of them, all turning at once.', falls: 'The lock falls open. There is nothing inside, and there never was.', kneel: 'The Chain-Warden kneels and holds out his keys. None of them fit. Strike, or let him go.',
     base: ['charge'],
     moves: [
@@ -234,7 +347,7 @@
     moves: [
       { id: 'gift', min: 0, max: 800, wind: .7, cd: [1.2, 2], w: 2.4, anim: 'Cast', run(G, e, A) { A.v = 0; }, dur: 1.5, chan(G, e, dt, A) { A.v -= dt; if (A.v > 0) return; A.v = .36; const p = G.S.p; G.area({ x: p.x, y: p.y, r: 74, t: .8, dmg: 14, c: GOLD, sky: true }); } },
       { id: 'crack', min: 0, max: 480, wind: 1, cd: [1.6, 2.6], w: 2.6, anim: 'Slam', aim: true, tele: (e, A) => fan(e, A.a),
-        run(G, e, A) { G.shake(.6); G.snd(70, .6, 'square', .09, 35); let got = false; for (const s of fan(e, A.a)) { const [x, y, a] = s.line; for (let d = 90; d < 470; d += 74) G.fire(x + Math.cos(a) * d, y + Math.sin(a) * d, 2.6); if (!got) got = blow(G, s, 19); } } },
+        run(G, e, A) { G.shake(.6); G.snd(70, .6, 'square', .09, 35); let got = false; for (const s of fan(e, A.a)) { const [x, y, a] = s.line; for (let d = 90, m = G.reach(x, y, a, 470); d < m; d += 74) G.fire(x + Math.cos(a) * d, y + Math.sin(a) * d, 2.6); if (!got) got = blow(G, s, 19); } } },
       { id: 'wheel', min: 0, max: 700, wind: 1, cd: [2, 3], w: 1.8, anim: 'Roar', tele: e => [{ ring: [e.x, e.y, 60, 110] }], run(G, e, A) { A.v = 0; A.r = Math.random() * TAU; A.s = Math.random() < .5 ? 1 : -1; }, dur: 2.7,
         chan(G, e, dt, A) { A.v -= dt; if (A.v > 0) return; A.v = .16; A.r += .3 * A.s; const n = e.p2 ? 4 : 3; for (let i = 0; i < n; i++) G.bolt(e.x, e.y, A.r + i * TAU / n, 175, 9, '255,170,60', 3.4); G.snd(500, .05, 'triangle', .02, 300); } },
       { id: 'chains', min: 0, max: 800, wind: 1.15, cd: [1.4, 2.2], w: 2, anim: 'Cast', tele: (e, A) => cross(A),
@@ -266,7 +379,7 @@
   LTZ.on('hit', (G, s, e) => {
     if (s.by !== 'you' || e.k === 'boss' || e.gone || G.setN('forgeh') < 3) return;
     const a = Math.atan2(s.vy, s.vx), x = e.x + Math.cos(a) * 20, y = e.y + Math.sin(a) * 20; if (e.driven > 0 && Math.abs(G.S.t - e.driven) < .5) return;
-    if (!(x < 34 || y < 34 || x > WW - 34 || y > WH - 34) && !G.COLS.some(c => hyp(c.x - x, c.y - y) < c.r + e.r)) return;
+    if (G.clear(x, y) > e.r + 4 && !G.M.cols(x, y).some(c => hyp(c.x - x, c.y - y) < c.r + e.r)) return;
     e.driven = G.S.t; G.fx(x, y, '#ffd87a', 8, 150); G.word(e.x, e.y - 30, 'driven in', '#ffd87a'); G.snd(900, .08, 'square', .03, 300); G.hurtEnemy(e, s.d * 1.2);
   });
 
@@ -275,12 +388,13 @@
   LTZ.mod('dealt', (G, v, e, by) => by === 'you' && tempered(G) ? v * 1.35 : v);
   /* the count: every blow you take here is said aloud. Someone keeps it */
   const ONES = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'], say = n => n < 20 ? ONES[n] : n < 30 ? 'twenty' + (n > 20 ? '-' + ONES[n - 20] : '') : 'thirty';
-  LTZ.on('hurt', G => {
-    if (!here(G)) return; const F = G.S.flags, n = F.count5 = (F.count5 || 0) + 1, p = G.S.p; if (n > 30) return; G.word(p.x, p.y - 46, say(n), '#e8b54a');
+  LTZ.on('hurt', G => { if (here(G)) count(G); });
+  function count(G) {
+    const F = G.S.flags, n = F.count5 = (F.count5 || 0) + 1, p = G.S.p; if (n > 30) return; G.word(p.x, p.y - 46, say(n), '#e8b54a');
     if (n === 7) setTimeout(() => G.say('Somebody, somewhere in the dark, is counting with you.', 4), 700);
     if (n < 30) return; if (!G.has('iron')) G.S.boons.push('iron'); else G.S.boons.push('r_max'); G.S.gp[2] += 30; G.drop(p.x, p.y, 2, 10); G.ring(p.x, p.y, 220, GOLD);
     setTimeout(() => G.say('Thirty. The count is kept. Something in you has hardened.', 7), 300);
-  });
+  }
 
   const PEOPLE = [
     { t: 'She watches your lantern the way people used to watch the sky.', go: 'She walks out without a word. After a while you hear her break another lock.' },
@@ -293,7 +407,7 @@
     G.ask('A cage', P.t, [
       { b: 'Break the lock', t: 'It costs 10 light.', off: G.S.p.light < 16, fn(G) {
         const F = G.S.flags; G.S.p.light -= 10; done(G); G.fx(x, y, '#ffd87a', 26, 200); G.snd(500, .4, 'square', .06, 1200); G.shake(.2);
-        if (P.trap) { G.say('It was waiting for somebody to pull.', 5); for (let k = 0; k < 3; k++) { const e = G.spawn('chained', { x: x + (k - 1) * 90, y: y - 70 }); if (e) { e.agro = 1; e.cd = 1.5 + k * .8; } } G.drop(x, y + 60, 2, 10); return; }
+        if (P.trap) { G.say('It was waiting for somebody to pull.', 5); for (let k = 0; k < 3; k++) { const [a, b] = G.snap(x + (k - 1) * 90, y + (k === 1 ? 110 : 70), 20), e = G.spawn('chained', { x: a, y: b }); if (e) { e.agro = 1; e.cd = 1.5 + k * .8; } } G.drop(x, y + 60, 2, 10); return; }
         if (P.stay) { G.say('He looks at the broken lock, and sits down again where he was.', 5); G.drop(x, y + 60, 1, 2); return; }
         F.freed = (F.freed || 0) + 1; G.drop(x, y + 60, 1, 8); G.say(P.go, 6);
       } },
@@ -301,6 +415,49 @@
         : { b: 'Walk on', t: 'Every chain here was put on willingly. So they say.' }]);
   }
   function forged(G, t) { G.fx(SMITH[0], SMITH[1] + 44, '#ffd87a', 40, 240); G.ring(G.S.p.x, G.S.p.y, 120, GOLD); G.snd(1500, .4, 'triangle', .07, 900); G.shake(.25); G.say(t, 5); }
+  /* ---------- the smaller places ---------- */
+  const has5 = (F, k, i) => (F[k] || 0) >> i & 1, set5 = (F, k, i) => { F[k] = (F[k] || 0) | 1 << i; };
+  function places(G) {
+    const F = G.S.flags;
+    TROUGH.forEach(([x, y], i) => G.spot({ id: 'trough' + i, x, y, r: 82, h: 1.5, label: 'step into the trough', mark: false, use: G => quench(G, i) }));
+    TALLY.forEach(([x, y], i) => G.spot({ id: 'tally' + i, x, y: y + 20, r: 80, h: 3, label: 'read the strokes', use: G => tallies(G, i) }));
+    CIRC.forEach(([x, y], i) => { if (!has5(F, 'ring5', i)) G.spot({ id: 'circle' + i, x, y, r: 74, h: 1.7, label: 'stand in the gap', use: G => circle(G, i) }); });
+    HEAP.forEach(([x, y], i) => { if (!has5(F, 'heap5', i)) G.spot({ id: 'heap' + i, x, y, r: 84, h: 1.6, label: 'search the heap', mark: false, use: G => heap(G, i) }); });
+    VAULT.forEach((v, i) => { if (has5(F, 'vault5', i)) return; if (v.wh) G.spot({ id: 'wheel' + i, x: v.wh[0], y: v.wh[1], r: 76, h: 2.3, label: 'turn the wheel', use: G => wheel(G, i) }); G.spot({ id: 'vault' + i, x: v.x, y: v.y, r: 62, h: 1.7, label: 'take what was kept', use: G => vault(G, i) }); });
+  }
+  /* cold water: for a while the metal does not burn you */
+  function quench(G, i) {
+    const zs = G.S.zs, [x, y] = TROUGH[i], p = G.S.p; if (zs.wat[i] > zs.t) return G.say('The water is still boiling. Give it a moment.', 2);
+    zs.wat[i] = zs.t + 40; zs.quench = zs.t + 14; G.fx(x, y, '#cfe4ea', 40, 170); G.ring(p.x, p.y, 90, '#b9d3dc'); G.snd(2400, 1.1, 'sawtooth', .02, 500); G.say('The water bites. For a little while, the metal cannot.', 4);
+  }
+  /* the wheel lets a vault's moat go cold for a few seconds, and what lived in it has to come out */
+  function wheel(G, i) {
+    const zs = G.S.zs, v = VAULT[i]; if (zs.cool[i] > zs.t) return G.say('It is as far shut as it goes.', 2); zs.cool[i] = zs.t + 13; G.snd(140, 1, 'square', .05, 60); G.shake(.25); G.fx(v.x, v.y + 100, '#8a8088', 26, 150); G.say('A gate drops, somewhere below. The metal goes dull. It will not stay that way.', 4);
+    if (zs['vh' + i]) return; zs['vh' + i] = 1; for (const s of [-1, 1]) { const [x, y] = G.snap(v.x + s * 150, v.y + 40, 20), e = G.spawn('casthand', { x, y }); if (e) e.agro = 1; }
+  }
+  function vault(G, i) {
+    const F = G.S.flags, v = VAULT[i]; if (has5(F, 'vault5', i)) return; set5(F, 'vault5', i); G.unspot('vault' + i); G.unspot('wheel' + i); G.fx(v.x, v.y, '#ffd87a', 34, 220); G.ring(v.x, v.y, 80, GOLD); G.snd(900, .5, 'triangle', .07, 1500);
+    if (i === 0) { G.shard(); G.say('A shard of a lantern, kept where nobody would ever have to look at it.', 6); } else { G.drop(v.x, v.y, 2, 10); G.drop(v.x, v.y, 1, 8); G.say('Wages. Nobody here ever came to collect them.', 5); }
+  }
+  function tallies(G, i) {
+    const S = G.S, F = S.flags, n = F.count5 || 0, cut = F.tally5b === S.night;
+    G.ask('A wall of strokes', n ? 'Thousands of them, cut in fives. One row is fresh, and you know the hand. It has ' + say(n) + (n > 30 ? ' strokes, and more beside it.' : n === 1 ? ' stroke. The other rows all stop at thirty.' : ' strokes. The other rows all stop at thirty.') : 'Thousands of them, cut in fives. Every row stops at thirty. One row has not been started.', [
+      { b: 'Cut one more', t: cut ? 'Not twice in one night.' : 'It costs 8 light and counts as a blow. Korr leaves daring.', off: cut || S.p.light < 14, fn(G) { F.tally5b = S.night; S.p.light -= 8; G.snd(1900, .15, 'square', .04, 900); G.fx(TALLY[i][0], TALLY[i][1] + 30, '#ffd87a', 14, 140); G.drop(S.p.x, S.p.y, 2, 5); count(G); } },
+      { b: 'Leave it', t: '' }]);
+  }
+  function circle(G, i) {
+    const S = G.S, F = S.flags, [x, y] = CIRC[i], over = G => { set5(F, 'ring5', i); G.unspot('circle' + i); };
+    G.ask('Six of them, in a circle', '"Four," says one. "Five," says the next. "Six." Then nobody speaks. They are waiting for the place where you stand.', [
+      { b: 'Say "seven"', t: 'Take the place. It costs 12 light and counts as a blow.', off: S.p.light < 18, fn(G) { over(G); S.p.light -= 12; count(G); G.drop(x, y, 2, 12); G.ring(x, y, 130, GOLD); G.snd(200, .6, 'triangle', .07, 400); G.say('"Seven," and you feel it land. All six of them breathe out.', 6); } },
+      { b: 'Say "enough"', t: 'Nobody has said that here before.', fn(G) { over(G); G.drop(x, y, 1, 12); G.snd(500, 1.2, 'sine', .05, 250); G.say('One of them tries to laugh. After that the counting does not start again.', 6); } },
+      { b: 'Step back out', t: '' }]);
+  }
+  function heap(G, i) {
+    const F = G.S.flags, [x, y] = HEAP[i]; if (has5(F, 'heap5', i)) return; set5(F, 'heap5', i); G.unspot('heap' + i); G.fx(x, y, '#c8a063', 18, 150); G.snd(700, .25, 'square', .04, 300);
+    if (i % 4 === 3) { G.say('Something in the heap was only resting.', 4); for (const s of [-1, 1]) { const [a, b] = G.snap(x + s * 70, y + 60, 20), e = G.spawn('casthand', { x: a, y: b }); if (e) e.agro = 1; } G.drop(x, y + 50, 2, 8); return; }
+    if (i % 4 === 1) { G.ember(x, y + 56, 14); G.say('A coal, wrapped in cloth. Somebody meant to come back for it.', 4); return; }
+    G.drop(x, y + 50, i % 4 ? 1 : 2, 7); G.say(i % 4 ? 'A child\'s cup, hammered flat, and something still wet inside the fold.' : 'Nails, all of them bent, and a fistful of what they were bent for.', 4);
+  }
   function smith(G) {
     const S = G.S, F = S.flags, a = 12 + 8 * (F.sm0 || 0), b = 12 + 8 * (F.sm1 || 0), hand = F.smHand !== S.night;
     G.ask('The Smith', '"I cannot see what you carry," he says. "I can hear that it rattles. What will you give the fire?"', [
@@ -322,7 +479,8 @@
     music: { root: 82.4, scale: [0, 1, 5, 7, 8], beat: 1.15, wave: 'triangle' },
     roster: { chained: [1, 3], shade: [1, 1.6], casthand: [1, 1.8], husk: [2, 1.3], spit: [3, 1.2], moth: [4, .8] },
     elites: { 1: ['penitent'], 2: ['penitent'], 3: ['knight', 'penitent'], 4: ['penitent', 'thief'], 5: ['penitent', 'penitent'], 6: ['knight', 'penitent', 'wick'], 7: ['penitent'] },
-    boss: king, lairs: [bellows, warden], altars: ALT, chests: [[...CHEST[0], 'z5shroud'], [...CHEST[1], 'z5visor'], [...CHEST[2], 'z5mitts'], [...CHEST[3], 'z5cagehood']],
+    boss: king, lairs: [bellows, warden], chests: [[0, 0, 'z5shroud'], [0, 0, 'z5visor'], [0, 0, 'z5mitts'], [0, 0, 'z5cagehood']], land: LAND, void: '#070403',
+    altNames: ['Altar of the First Blow', 'Altar of the Cold Anvil', 'Altar of the Long Chain', 'Altar of the Tally', 'Altar of the Open Hand', 'Altar of the Turned Key', 'Altar of Ash and Nails', 'Altar of the Held Breath'],
     lore: ['Every chain here was put on willingly.',
       "Ledger: Korr's tithe was always paid in full and always paid early.",
       'An anvil with a handprint worn into it, deep as a bowl.',
@@ -333,14 +491,14 @@
       'The Husks are made here, not born.',
       "The King's first prisoner was himself.",
       'Ledger, in a hand that shakes: "The forge burns tithe, not coal. It always has."'],
-    cols: { n: 0 }, solids: SOL, tiles: false, wall: 'z5wall', wallLen: 2.6, wallH: 2.1,
-    decor: [{ m: 'z5chains', n: 54, h: [.28, .42], keep: 70 }, { m: 'z5ingots', n: 26, h: [.4, .55], keep: 80 }, { m: 'z5nails', n: 34, h: [.8, 1.5], keep: 90, hug: true }],
+    cols: { n: 0 }, tiles: false, wall: 'z5wall', wallLen: 2.6, wallH: 2.1,
     ground: paintGround,
     enter(G) {
-      if (!grid) makeGrid(); clearAll(); const zs = G.S.zs; zs.t = 0; zs.anv = ANV.map(() => 0); zs.wt = 18; zs.temper = 0; tether = SOL.filter(s => s.post && hyp(s.x - LAIR[0][0], s.y - LAIR[0][1]) < 500);
+      clearAll(); const zs = G.S.zs; zs.t = 0; zs.anv = ANV.map(() => 0); zs.wt = 18; zs.temper = 0; zs.quench = 0; zs.cool = []; zs.wat = TROUGH.map(() => 0); tether = SOL.filter(s => s.post && s.li === 0);
       ANV.forEach(([x, y], i) => G.spot({ id: 'anvil' + i, x, y, r: 74, h: 1.9, label: 'strike the anvil', mark: false, use: G => strike(G, i) }));
       CAGE.forEach(([x, y], i) => { if (!opened(G.S.flags, i)) G.spot({ id: 'cage' + i, x, y, r: 84, h: 2.9, label: 'look into the cage', use: G => cage(G, i) }); });
       G.spot({ id: 'smith', x: SMITH[0], y: SMITH[1] + 40, r: 96, h: 3.4, label: 'talk to the smith', name: 'The Smith', use: smith });
+      places(G);
       G.spot({ id: 'wren5', x: WREN[0], y: WREN[1], r: 70, h: 1.5, label: 'read the scratched iron', use(G) {
         const F = G.S.flags; if (!F.note5) { F.note5 = 1; F.wrenNotes = (F.wrenNotes || 0) + 1; }
         G.ask('Scratched into the iron', '"The smith says the King was kind once. He could not bear to see anyone hurt, so he took it all himself, and then he could not give it back. I understand him better than I would like. I do not need a lamp to walk any more. I just follow the hammering. - W."', [{ b: 'Go on', t: '' }]);
@@ -349,19 +507,31 @@
     night(G, n) { G.S.zs.wt = 14; if (n === 1) setTimeout(() => { if (G.S.zone === Z && G.S.phase === 'night' && G.S.msgT <= 0) G.say('The metal burns anyone who steps in it. Cross on the iron grates, or dash over.', 6); }, 9000); },
     step: work, inMetal,
     build: buildForge, draw: drawForge,
-    map(c, k, ox, oy) { c.strokeStyle = 'rgba(255,150,40,.75)'; c.lineWidth = 1.4; for (const P of CH) { c.beginPath(); P.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](ox + Math.max(0, Math.min(WW, x)) * k, oy + Math.max(0, Math.min(WH, y)) * k)); c.stroke(); } }
+    map(c, k, ox, oy, known) {
+      c.strokeStyle = 'rgba(255,150,40,.8)'; c.lineWidth = 1.4; c.beginPath();
+      for (const P of DOTS) for (let i = 1; i < P.length; i++) { const [ax, ay] = P[i - 1], [bx, by] = P[i]; if (!known(ax, ay) || !known(bx, by)) continue; c.moveTo(ox + ax * k, oy + ay * k); c.lineTo(ox + bx * k, oy + by * k); } c.stroke();
+      for (const v of VAULT) if (known(v.x, v.y)) { c.beginPath(); c.arc(ox + v.x * k, oy + v.y * k, 108 * k, 0, TAU); c.stroke(); }
+    }
   });
 
+  /* someone about to wade into the metal walks to the nearest grate instead, and over it. After a while they give up and wade */
+  function toGrate(e, mv, dt) {
+    if (e.z5w > 0) { e.z5w -= dt; return; } if (cellAt(e.x, e.y) === 1) return; const ux = (e.x - e.z5x) / mv, uy = (e.y - e.z5y) / mv; let g = e.z5g; if (!g) { if (cellAt(e.x + ux * 30, e.y + uy * 30) !== 1) return; let bd = 260; for (const q of GR) { const d = hyp(q.x - e.x, q.y - e.y); if (d < bd) { bd = d; g = q; } } if (!g) return; e.z5g = g; e.z5t = 1 + (bd + 160) / Math.max(40, mv / dt) * 1.4; const s = Math.sin(g.a) * (e.x - g.x) - Math.cos(g.a) * (e.y - g.y); e.z5s = s > 0 ? 1 : -1; e.z5p = 0; }
+    /* to the near end of the grate, then to the far end */
+    const s = e.z5p ? -e.z5s : e.z5s, x = g.x + Math.sin(g.a) * 72 * s, y = g.y - Math.cos(g.a) * 72 * s, d = hyp(x - e.x, y - e.y); e.z5t -= dt;
+    if (e.z5t <= 0 || d < 9 && e.z5p) { if (e.z5t <= 0) e.z5w = 3; e.z5g = null; return; } if (d < 9) { e.z5p = 1; return; }
+    e.x = e.z5x + (x - e.z5x) / (hyp(x - e.z5x, y - e.z5y) || 1) * mv; e.y = e.z5y + (y - e.z5y) / (hyp(x - e.z5x, y - e.z5y) || 1) * mv; LTZ.api.push(e);
+  }
   function work(G, dt) {
     const S = G.S, zs = S.zs, p = S.p; zs.t = (zs.t || 0) + dt;
     /* molten metal: everyone who stands in it burns. Enemies that are thrown in burn much worse than those who wade */
     zs.mt = (zs.mt || 0) - dt;
-    if (inMetal(p.x, p.y) && !(p.dash > 0)) {
+    if (inMetal(p.x, p.y) && !(p.dash > 0) && !(zs.quench > zs.t)) {
       zs.in = (zs.in || 0) + dt;
       if (zs.in > .09 && zs.mt <= 0) { zs.mt = .6; G.fx(p.x, p.y, '#ffb03a', 16, 170); G.snd(120, .3, 'sawtooth', .05, 60); G.hurt(7 * scale(G)); if (G.mode !== 'play') return; if (!S.seen.metal) { S.seen.metal = 1; G.say('Molten metal. Cross on the iron grates, or dash over it. It burns them too.', 5); } }
     } else zs.in = 0;
     for (const e of S.en) {
-      if (e.gone || e.k === 'boss') continue; const mv = e.z5x == null ? 0 : hyp(e.x - e.z5x, e.y - e.z5y); e.z5x = e.x; e.z5y = e.y; if (mv > 9) e.z5k = .9; e.z5k = (e.z5k || 0) - dt;
+      if (e.gone || e.k === 'boss') continue; const mv = e.z5x == null ? 0 : hyp(e.x - e.z5x, e.y - e.z5y); if (mv > .2 && mv < 9 && !(e.z5k > 0) && e.k !== 'casthand') toGrate(e, mv, dt); e.z5x = e.x; e.z5y = e.y; if (mv > 9) e.z5k = .9; e.z5k = (e.z5k || 0) - dt;
       if (e.k === 'casthand' || e.broken > 0 || e.born < 1 || !inMetal(e.x, e.y)) continue; e.mt = (e.mt || 0) - dt; if (e.mt > 0) continue; e.mt = .45;
       const thrown = e.z5k > 0, d = thrown ? 20 + 5 * G.lv() : 4 + G.lv() * .6; G.fx(e.x, e.y, '#ffb03a', thrown ? 12 : 4, 120); if (thrown || e.hp - d > e.max * .4) G.hurtEnemy(e, d); if (G.mode !== 'play') return;
     }
@@ -376,6 +546,7 @@
       if (wind.t <= 0) wind = null;
     }
     if (streaks.length) { for (const s of streaks) { s.t -= dt; s.x += Math.cos(s.a) * s.v * dt; s.y += Math.sin(s.a) * s.v * dt; } streaks = streaks.filter(s => s.t > 0).slice(-70); }
+    if (zs.quench > zs.t && Math.random() < .5) G.fx(p.x + G.rnd(-10, 10), p.y + G.rnd(-6, 6), '#b9d3dc', 1, 40);
     if (cageFx && (cageFx.t -= dt) <= 0) cageFx = null;
     if (zs.temper > zs.t && Math.random() < .3) G.fx(p.x + G.rnd(-12, 12), p.y + G.rnd(-8, 8), '#ffd87a', 1, 50);
     zs.ham = (zs.ham ?? 3) - dt; if (zs.ham <= 0) { zs.ham = Math.random() < .5 ? .9 : G.rnd(3, 8); G.snd(1250, .3, 'triangle', .011, 820); } /* far hammers */
@@ -383,14 +554,14 @@
   }
 
   /* ---------- drawing ---------- */
-  function paintGround(f, W, H, r) {
+  function paintGround(f, W, H, r, M) {
     f.fillStyle = '#17110f'; f.fillRect(0, 0, W, H);
     const stone = ['#3b383f', '#444047', '#343238', '#494349', '#3a3539'], iron = ['#5e5c62', '#525158', '#69646a'];
     // big worn slabs, in rows of uneven height
     for (let y = 0; y < H;) {
       const h = 40 + r() * 34;
       for (let x = -r() * 60; x < W;) {
-        const w = 46 + r() * 74; f.fillStyle = stone[r() * 5 | 0]; f.beginPath(); f.roundRect(x + 2, y + 2, w - 4, h - 4, 6); f.fill(); f.fillStyle = 'rgba(255,214,160,.10)'; f.fillRect(x + 6, y + 3, w - 12, 3); f.fillStyle = 'rgba(0,0,0,.28)'; f.fillRect(x + 5, y + h - 8, w - 10, 4);
+        const w = 46 + r() * 74; if (M.clear(x + w / 2, y + h / 2) < -75) { x += w; continue; } f.fillStyle = stone[r() * 5 | 0]; f.beginPath(); f.roundRect(x + 2, y + 2, w - 4, h - 4, 6); f.fill(); f.fillStyle = 'rgba(255,214,160,.10)'; f.fillRect(x + 6, y + 3, w - 12, 3); f.fillStyle = 'rgba(0,0,0,.28)'; f.fillRect(x + 5, y + h - 8, w - 10, 4);
         for (let k = 0; k < 5; k++) { f.fillStyle = r() < .5 ? 'rgba(0,0,0,.13)' : 'rgba(255,220,180,.05)'; f.beginPath(); f.ellipse(x + r() * w, y + r() * h, 4 + r() * 14, 3 + r() * 8, r() * 3, 0, TAU); f.fill(); }
         if (r() < .3) { f.strokeStyle = 'rgba(12,6,5,.75)'; f.lineWidth = 2.4; f.beginPath(); let a = x + r() * w, b = y + 4; f.moveTo(a, b); for (let i = 0; i < 5; i++) { a += (r() - .5) * 26; b += h / 5.4; f.lineTo(a, b); } f.stroke(); }
         x += w;
@@ -405,20 +576,24 @@
       for (const sx of [-1, 1]) for (const sy of [-1, 1]) { f.fillStyle = '#c8a063'; f.beginPath(); f.arc(sx * (w / 2 - 8), sy * (h / 2 - 8), 3.2, 0, TAU); f.fill(); }
       f.restore();
     };
-    const road = (x0, y0, x1, y1) => { const L = hyp(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0), n = Math.round(L / 74); for (let i = 0; i < n; i++) for (const s of [-1, 1]) { if (r() < .12) continue; const t = (i + .5) / n; plate(x0 + (x1 - x0) * t - Math.sin(a) * 36 * s, y0 + (y1 - y0) * t + Math.cos(a) * 36 * s, L / n - 5, 66, a + (r() - .5) * .03); } };
-    for (const q of [[2200, 1360, 2200, 2680], [2200, 1960, 820, 2420], [2200, 1960, 3560, 2420], [1900, 1330, 560, 1400], [2500, 1330, 3880, 1350], [1960, 900, 1300, 470], [2440, 900, 3090, 470], [1190, 420, 560, 470], [3210, 420, 3840, 470]]) road(...q);
+    const road = (x0, y0, x1, y1) => { const L = hyp(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0), n = Math.round(L / 74); if (n < 1) return; for (let i = 0; i < n; i++) for (const s of [-1, 1]) { if (r() < .12) continue; const t = (i + .5) / n; plate(x0 + (x1 - x0) * t - Math.sin(a) * 36 * s, y0 + (y1 - y0) * t + Math.cos(a) * 36 * s, L / n - 5, 66, a + (r() - .5) * .03); } };
+    for (const L of M.links) for (let i = 1; i < L.pts.length; i++) road(...L.pts[i - 1], ...L.pts[i]);
     for (let i = 0; i < 22; i++) { const a = i / 22 * TAU; plate(POT.x + Math.cos(a) * 180, POT.y + Math.sin(a) * 180, 84, 46, a); }
     // Korr's mark under the first altar: a hammer's ring, broken once
-    f.strokeStyle = 'rgba(255,196,96,.5)'; f.lineWidth = 9; f.beginPath(); f.arc(2200, 1710, 190, .25, TAU - .25); f.stroke(); f.lineWidth = 4; f.beginPath(); f.arc(2200, 1710, 168, .4, TAU - .4); f.stroke(); f.lineWidth = 8; f.beginPath(); for (const [x, y] of [[2170, 1560], [2225, 1690], [2180, 1700], [2235, 1860]]) f.lineTo(x, y); f.stroke();
+    { const [x, y] = ALT[0]; f.strokeStyle = 'rgba(255,196,96,.5)'; f.lineWidth = 9; f.beginPath(); f.arc(x, y, 190, .25, TAU - .25); f.stroke(); f.lineWidth = 4; f.beginPath(); f.arc(x, y, 168, .4, TAU - .4); f.stroke(); f.lineWidth = 8; f.beginPath(); for (const [a, b] of [[-30, -150], [25, -20], [-20, -10], [35, 150]]) f.lineTo(x + a, y + b); f.stroke(); }
     // soot, scorched rings in the lairs, tally marks
     const soot = (x, y, R, o) => { const g = f.createRadialGradient(x, y, R * .1, x, y, R); g.addColorStop(0, `rgba(8,4,3,${o})`); g.addColorStop(1, 'rgba(8,4,3,0)'); f.fillStyle = g; f.fillRect(x - R, y - R, R * 2, R * 2); };
-    for (let i = 0; i < 90; i++) soot(r() * W, r() * H, 60 + r() * 150, .25 + r() * .3);
+    for (let i = 0; i < 330; i++) soot(r() * W, r() * H, 60 + r() * 150, .25 + r() * .3);
     for (const [x, y] of LAIR) { soot(x, y, 330, .6); f.strokeStyle = 'rgba(210,120,40,.35)'; f.lineWidth = 12; f.beginPath(); f.arc(x, y, 235, 0, TAU); f.stroke(); }
-    for (let i = 0; i < 46; i++) { f.save(); f.translate(r() * W, r() * H); f.rotate(r() * 3); f.strokeStyle = 'rgba(255,190,100,.38)'; f.lineWidth = 3; for (let k = 0; k < 4; k++) { f.beginPath(); f.moveTo(k * 9, 0); f.lineTo(k * 9 + 2, 26); f.stroke(); } f.beginPath(); f.moveTo(-6, 20); f.lineTo(36, 6); f.stroke(); f.restore(); }
+    // where the counters kneel, where people were quenched, and what stands behind the ring of metal
+    for (const [x, y] of CIRC) { soot(x, y, 190, .5); f.strokeStyle = 'rgba(255,205,130,.5)'; f.lineWidth = 5; f.beginPath(); f.ellipse(x, y, 70, 60, 0, 0, TAU); f.stroke(); f.lineWidth = 3; for (let k = 0; k < 7; k++) { const a = k / 7 * TAU - .22; f.beginPath(); f.moveTo(x + Math.cos(a) * 70, y + Math.sin(a) * 60); f.lineTo(x + Math.cos(a) * 92, y + Math.sin(a) * 80); f.stroke(); } }
+    for (const [x, y] of TROUGH) { f.fillStyle = 'rgba(14,20,28,.55)'; for (let k = 0; k < 9; k++) { f.beginPath(); f.ellipse(x + (r() - .5) * 170, y + (r() - .5) * 110, 20 + r() * 40, 14 + r() * 24, r() * 3, 0, TAU); f.fill(); } }
+    for (const v of VAULT) { soot(v.x, v.y, 260, .6); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; plate(v.x + Math.cos(a) * 52, v.y + Math.sin(a) * 52, 38, 44, a); } }
+    for (const [x, y] of TALLY) { f.strokeStyle = 'rgba(255,200,120,.45)'; f.lineWidth = 3; for (let k = 0; k < 9; k++) for (let j = 0; j < 5; j++) { const a = x - 118 + k * 27, b = y + 34 + (k * 7 % 3) * 6; f.beginPath(); if (j < 4) { f.moveTo(a + j * 5, b); f.lineTo(a + j * 5 + 1, b + 17); } else { f.moveTo(a - 3, b + 14); f.lineTo(a + 19, b + 3); } f.stroke(); } }
+    for (let i = 0; i < 150; i++) { f.save(); f.translate(r() * W, r() * H); f.rotate(r() * 3); f.strokeStyle = 'rgba(255,190,100,.38)'; f.lineWidth = 3; for (let k = 0; k < 4; k++) { f.beginPath(); f.moveTo(k * 9, 0); f.lineTo(k * 9 + 2, 26); f.stroke(); } f.beginPath(); f.moveTo(-6, 20); f.lineTo(36, 6); f.stroke(); f.restore(); }
     // the bed of each channel: burnt black, then a hot lip
     f.lineCap = 'round'; f.lineJoin = 'round';
-    for (const [w, c] of [[150, 'rgba(10,5,4,.35)'], [104, 'rgba(10,5,4,.55)'], [76, '#0f0908'], [54, '#6a2408'], [46, '#ff9a2e']]) for (const P of CH) { f.strokeStyle = c; f.lineWidth = w; f.beginPath(); P.forEach(([x, y], i) => f[i ? 'lineTo' : 'moveTo'](x, y)); f.stroke(); }
-    f.strokeStyle = '#0b0706'; f.lineWidth = 46; f.strokeRect(0, 0, W, H);
+    for (const [w, c] of [[150, 'rgba(10,5,4,.35)'], [104, 'rgba(10,5,4,.55)'], [76, '#0f0908'], [54, '#6a2408'], [46, '#ff9a2e']]) for (const P of [...CH, ...RING]) { f.strokeStyle = c; f.lineWidth = w; f.beginPath(); P.forEach(([x, y], i) => f[i ? 'lineTo' : 'moveTo'](x, y)); f.stroke(); }
   }
 
   let V = null, TX = null;
@@ -435,10 +610,19 @@
     return TX = { metal, spill };
   }
   const geo = (T, pos, idx, uv) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); if (uv) g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g; };
-  const side = (P, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = hyp(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };
+  const side = (P, i) => { const n = P.length - 1, loop = P[0][0] === P[n][0] && P[0][1] === P[n][1], a = P[i ? i - 1 : loop ? n - 1 : 0], b = P[i < n ? i + 1 : loop ? 1 : n], l = hyp(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };
   function ribbon(T, P, hw, y, vk) {
     const pos = [], uv = [], idx = []; let L = 0;
     for (let i = 0; i < P.length; i++) { const [nx, ny] = side(P, i); if (i) L += hyp(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); for (const s of [-1, 1]) { pos.push((P[i][0] + nx * hw * s) / U, y, (P[i][1] + ny * hw * s) / U); uv.push(s < 0 ? 0 : 1, L * vk); } if (i) { const q = i * 2; idx.push(q - 2, q - 1, q, q - 1, q + 1, q); } }
+    return geo(T, pos, idx, uv);
+  }
+  /* the light the metal throws on the floor beside it. It stops at the walls */
+  function spill(T, P, M) {
+    const pos = [], uv = [], idx = [], n = P.length, most = P[0][0] === P[n - 1][0] && P[0][1] === P[n - 1][1] ? 80 : 190, W = [-1, 1].map(s => P.map(([x, y], i) => {
+      const [nx, ny] = side(P, i), [ax, ay] = side(P, Math.max(0, i - 1)), [bx, by] = side(P, Math.min(n - 1, i + 1)), turn = (ax * by - ay * bx) * s / 52; // on the inside of a bend it must not fold over itself
+      const lim = turn > .0004 ? Math.min(most, .85 / turn) : most; for (let d = 60; d < lim; d += 26) if (M.clear(x + nx * d * s, y + ny * d * s) < 4) return d; return Math.max(30, lim); }));
+    for (const w of W) { for (let i = 1; i < n; i++) w[i] = Math.min(w[i], w[i - 1] + 22); for (let i = n - 2; i >= 0; i--) w[i] = Math.min(w[i], w[i + 1] + 22); }
+    P.forEach(([x, y], i) => { const [nx, ny] = side(P, i), a = W[0][i], b = W[1][i]; pos.push((x - nx * a) / U, .025, (y - ny * a) / U, x / U, .025, y / U, (x + nx * b) / U, .025, (y + ny * b) / U); uv.push(0, 0, .5, 0, 1, 0); if (i) { const q = i * 3; for (const k of [0, 1]) idx.push(q - 3 + k, q - 2 + k, q + k, q - 2 + k, q + 1 + k, q + k); } });
     return geo(T, pos, idx, uv);
   }
   /* a low lip of black stone on each side of the metal */
@@ -447,20 +631,24 @@
     for (const s of [-1, 1]) for (let i = 0; i < P.length; i++) {
       const [ax, ay] = side(P, i), nx = ax * s, ny = ay * s, j = Math.sin(i * 12.9 + s * 4) * 3, h = .13 + .05 * Math.sin(i * 7.7 + s);
       for (const [d, y] of [[HW - 1, 0], [HW + 3 + j * .5, h], [HW + 13 + j, h * .9], [HW + 19 + j, 0]]) pos.push((P[i][0] + nx * d) / U, y, (P[i][1] + ny * d) / U);
-      if (i) for (let k = 0; k < 3; k++) { const q = n + k, w = q - 4; if (s > 0) idx.push(w, w + 1, q, w + 1, q + 1, q); else idx.push(w, q, w + 1, w + 1, q, q + 1); } n += 4;
+      if (i && !cellAt(P[i][0] + nx * (HW + 14), P[i][1] + ny * (HW + 14)) && !cellAt(P[i - 1][0] + nx * (HW + 14), P[i - 1][1] + ny * (HW + 14))) for (let k = 0; k < 3; k++) { const q = n + k, w = q - 4; if (s > 0) idx.push(w, w + 1, q, w + 1, q + 1, q); else idx.push(w, q, w + 1, w + 1, q, q + 1); } n += 4;
     }
     return geo(T, pos, idx);
   }
   function buildForge(G3, g) {
     const T = G3.T, X = pictures(T), F = G3.S?.flags, add = { transparent: true, blending: T.AdditiveBlending, depthWrite: false }; V = { cap: [], anv: [] };
     const mm = new T.MeshBasicMaterial({ map: X.metal, color: '#ffe0b0' }), cm = new T.MeshStandardMaterial({ color: '#3a2f30', roughness: .85, emissive: '#1a0902', side: T.DoubleSide }); V.sm = new T.MeshBasicMaterial({ map: X.spill, ...add, side: T.DoubleSide }); mm.side = T.DoubleSide;
-    for (const P of CH) { const a = new T.Mesh(ribbon(T, P, HW + 2, .035, 1 / 260), mm), b = new T.Mesh(ribbon(T, P, 190, .025, 0), V.sm), c = new T.Mesh(curb(T, P), cm); c.receiveShadow = true; g.add(a, b, c); }
-    const gr = G3.inst('z5grate', GR.map(q => ({ x: q.x, y: q.y, h: .3, ry: -(q.a + Math.PI / 2) })), false); if (gr) g.add(gr);
+    V.ring = [];
+    [...CH, ...RING].forEach((P, i) => { const ri = i - CH.length, my = ri < 0 ? mm : mm.clone(); const sm = ri < 0 ? V.sm : V.sm.clone(); if (ri >= 0) { my.sm = sm; V.ring.push(my); } const a = new T.Mesh(ribbon(T, P, HW + 2, .035 + (i % 10) * .002, 1 / 260), my), b = new T.Mesh(spill(T, P, G3.M), sm), c = new T.Mesh(curb(T, P), cm); c.receiveShadow = true; g.add(a, b, c); });
+    for (const m in DEC) if (window.MODELS?.[m]) g.add(G3.many(m, DEC[m].filter((q, i) => !G3.coarse || i % 2), false));
+    if (CAPT.length && window.MODELS?.z5captive) g.add(G3.many('z5captive', CAPT, true));
+    dress(G3, g);
+    const gr = window.MODELS?.z5grate && G3.many('z5grate', GR.map(q => ({ x: q.x, y: q.y, h: .3, ry: -(q.a + Math.PI / 2) })), false); if (gr) g.add(gr);
     const glow = (c, s, o, x, y, h) => { const q = G3.sprite(c, s, o); q.position.set(x / U, h, y / U); g.add(q); return q; };
     const top = new T.Mesh(new T.CircleGeometry(1.3, 28), mm); top.rotation.x = -Math.PI / 2; top.position.set(POT.x / U, 2.74, POT.y / U); g.add(top); V.big = glow('#ffa030', 7, .5, POT.x, POT.y, 3); glow('#ffa030', 2.2, .5, SMITH[0], SMITH[1] + 28, 1.4);
     CAGE.forEach(([x, y], i) => { const c = G3.prop('z5captive', 1.15); if (!c) return; c.position.set(x / U, .12, y / U); c.rotation.y = i === 3 ? Math.PI : 0; g.add(c); c.gl = glow('#ffc46a', 1.6, .35, x, y, 1.1); c.i = i; c.visible = c.gl.visible = !opened(F, i); V.cap.push(c); });
     V.anv = ANV.map(([x, y]) => glow('#ffb040', 1.7, .7, x, y, 1.3));
-    const w = G3.prop('z5nails', 1.1); if (w) { w.position.set(WREN[0] / U, 0, WREN[1] / U - .5); g.add(w); } glow('#a9e2ff', 1.3, .5, WREN[0], WREN[1] - 8, .7);
+    const w = G3.prop('z5nails', 1.1); if (w) { w.position.set(WREN[0] / U, 0, WREN[1] / U - .8); g.add(w); } glow('#a9e2ff', 1.3, .5, WREN[0], WREN[1] - 8, .7);
     /* sparks that hang in the air, one draw for all of them */
     const n = 90; V.sd = Array.from({ length: n }, () => [Math.random(), Math.random(), Math.random(), .3 + Math.random()]); const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3));
     V.pts = new T.Points(pg, new T.PointsMaterial({ map: G3.halo, color: '#ffa640', size: .16, opacity: .9, ...add })); V.pts.frustumCulled = false; g.add(V.pts);
@@ -468,6 +656,27 @@
     const sg = new T.PlaneGeometry(1, 1); sg.rotateX(-Math.PI / 2); V.im = new T.InstancedMesh(sg, new T.MeshBasicMaterial({ color: '#ffcf8a', opacity: .4, side: T.DoubleSide, ...add }), 70); V.im.frustumCulled = false; V.im.count = 0; V.o = new T.Object3D(); g.add(V.im);
     /* the cage the Warden drops on you */
     const bm = new T.MeshBasicMaterial({ color: '#ffd87a', opacity: .8, ...add }); V.bars = new T.Group(); for (let i = 0; i < 12; i++) { const b = new T.Mesh(new T.CylinderGeometry(.035, .035, 2.4, 5), bm); b.position.set(Math.cos(i / 12 * TAU) * 2.2, 1.2, Math.sin(i / 12 * TAU) * 2.2); V.bars.add(b); } V.bars.visible = false; g.add(V.bars);
+  }
+  /* troughs, wheels, and small lights over the places that still have something to give */
+  function dress(G3, g) {
+    const T = G3.T, I = '#4a4650', I2 = '#6b6470', B = '#6a4c34', box = G3.box, cyl = G3.cyl; V.wheel = []; V.loot = []; V.mk = [];
+    const glow = (c, s, o, x, y, h) => { const q = G3.sprite(c, s, o); q.position.set(x / U, h, y / U); g.add(q); return q; }, at = (m, x, y) => { m.position.set(x / U, 0, y / U); g.add(m); return m; };
+    if (TROUGH.length) {
+      const P = [[box(2.9, .16, 1.3), I, [0, .1, 0]]]; for (const s of [-1, 1]) { P.push([box(2.9, .75, .14), I, [0, .45, .6 * s], [.12 * s, 0, 0]], [box(.14, .75, 1.3), I, [1.4 * s, .45, 0], [0, 0, -.12 * s]], [box(3.1, .1, .22), B, [0, .84, .65 * s]], [box(.22, .1, 1.5), B, [1.46 * s, .84, 0]]); for (const u of [-.9, 0, .9]) P.push([box(.12, .8, .1), I2, [u, .44, .7 * s], [.12 * s, 0, 0]]); }
+      const M0 = G3.mesh(G3.merge(P)), wm = new T.MeshStandardMaterial({ color: '#20333d', roughness: .12, metalness: .4, emissive: '#0d2029' });
+      for (const [x, y] of TROUGH) { const m = at(new T.Mesh(M0.geometry, M0.material), x, y); m.castShadow = m.receiveShadow = true; const w = new T.Mesh(new T.PlaneGeometry(2.75, 1.15), wm); w.rotation.x = -Math.PI / 2; w.position.y = .72; m.add(w); glow('#8fc4d8', 2, .28, x, y, 1); }
+    }
+    VAULT.forEach((v, i) => {
+      if (v.wh) {
+        const [x, y] = v.wh, base = at(G3.mesh(G3.merge([[box(1.1, .18, .8), I, [0, .09, 0]], [box(.22, 1.5, .26), I2, [-.42, .8, -.12]], [box(.22, 1.5, .26), I2, [.42, .8, -.12]], [box(1.1, .16, .3), B, [0, 1.5, -.12]], [cyl(.09, .09, .6, 8), I, [0, 1.2, .1], [Math.PI / 2, 0, 0]]])), x, y);
+        const W = [[new T.TorusGeometry(.62, .075, 7, 22), '#b07a30']]; for (let k = 0; k < 3; k++) W.push([box(1.2, .08, .08), '#8a5a2a', [0, 0, 0], [0, 0, k * Math.PI / 3]]); W.push([cyl(.14, .14, .16, 10), '#d9a441', [0, 0, 0], [Math.PI / 2, 0, 0]]); for (let k = 0; k < 6; k++) W.push([box(.09, .26, .09), '#d9a441', [Math.cos(k * TAU / 6) * .74, Math.sin(k * TAU / 6) * .74, 0], [0, 0, k * TAU / 6 - Math.PI / 2]]);
+        const w = G3.mesh(G3.merge(W)); w.position.set(0, 1.2, .36); base.add(w); V.wheel.push(w);
+      } else V.wheel.push(new T.Object3D());
+      const L = new T.Group(), p = G3.prop('z5ingots', .75); if (p) L.add(p); const s = G3.sprite(i ? '#ffd87a' : '#fff0c9', 2.4, .7); s.position.y = 1; L.add(s); L.i = i; at(L, v.x, v.y); V.loot.push(L);
+    });
+    for (const [x, y] of TALLY) glow('#ffb860', 2.6, .4, x, y + 26, 1.1);
+    CIRC.forEach(([x, y], i) => { const q = glow('#ffcf80', 2.2, .4, x, y, .5); q.f = 'ring5'; q.i = i; V.mk.push(q); });
+    V.heap = HEAP.map(([x, y]) => glow('#ffb860', 1.6, .22, x, y, 1));
   }
   function drawForge(G3, t) {
     if (!V) return; const S = G3.S, zs = S.zs, p = S.p, still = S.done['L' + Z + '-0'];
@@ -477,6 +686,9 @@
     const a = V.pts.geometry.attributes.position, cx = p.x / U, cz = p.y / U, wr = (v, m) => (v % m + m) % m;
     V.sd.forEach(([x, y, z, v], i) => a.setXYZ(i, wr(x * 30 + Math.sin(t * .5 + i) * .4 - cx, 30) - 15 + cx, (y * 6 + t * v * .5) % 6, wr(z * 24 - t * .1 - cz, 24) - 12 + cz)); a.needsUpdate = true;
     let n = 0; const o = V.o; for (const s of streaks) { if (n >= 70) break; const k = Math.sin(s.t / s.T * Math.PI); o.position.set(s.x / U, s.h, s.y / U); o.rotation.set(0, -s.a, 0); o.scale.set((.6 + Math.abs(s.v) / 260) * k + .01, 1, .05); o.updateMatrix(); V.im.setMatrixAt(n++, o.matrix); } V.im.count = n; if (n) V.im.instanceMatrix.needsUpdate = true;
+    V.ring.forEach((m, i) => { const left = (zs.cool?.[i] || 0) - (zs.t || 0), k = left > 0 ? left < 2 ? .35 + .3 * Math.sin(t * 16) : .05 : 1; m.k = (m.k ?? 1) + (k - (m.k ?? 1)) * .12; m.color.setRGB(m.k, .745 * m.k * (.45 + .55 * m.k), .43 * m.k); m.sm.opacity = Math.max(0, m.k - .15); });
+    V.wheel.forEach((w, i) => { w.a = (w.a || 0) + ((zs.cool?.[i] > zs.t ? 5 : 0) - (w.a || 0)) * .04; w.rotation.z = w.a; });
+    for (const q of V.loot) q.visible = !opened({ cages: S.flags.vault5 }, q.i); V.heap.forEach((q, i) => q.visible = !(S.flags.heap5 >> i & 1)); V.mk.forEach(q => q.visible = !(S.flags[q.f] >> q.i & 1));
     V.bars.visible = !!cageFx; if (cageFx) { V.bars.position.set(cageFx.x / U, -2.4 * (1 - Math.min(1, (.9 - cageFx.t) * 8)) - Math.max(0, .25 - cageFx.t) * 9, cageFx.y / U); V.bars.rotation.y = t * .6; }
   }
 })();

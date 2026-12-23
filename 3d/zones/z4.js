@@ -1,29 +1,66 @@
 /* zone 4: THE MOTH ORCHARD. Ysme's garden: pale trees in rows, cocoons, fruit made of light, a stillness that is kind until it is not.
    Own things: cocoons (open them in time, or they hatch), freed moths that take a blow for you, fruit eaten at a price, soft hollows that mend you and then hold you,
-   Sister Wren's snuffed lamp, a contented Shade, a Gardener who turns when you leave, a Saint who can be robbed if you walk softly.
-   Models are made in tools/blender/z4. Story flags set here: wrenLamp, wrenNotes (+1, note4), z4freed (moths let out), z4shade ('stay'|'rose'), z4saint ('slept'). */
+   Sister Wren's snuffed lamp, a contented Shade, a seedling in a walled garden, a nursery that wakes all at once, roosts to rob softly, two hollow trees that are one, a prayer cut into five trunks, a Gardener who turns when you leave, a Saint who can be robbed if you walk softly.
+   Models are made in tools/blender/z4. Story flags set here: wrenLamp, wrenNotes (+1, note4), z4freed (moths let out), z4shade ('stay'|'rose'), z4saint ('slept'),
+   z4seed (0..3, how far the seedling has grown), z4seedN (the night it was last fed), z4bark (which trunks have been read). */
 (() => {
-const TAU = Math.PI * 2, U = 40, WW = 4400, WH = 3000, hyp = Math.hypot, sin = Math.sin, cos = Math.cos;
-const here = G => G.S.zone === 3, zs = G => G.S.zs, dm = (G, d) => d * (1 + G.lv() * .03);
-let seed = 4177; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, RR = (a, b) => a + R() * (b - a);
+const TAU = Math.PI * 2, U = 40, hyp = Math.hypot, sin = Math.sin, cos = Math.cos;
+const here = G => G.S.zone === 3, zs = G => G.S.zs, dm = (G, d) => d * (1 + G.lv() * .03), crowd = G => G.S.en.length > 120;
+/* a point far from the player is not worth drawing */
+const nigh = (q, p, a = 950, b = 800) => Math.abs(q.x - p.x) < a && Math.abs(q.y - p.y) < b;
 
-/* ---------------------------------------------------------------- the map: an orchard planted in rows, with clearings */
-const ALT = [[2200, 1560], [940, 2520], [3060, 2590], [470, 1560], [3900, 1180], [1560, 400], [3240, 440], [2250, 2790]];
-const CHEST = [[250, 2730, 'z4gcloak'], [4150, 320, 'z4mwcloak'], [2360, 230, 'z4ghat'], [4160, 2740, 'z4mwgloves']];
-const GARD = [720, 760], SAINT = [3740, 2080], WREN = [2990, 1300], NOTE = [1330, 2130], POND = [1500, 1230], WALLR = 430;
-const HOLLOW = [[2620, 830], [1980, 2210], [3380, 1660], [640, 2080], [2860, 2130], [1080, 1640]], HR = 105;
-const keep = [[ALT[0][0], ALT[0][1], 270], ...ALT.slice(1).map(a => [a[0], a[1], 175]), ...CHEST.map(c => [c[0], c[1], 110]), [...GARD, WALLR + 45], [...SAINT, 320], [...WREN, 150], [...NOTE, 100], [...POND, 215], ...HOLLOW.map(h => [h[0], h[1], HR + 45])];
-const free = (x, y, pad = 0) => keep.every(k => hyp(x - k[0], y - k[1]) > k[2] + pad);
-const TREES = [];
-for (let row = 0, y = 250; y < WH - 170; row++, y += 292) for (let x = 210 + (row % 2) * 165; x < WW - 150; x += 330) {
-  const a = x + RR(-42, 42), b = y + RR(-38, 38);
-  if (free(a, b) && R() > .06) TREES.push({ x: a, y: b, r: 23, m: 'z4tree' + (1 + (R() * 3 | 0)), h: RR(2.15, 2.7), ry: R() * TAU });
+/* ---------------------------------------------------------------- the map: an overgrown orchard. Every place below is worked out in arrange() for each new map */
+const CHEST = [[0, 0, 'z4gcloak'], [0, 0, 'z4mwcloak'], [0, 0, 'z4ghat'], [0, 0, 'z4mwgloves']];
+const LAIRR = 470, WALLR = 400, HR = 105, GARDR = 235, GATE = .4, ROOSTR = 235;
+let GARD, SAINT, WREN, NOTE, POND, PLOT, NURS, CRADLE, ROOST = [], TWIN = [], BARK = [], HOLLOW = [], FRUIT = [], COC = [], FALL = [], SLEEP = [], TREES = [], STILL = [], HEDGE = [];
+const LAND = { room: 'blob', path: 'wind', half: [125, 190], loops: .75, rooms: 14, roomR: [210, 330], walk: .55, rough: 34, startR: 310, altarR: 225, lairR: LAIRR, chestR: 130,
+  sites: [{ id: 'garden', r: 350, shape: 'round', far: 1300 }, { id: 'pond', r: 310 }, { id: 'nursery', r: 290, far: 1000 }, { id: 'wren', r: 240, far: 1500 }, { id: 'roost', n: 2, r: 265, far: 900 }, { id: 'twin', n: 2, r: 190 }, { id: 'note', r: 170 }], arrange };
+function arrange(M) {
+  const rr = M.rr, at = q => [Math.round(q.x), Math.round(q.y)], one = id => at(M.sites[id][0]), hold = (x, y, r) => M.keep.push([x, y, r]), mark = (x, y, n) => M.marks.push([x, y, n]);
+  BARK = []; HOLLOW = []; FRUIT = []; COC = []; FALL = []; SLEEP = []; TREES = []; STILL = []; HEDGE = [];
+  GARD = M.lairs[0]; SAINT = M.lairs[1]; WREN = one('wren'); NOTE = one('note'); POND = one('pond'); NURS = one('nursery'); ROOST = M.sites.roost.map(at); TWIN = M.sites.twin.map(at);
+  const tree = (x, y, h) => { const t = M.solid({ x, y, r: 23, m: 'z4tree' + (1 + (M.r() * 3 | 0)), h: h || rr(2.15, 2.75), ry: M.r() * TAU }); TREES.push(t); return t; };
+  const lie = (m, x, y, h) => { if (M.clear(x, y) > 16) STILL.push({ m, x, y, h, ry: M.r() * TAU }); };
+  hold(...GARD, LAIRR - 25); hold(...SAINT, 385);
+  /* the Saint's stone cradle stands at the back, never across the way in */
+  { const a = M.nodes.find(q => q.kind === 'lair' && q.i === 1).a, d = Math.atan2(sin(a + Math.PI / 2), cos(a + Math.PI / 2)), b = -Math.PI / 2 + (Math.abs(d) < 1.05 ? (d > 0 ? -1.15 : 1.15) : 0); CRADLE = M.solid({ x: SAINT[0] + cos(b) * 250, y: SAINT[1] + sin(b) * 250, r: 74, m: 'z4cradle', h: 1.5, ry: 0 }); }
+  /* Wren's lamp under the oldest tree; her stone */
+  M.solid({ x: WREN[0] + 105, y: WREN[1] - 95, r: 32, m: 'z4old', h: 3.7, ry: .6 }); hold(...WREN, 135); mark(...WREN, 'lamp');
+  M.solid({ x: NOTE[0], y: NOTE[1] - 40, r: 30, m: 'z4note', h: 1.7, ry: 0 }); hold(...NOTE, 105); mark(NOTE[0], NOTE[1] + 25, 'stone');
+  hold(...POND, 235); mark(POND[0] + 20, POND[1] + 130, 'pond');
+  /* the walled garden: a ring of hedge with one gate, a seedling in the middle */
+  { const [x, y] = one('garden'), a0 = Math.PI / 2 + rr(-.55, .55); PLOT = { x, y, a: a0 }; const off = a => Math.abs(Math.atan2(sin(a - a0), cos(a - a0)));
+    for (let i = 0; i < 38; i++) { const a = a0 + (i + .5) * TAU / 38; if (off(a) > GATE) M.solid({ x: x + cos(a) * GARDR, y: y + sin(a) * GARDR, r: 24, hide: true }); }
+    const n = 13, span = TAU - GATE * 2; for (let i = 0; i < n; i++) { const a = a0 + GATE + (i + .5) * span / n; HEDGE.push({ x: x + cos(a) * GARDR, y: y + sin(a) * GARDR, h: sin(a) > .25 ? .95 : 1.6, L: GARDR * span / n / U * 1.16, ry: Math.atan2(-cos(a), -sin(a)) }); }
+    for (const s of [-1, 1]) tree(x + cos(a0 + s * (GATE + .1)) * (GARDR + 42), y + sin(a0 + s * (GATE + .1)) * (GARDR + 42), 2.3);
+    M.solid({ x, y, r: 16, hide: true }); hold(x, y, GARDR + 70); mark(x, y + 60, 'seedling'); }
+  /* the nursery: a cradle with six cocoons around it */
+  M.solid({ x: NURS[0], y: NURS[1], r: 62, m: 'z4cradle', h: 1.2, ry: 0 }); hold(...NURS, 265); mark(NURS[0], NURS[1] + 90, 'cradle');
+  for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + .52; COC.push({ x: NURS[0] + cos(a) * 190, y: NURS[1] + sin(a) * 180, nur: 1 }); }
+  /* roosts: trees where moths sleep around one fruit */
+  for (const [x, y] of ROOST) { const a = M.r() * TAU; for (let i = 0; i < 5; i++) { const b = a + i * TAU / 5; tree(x + cos(b) * 205, y + sin(b) * 200, 2.7); } hold(x, y, 225); mark(x, y + 50, 'roost'); }
+  /* two hollow trees that are the same tree */
+  for (const [x, y] of TWIN) { M.solid({ x, y: y - 35, r: 36, m: 'z4old', h: 3.9, ry: .2 }); hold(x, y, 130); mark(x, y + 40, 'hollow tree'); }
+  /* the plain clearings: pilgrims asleep in a ring, windfall under an old tree, empty cradles */
+  M.nodes.filter(q => q.kind === 'room').forEach((q, k) => {
+    const x = Math.round(q.x), y = Math.round(q.y);
+    if (k % 3 === 0) { const n = 6, a = M.r() * TAU, live = M.r() * n | 0; M.solid({ x, y, r: 28, m: 'z4old', h: 2.9, ry: a });
+      for (let i = 0; i < n; i++) { const b = a + i * TAU / n, X = x + cos(b) * 112, Y = y + sin(b) * 108; if (i === live) SLEEP.push({ x: X, y: Y, a: b + Math.PI }); else M.solid({ x: X, y: Y, r: 17, m: 'z4bundle', h: rr(1.55, 1.75), ry: Math.atan2(-cos(b), -sin(b)) }); }
+      for (let i = 0; i < 4; i++) { const b = M.r() * TAU; lie('z4drift', x + cos(b) * 165, y + sin(b) * 165, .09); } hold(x, y, 165); }
+    else if (k % 3 === 1) { M.solid({ x, y, r: 30, m: 'z4old', h: rr(3.2, 3.6), ry: M.r() * TAU }); for (let i = 0; i < 4; i++) { const b = i * TAU / 4 + rr(.3, 1); FALL.push({ x: x + cos(b) * rr(80, 125), y: y + sin(b) * rr(80, 120) }); lie('z4limb', x + cos(b + .8) * 150, y + sin(b + .8) * 145, rr(.25, .4)); } hold(x, y, 165); }
+    else { const a = M.r() * TAU; for (let i = 0; i < 3; i++) { const b = a + i * TAU / 3; M.solid({ x: x + cos(b) * 98, y: y + sin(b) * 92, r: 41, m: 'z4cradle', h: .74, ry: M.r() * TAU }); lie('z4shell', x + cos(b + 1.05) * 135, y + sin(b + 1.05) * 130, rr(.7, .95)); } COC.push({ x, y }); hold(x, y, 160); } });
+  /* n more of something, spread out: `own` px from its own kind, `any` px from every other find */
+  const finds = [...COC, ...FALL, ...SLEEP], spread = (L, n, own, any, r, gap, ok, o = {}) => { for (let t = 0, k = 0; t < n * 30 && k < n; t++) { const q = M.pick(r, { gap, wall: 22, tries: 40, ...o }); if (!q || L.some(p => hyp(p.x - q[0], p.y - q[1]) < own) || finds.some(p => hyp(p.x - q[0], p.y - q[1]) < any) || ok && !ok(q)) continue; const p = { x: Math.round(q[0]), y: Math.round(q[1]) }; L.push(p); finds.push(p); k++; } return L; };
+  /* Ysme's prayer, one line to a trunk */
+  spread(BARK, 5, 1500, 300, 34, 90, q => M.clear(q[0], q[1] + 60) > 40, { away: 700 }); for (const b of BARK) { M.solid({ x: b.x, y: b.y, r: 28, m: 'z4old', h: 3.1, ry: 2.2 }); hold(b.x, b.y, 95); mark(b.x, b.y + 60, 'trunk'); }
+  for (const h of spread([], 11, 950, 260, HR * .8, 30)) { HOLLOW.push([h.x, h.y]); hold(h.x, h.y, HR + 15); }
+  /* the rows: beside every lane first, then across the open ground, each clearing in its own direction */
+  const fits = (x, y) => M.free(x, y, 23, 125, 34);
+  for (const q of M.along(262)) for (const s of [-1, 1]) { const o = Math.max(98, q.w * .74), x = q.x - sin(q.a) * o * s + rr(-12, 12), y = q.y + cos(q.a) * o * s + rr(-12, 12); if (M.r() > .1 && fits(x, y)) tree(x, y); }
+  for (const n of M.nodes) { const L = M.links.find(l => l.a === n || l.b === n), a = L ? Math.atan2(L.b.y - L.a.y, L.b.x - L.a.x) : 0, c = cos(a), s = sin(a), e = Math.ceil((n.r + 800) / 280);
+    for (let j = -e; j <= e; j++) for (let i = -e; i <= e; i++) { const u = (i + (j & 1) * .5) * 300, v = j * 275, x = n.x + u * c - v * s + rr(-20, 20), y = n.y + u * s + v * c + rr(-20, 20), d = hyp(x - n.x, y - n.y) - n.r; if (d > 800 || M.r() < .05 || !fits(x, y) || M.nodes.some(q => q !== n && hyp(x - q.x, y - q.y) - q.r < d)) continue; tree(x, y); } }
+  spread(FRUIT, 12, 1000, 330, 26, 46); spread(COC, 26, 480, 330, 22, 46); spread(FALL, 16, 560, 300, 16, 26);
 }
-/* the oldest tree leans over Wren's lamp; the Saint's stone cradle stands behind him */
-const SOLIDS = [...TREES, { x: WREN[0] + 105, y: WREN[1] - 95, r: 32, m: 'z4old', h: 3.7, ry: .6 }, { x: SAINT[0], y: SAINT[1] - 190, r: 52, m: 'z4cradle', h: 1.5, ry: 0 }, { x: NOTE[0], y: NOTE[1] - 40, r: 24, m: 'z4note', h: 1.7, ry: 0 }];
-const clear = (x, y, pad) => TREES.every(t => hyp(x - t.x, y - t.y) > pad) && x > 170 && y > 170 && x < WW - 170 && y < WH - 170;
-const scatter = (n, gap, pad, extra = []) => { const L = []; for (let i = 0; i < 6000 && L.length < n; i++) { const x = RR(180, WW - 180), y = RR(180, WH - 180); if (free(x, y, 40) && clear(x, y, pad) && [...L, ...extra].every(q => hyp(x - q.x, y - q.y) > gap)) L.push({ x, y }); } return L; };
-const FRUIT = scatter(7, 620, 75), COC = scatter(17, 400, 78, FRUIT);
 
 /* distance from a point to the line between two enemies, and how far along it */
 const SEGD = (px, py, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, n = dx * dx + dy * dy || 1, q = Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / n)); return [hyp(a.x + dx * q - px, a.y + dy * q - py), q]; };
@@ -46,10 +83,10 @@ LTZ.kind('gardener', { name: 'Gardener', hp: 58, sp: 74, dmg: 8, r: 14, em: 9, m
   ai(G, e, dt, o) {
     const p = G.S.p; if (e.sap == null) { e.sap = 55; e.tg = null; e.lk = 0; }
     e.lk -= dt; if (e.lk <= 0) { e.lk = .4; let b = null, bs = .97, pd = 420; e.pal = null;
-      for (const q of G.S.en) { if (q === e || q.gone || q.broken || q.k === 'gardener' || q.hid) continue; const d = G.D(q, e); if (d < pd) { pd = d; e.pal = q; } if (d < 330 && q.hp / q.max < bs) { bs = q.hp / q.max; b = q; } } e.tg = b; }
+      for (const q of G.S.en) { if (q === e || q.gone || q.broken || q.k === 'gardener' || q.hid) continue; const d = G.D(q, e); if (d > 420 || !G.sees(e, q)) continue; if (d < pd) { pd = d; e.pal = q; } if (d < 330 && q.hp / q.max < bs) { bs = q.hp / q.max; b = q; } } e.tg = b; }
     if (e.dry) { e.sap += dt * 9; if (e.sap > 30) e.dry = 0; }
     const t = e.tg; e.pour = 0; if (t && (t.gone || t.broken)) e.tg = null;
-    else if (t && t.hp < t.max && !e.dry && G.D(t, e) < 350) {
+    else if (t && t.hp < t.max && !e.dry && G.D(t, e) < 350 && G.sees(e, t)) {
       e.sap -= dt * 11; if (e.sap <= 0) e.dry = 1; e.pour = 1; const q = SEGD(p.x, p.y, e, t);
       if (q[0] < 17 && q[1] > .06 && q[1] < .94) { e.steal = 1; p.light = Math.min(G.maxL(), p.light + 6 * dt); e.st = (e.st || 0) + dt; if (e.st > .7) { e.st = 0; G.word(p.x, p.y - 34, '+4', '#a9e2ff'); G.snd(720, .1, 'sine', .025, 900); } }
       else { e.steal = 0; t.hp = Math.min(t.max, t.hp + Math.min(t.max * .09, 15 + G.lv() * 1.2) * (t.k === 'boss' ? .6 : 1) * dt); }
@@ -63,9 +100,10 @@ LTZ.kind('gardener', { name: 'Gardener', hp: 58, sp: 74, dmg: 8, r: 14, em: 9, m
 
 LTZ.kind('swaddled', { name: 'Swaddled', hp: 62, sp: 96, dmg: 9, r: 15, em: 7, model: 'z4bundle', h: 1.75, sway: 'robe', base: 'shade',
   hint: 'A pilgrim the Orchard wrapped up. If it catches you, it holds on. Dash to get loose.',
-  ai(G, e, dt, o) { e.hop = (e.hop ?? Math.random()) + dt * 1.35; const q = e.hop % 1; e.air = q < .55 ? sin(q / .55 * Math.PI) : 0; o.sp *= q < .55 ? 1.75 : .05; },
+  ai(G, e, dt, o) { if (e.still) { if (G.D(e, G.S.p) > 135 && !(e.hit > 0)) { e.agro = 0; e.air = 0; return true; } e.still = 0; e.agro = 1; e.wt = 0; G.fx(e.x, e.y, '#f0e6cc', 12, 110); G.snd(210, .4, 'triangle', .06, 90); once(G, 'sham', 'That one was not asleep.', 4); } e.hop = (e.hop ?? Math.random()) + dt * 1.35; const q = e.hop % 1; e.air = q < .55 ? sin(q / .55 * Math.PI) : 0; o.sp *= q < .55 ? 1.75 : .05; },
+  hurt(G, e, d) { return e.still && !manual(G) ? 0 : d; },   // embers and wisps do not give away the one that is pretending
   touch(G) { G.S.z4hold = G.S.t + 1.1; G.word(G.S.p.x, G.S.p.y - 34, 'held', '#f0e6cc'); G.snd(180, .3, 'triangle', .05, 90); },
-  die(G, e, how) { if (how !== 'kill') return; G.fx(e.x, e.y, '#f0e6cc', 14, 120); if (G.S.en.length < 60 && Math.random() < .4) { const m = G.spawn('moth', { x: e.x, y: e.y }); if (m) { m.roam = 1; m.agro = 1; m.home = { x: e.x, y: e.y }; once(G, 'inside', 'Something else was wrapped up in there with it.'); } } },
+  die(G, e, how) { if (how !== 'kill') return; G.fx(e.x, e.y, '#f0e6cc', 14, 120); if (!crowd(G) && Math.random() < .4) { const m = G.spawn('moth', { x: e.x, y: e.y }); if (m) { m.roam = 1; m.agro = 1; m.home = { x: e.x, y: e.y }; once(G, 'inside', 'Something else was wrapped up in there with it.'); } } },
   pose(v, e, o, w) { const a = o.br ? Math.abs(sin(o.t * 9)) : e.air || 0, q = 1 - a; w.body.position.y = a * .55; w.body.scale.set(1 + q * .05 - a * .04, 1 - q * .06 + a * .08, 1 + q * .05 - a * .04); w.body.rotation.x = a * .16; w.body.rotation.z = sin((e.hop || 0) * 3.1) * .10; } });
 
 /* the Ash Choir: a leader and two singers turn around a point that drifts toward you; a thread of fire runs between those still singing */
@@ -76,11 +114,12 @@ function choir(G, e, dt, o) {
   const tr = e.tr; if (!tr) return; const L = tr.m.filter(singing), i = L.indexOf(e);
   if (e.agro) for (const q of L) q.agro = 1;
   if (L.length < 2) { e.nx = null; return; }
-  if (i === 0) { const d = hyp(p.x - tr.x, p.y - tr.y) || 1; tr.a += dt * .85; tr.u += dt; if (d > 24 && (!e.roam || e.agro)) { const s = Math.min(82 * o.sp / 70, d); tr.x += (p.x - tr.x) / d * s * dt; tr.y += (p.y - tr.y) / d * s * dt; } }
-  const rr = 118 + 55 * sin(tr.u * .7), a = tr.a + i * TAU / L.length, tx = tr.x + cos(a) * rr, ty = tr.y + sin(a) * rr * .92, d = hyp(tx - e.x, ty - e.y) || 1, v = Math.min(d * 5, 215 * o.sp / 70);
+  if (i > 0 && hyp(tr.x - e.x, tr.y - e.y) > 230 && !G.sees(e, tr, 6)) { e.nx = null; return; }   // cut off by a wall: walk around it like anyone else
+  if (i === 0) { const gx = e.way ? e.way[0] : p.x, gy = e.way ? e.way[1] : p.y, d = hyp(gx - tr.x, gy - tr.y) || 1; tr.a += dt * .85; tr.u += dt; if (d > 24 && (!e.roam || e.agro)) { const s = Math.min(82 * o.sp / 70, d); tr.x += (gx - tr.x) / d * s * dt; tr.y += (gy - tr.y) / d * s * dt; } G.M.pushOut(tr, 34); if (hyp(tr.x - e.x, tr.y - e.y) > 230 && !G.sees(e, tr, 6)) { tr.x = e.x; tr.y = e.y; } }
+  const a = tr.a + i * TAU / L.length, rr = Math.max(26, Math.min(118 + 55 * sin(tr.u * .7), G.reach(tr.x, tr.y, a, 200) - e.r - 6)), tx = tr.x + cos(a) * rr, ty = tr.y + sin(a) * rr * .92, d = hyp(tx - e.x, ty - e.y) || 1, v = Math.min(d * 5, 215 * o.sp / 70);
   e.x += (tx - e.x) / d * v * dt; e.y += (ty - e.y) / d * v * dt;
   const nx = L.length === 2 && i === 1 ? null : L[(i + 1) % L.length]; e.nx = nx;
-  if (nx && e.born > 1.7 && nx.born > 1.7 && !(e.roam && !e.agro)) { const q = SEGD(p.x, p.y, e, nx); if (q[0] < 11 && q[1] > .08 && q[1] < .92 && !(p.dash > 0)) G.hurt(12 * (1 + G.lv() * .04)); }
+  if (nx && e.born > 1.7 && nx.born > 1.7 && !(e.roam && !e.agro)) { const q = SEGD(p.x, p.y, e, nx); if (q[0] < 11 && q[1] > .08 && q[1] < .92 && !(p.dash > 0) && G.sees(e, nx)) G.hurt(12 * (1 + G.lv() * .04)); }
   return true;
 }
 const choirLook = (G3, v) => { const w = v.u; w.th = line3(G3, v, '#ffd9a0', '#ff6a26'); const s = G3.sprite('#ff8a3c', 1.5, .5); s.position.y = 1.5; v.add(s); w.gs = s; };
@@ -93,13 +132,13 @@ LTZ.kind('z4singer', { name: 'Ash Singer', hp: 78, sp: 70, dmg: 9, r: 14, em: 6,
 /* ---------------------------------------------------------------- moths, cocoons, holds */
 const addMoth = (G, n) => { const Z = zs(G), a = Z.moths || 0; Z.moths = Math.min(3, a + n); return Z.moths - a; };
 const arm = (G, c) => G.spot({ id: c.id, x: c.x, y: c.y, r: 66, h: 1.9, mark: false, label: 'open the cocoon', use: () => openCoc(G, c) });
-function addCoc(G, x, y, tmp) { const Z = zs(G); if (tmp && Z.coc.length >= 24) return; const c = { x, y, st: tmp ? 1 : 0, t: tmp ? 7 : 9, tmp, id: 'coc' + (Z.cid = (Z.cid || 0) + 1), a: 0 }; Z.coc.push(c); arm(G, c); return c; }
+function addCoc(G, x, y, tmp, nur) { const Z = zs(G); if (tmp && Z.coc.filter(c => c.tmp).length >= 12) return; const c = { x, y, nur, st: tmp ? 1 : 0, t: tmp ? 7 : 9, tmp, id: 'coc' + (Z.cid = (Z.cid || 0) + 1), a: 0 }; Z.coc.push(c); arm(G, c); return c; }
 function openCoc(G, c) {
   if (c.st > 1) return; c.st = 2; c.t = 0; G.unspot(c.id); G.fx(c.x, c.y, '#ffdca0', 22, 170); G.ring(c.x, c.y, 80, '#ffdca0'); G.snd(520, .5, 'sine', .07, 1040);
   for (let i = 0; i < 2; i++) G.ember(c.x + (i ? 16 : -16), c.y + 14, 5); G.drop(c.x, c.y, 1, 1); G.S.flags.z4freed = (G.S.flags.z4freed || 0) + 1;
   if (addMoth(G, 1)) once(G, 'free', 'A moth crawls out and settles on your light. It will take one blow for you.');
 }
-const angryMoths = (G, x, y, n) => { for (let i = 0; i < n && G.S.en.length < 60; i++) { const m = G.spawn('moth', { x, y }); if (m) { m.roam = 1; m.agro = 1; m.home = { x, y }; } } };
+const angryMoths = (G, x, y, n) => { for (let i = 0; i < n && !crowd(G); i++) { const m = G.spawn('moth', { x, y }); if (m) { m.roam = 1; m.agro = 1; m.home = { x, y }; } } };
 function hatch(G, c) { c.st = 2; c.t = 0; G.unspot(c.id); G.fx(c.x, c.y, '#b8c4e0', 18, 160); G.snd(260, .5, 'sawtooth', .04, 120); angryMoths(G, c.x, c.y, 2); }
 LTZ.mod('speed', (G, v) => { const S = G.S; if (S.z4hold > S.t) v *= .3; if (S.z4drowse > S.t) v *= .6; if (here(G)) { v *= 1 - .07 * (S.zs.heavy || 0); if (S.zs.held > 0) v = 0; } return v; });
 LTZ.mod('taken', (G, v, quiet) => { if (quiet || !here(G) || !(zs(G).moths > 0) || v < 2) return v; const p = G.S.p; zs(G).moths--; G.fx(p.x, p.y, '#cfe4ff', 14, 150); G.word(p.x, p.y - 52, 'a moth took it', '#cfe4ff'); return v * .3; });
@@ -113,7 +152,7 @@ const manual = G => G.S.p.cd > .04;                              // the player j
 /* ---------------------------------------------------------------- THE GARDENER: mends everything near her, you too, until you try to leave */
 const kindTurn = (G, e, t) => { e.kind = 0; e.acd = 1.3; e.sum = 6; const Z = zs(G); Z.wall = 1; Z.wr = WALLR; Z.kr = 0; G.say(t, 5); G.shake(.5); G.buzz(400, .8, .6); G.snd(90, 1.1, 'sawtooth', .08, 45); G.ring(e.home.x, e.home.y, WALLR, '#a9e2ff'); };
 const ROW = (e, a, i) => ({ line: [e.x, e.y, a + i * .42, 560, 26] });
-const GARDENER = { n: 'The Gardener', model: 'z4keeper', h: 5.0, sz: .95, hp: 11500, walk: 1.25, at: GARD, col: '#8fd4ff', drop: 'z4pgloves', sum: null, ring: 9, every: 7.5, c: '170,215,255',
+const GARDENER = { n: 'The Gardener', model: 'z4keeper', h: 5.0, sz: .95, hp: 11500, walk: 1.25, at: [0, 0], col: '#8fd4ff', drop: 'z4pgloves', sum: null, ring: 9, every: 7.5, c: '170,215,255',
   found: 'Someone is singing to the roots. She does not look up.', falls: 'She sets the shears down in the grass. The roots let go of everything they were holding.', kneel: 'The Gardener kneels in her own roots. Strike her down, or wait and let her leave.',
   base: [],
   moves: [
@@ -124,7 +163,7 @@ const GARDENER = { n: 'The Gardener', model: 'z4keeper', h: 5.0, sz: .95, hp: 11
     { id: 'rows', min: 0, max: 520, wind: .9, w: 2, cd: [2, 3], anim: 'Cast', tele: (e, A) => [-1, 0, 1].map(i => ROW(e, A.a, i)),
       run(G, e, A) { let hit = 0; for (const i of [-1, 0, 1]) { const s = ROW(e, A.a, i), a = s.line[2]; for (let k = 1; k < 9; k++) G.fx(e.x + cos(a) * k * 64, e.y + sin(a) * k * 64, '#cfd6e4', 3, 160); if (!hit && G.inShape(s, G.S.p, 5)) { hit = 1; G.hurt(dm(G, 24)); } } if (e.p2) for (const i of [-.5, .5]) G.area({ shape: ROW(e, A.a, i), t: .75, dmg: 20, c: '#ff6a4a' }); G.snd(130, .4, 'square', .05, 60); } },
     { id: 'rain', min: 0, max: 900, wind: .8, w: 1.4, cd: [1.5, 2.2], anim: 'Cast', if: (G, e) => e.hp < e.max * .92 && !(zs(G).rain || []).length,
-      run(G, e) { const Z = zs(G), h = e.home, a = Math.random() * TAU; Z.rain = [{ x: e.x, y: e.y, r: 105, t: 6.5 }, { x: h.x + cos(a) * 230, y: h.y + sin(a) * 230, r: 105, t: 6.5 }]; once(G, 'rain', 'Her rain mends whoever stands in it. That means you as well.'); G.snd(660, .8, 'sine', .05, 990); } }],
+      run(G, e) { const Z = zs(G), h = e.home, a = Math.random() * TAU; const [rx, ry] = G.snap(h.x + cos(a) * 230, h.y + sin(a) * 230, 40); Z.rain = [{ x: e.x, y: e.y, r: 105, t: 6.5 }, { x: rx, y: ry, r: 105, t: 6.5 }]; once(G, 'rain', 'Her rain mends whoever stands in it. That means you as well.'); G.snd(660, .8, 'sine', .05, 990); } }],
   tick(G, e, dt) {
     const S = G.S, p = S.p, Z = zs(G), h = e.home, dx = p.x - h.x, dy = p.y - h.y, d = hyp(dx, dy) || 1; if (e.kind === undefined) { e.kind = 1; e.near = 0; e.kt = 0; }
     if (e.kind) {
@@ -132,9 +171,9 @@ const GARDENER = { n: 'The Gardener', model: 'z4keeper', h: 5.0, sz: .95, hp: 11
       if (e.near && d < 340) { e.kt += dt; p.light = Math.min(G.maxL(), p.light + 9 * dt); if (e.kt > 1.2) once(G, 'kind', 'Light falls from her hands. It is warm. She would like you to stay.', 6); for (const q of S.en) if (q !== e && !q.gone && !q.broken && G.D(q, e) < 340) q.hp = Math.min(q.max, q.hp + q.max * .08 * dt); }
       if (e.near && d > 352) kindTurn(G, e, '"Where are you going?"'); return;
     }
-    Z.wr += ((e.p2 ? 350 : WALLR) - Z.wr) * Math.min(1, dt * .8);
+    Z.wr += ((e.p2 ? 325 : WALLR) - Z.wr) * Math.min(1, dt * .8);
     /* the wall of roots: walking into it hurts and pushes you back. A dash goes through */
-    if (Math.abs(d - Z.wr) < 24 && !(p.dash > 0)) { const k = d < Z.wr ? -1 : 1; p.x += dx / d * k * 260 * dt; p.y += dy / d * k * 260 * dt; if (!(p.inv > 0)) { G.hurt(dm(G, 9)); if (G.mode !== 'play') return; } }
+    if (Math.abs(d - Z.wr) < 24 && !(p.dash > 0) && G.clear(p.x, p.y) > 0) { const k = d < Z.wr ? -1 : 1; p.x += dx / d * k * 260 * dt; p.y += dy / d * k * 260 * dt; G.push(p); if (!(p.inv > 0)) { G.hurt(dm(G, 9)); if (G.mode !== 'play') return; } }
     const ex = e.x - h.x, ey = e.y - h.y, ed = hyp(ex, ey), m = Z.wr - 70; if (ed > m) { e.x = h.x + ex / ed * m; e.y = h.y + ey / ed * m; }
     for (const r of Z.rain) if (hyp(e.x - r.x, e.y - r.y) < r.r) e.hp = Math.min(e.max, e.hp + e.max * .005 * dt);
   },
@@ -145,10 +184,10 @@ const GARDENER = { n: 'The Gardener', model: 'z4keeper', h: 5.0, sz: .95, hp: 11
 
 /* ---------------------------------------------------------------- THE SLEEPING SAINT: walk softly and take the hood, or wake him and earn it */
 const saintOf = G => G.S.en.find(e => e.k === 'boss' && e.sleep && !e.gone);
-function stir(G, n) { const e = saintOf(G); if (e && G.D(e, G.S.p) < 520) e.stir = Math.min(100, (e.stir || 0) + n); }
+function stir(G, n) { for (const r of zs(G).roost || []) if (!r.woke && G.D(r, G.S.p) < 420) r.stir = Math.min(100, r.stir + n); const e = saintOf(G); if (e && G.D(e, G.S.p) < 520) e.stir = Math.min(100, (e.stir || 0) + n); }
 const wake = (G, e, t) => { e.sleep = 0; e.acd = 1.6; e.sum = 6; G.unspot('saint'); zs(G).lift = 0; G.say(t, 5); G.shake(.7); G.buzz(500, 1, .8); G.snd(55, 1.6, 'sawtooth', .1, 38); G.ring(e.x, e.y, 260, '#ffcf6a'); G.area({ x: e.x, y: e.y, r: 170, t: 1, dmg: 16, c: '#ff6a4a' }); };
 const RINGS = [[70, 165], [165, 265], [265, 370]];
-const SAINTB = { n: 'The Sleeping Saint', model: 'z4saint', h: 4.7, sz: 1, hp: 12500, walk: 1.0, at: SAINT, col: '#ffd47a', drop: 'z4shood', sum: 'shade', n2: 1, ring: 12, every: 8, c: '255,215,140',
+const SAINTB = { n: 'The Sleeping Saint', model: 'z4saint', h: 4.7, sz: 1, hp: 12500, walk: 1.0, at: [0, 0], col: '#ffd47a', drop: 'z4shood', sum: 'shade', n2: 1, ring: 12, every: 8, c: '255,215,140',
   found: 'He sleeps standing up, leaning on nothing. Walk softly.', falls: 'He lies down at last, properly, like a person. The pillow is still warm.', kneel: 'The Saint kneels, and his eyes begin to close again. Strike him, or let him sleep.',
   base: ['charge'],
   moves: [
@@ -158,7 +197,7 @@ const SAINTB = { n: 'The Sleeping Saint', model: 'z4saint', h: 4.7, sz: 1, hp: 1
     { id: 'lull', min: 0, max: 400, wind: .55, w: 2.2, cd: [2.2, 3.2], anim: 'Slam', tele: e => [{ circle: [e.x, e.y, 70] }],
       run(G, e) { G.snd(330, 1.2, 'sine', .06, 165); (e.p2 ? [2, 1, 0] : [0, 1, 2]).forEach((j, i) => { const [a, b] = RINGS[j], s = { ring: [e.x, e.y, a, b] }; G.area({ shape: s, x: e.x, y: e.y, r: b, t: (.85 + i * .45) * (e.p2 ? .9 : 1), dmg: 20, c: '#c79aff', then: g => { const q = g.S.p; if (g.inShape(s, q) && q.inv > .4) { g.S.z4drowse = g.S.t + 1.6; g.word(q.x, q.y - 34, 'drowsy', '#d9c4ff'); } } }); }); } },
     { id: 'cradles', min: 130, max: 640, wind: .7, w: 2, cd: [2, 3], anim: 'Cast',
-      run(G, e) { const p = G.S.p, n = e.p2 ? 8 : 6; for (let i = 0; i < n; i++) { const a = i * TAU / (n - 1), d = i ? 128 + Math.random() * 70 : 0; G.area({ x: p.x + cos(a) * d, y: p.y + sin(a) * d, r: i ? 56 : 66, t: 1 + i * .09, dmg: 20, c: '#ffcf6a', sky: 1 }); } } }],
+      run(G, e) { const p = G.S.p, n = e.p2 ? 8 : 6; for (let i = 0; i < n; i++) { const a = i * TAU / (n - 1), d = i ? 128 + Math.random() * 70 : 0, x = p.x + cos(a) * d, y = p.y + sin(a) * d; if (G.clear(x, y) > 0) G.area({ x, y, r: i ? 56 : 66, t: 1 + i * .09, dmg: 20, c: '#ffcf6a', sky: 1 }); } } }],
   tick(G, e, dt) {
     const S = G.S, p = S.p, Z = zs(G); if (e.sleep === undefined) { e.sleep = 1; e.stir = 0; G.spot({ id: 'saint', x: e.home.x, y: e.home.y + 40, r: 112, h: 5.4, mark: false, label: 'lift his hood', use: () => saintAsk(G, e) }); }
     if (!e.sleep) return; e.x = e.home.x; e.y = e.home.y; e.acd = 2; e.sum = 9;
@@ -203,14 +242,14 @@ const MOTHER = { n: 'The Mother of Moths', model: 'z4mother', h: 5.7, sz: 1, hp:
     { id: 'spiral', min: 90, max: 700, wind: .6, w: 1.8, cd: [2, 3], anim: 'Cast', dur: 2, run(G, e, A) { A.u = 0; A.n = 0; A.s = Math.random() < .5 ? 1 : -1; },
       chan(G, e, dt, A) { A.u -= dt; while (A.u <= 0) { A.u += .115; A.n++; for (const o of e.p2 ? [0, TAU / 3, TAU * 2 / 3] : [0, Math.PI]) G.bolt(e.x, e.y, A.a + A.n * .42 * A.s + o, 155, 12, '205,220,255', 4); } } },
     { id: 'cradle', min: 0, max: 700, wind: .8, w: 1.5, cd: [1.6, 2.4], anim: 'Cast', if: G => (zs(G).coc || []).filter(c => c.tmp && c.st < 2).length < 2,
-      run(G, e, A) { const p = G.S.p; for (let i = 0; i < 3; i++) { const a = A.a + 1 + i * TAU / 3, x = G.clamp(p.x + cos(a) * 150, 90, WW - 90), y = G.clamp(p.y + sin(a) * 150, 90, WH - 90); G.area({ x, y, r: 48, t: 1, dmg: 15, c: '#ff9a6a', then: g => { if (here(g) && zs(g).coc) addCoc(g, x, y, 1); } }); } once(G, 'lay', 'She is planting cocoons. Open them before they hatch.', 4); } },
+      run(G, e, A) { const p = G.S.p; for (let i = 0; i < 3; i++) { const a = A.a + 1 + i * TAU / 3, [x, y] = G.snap(p.x + cos(a) * 150, p.y + sin(a) * 150, 34); G.area({ x, y, r: 48, t: 1, dmg: 15, c: '#ff9a6a', then: g => { if (here(g) && zs(g).coc) addCoc(g, x, y, 1); } }); } once(G, 'lay', 'She is planting cocoons. Open them before they hatch.', 4); } },
     { id: 'arms', p2: 1, min: 0, max: 620, wind: 1.7, w: 2.6, cd: [2.4, 3.4], anim: 'Roar', tele: e => [{ ring: [e.x, e.y, 235, 820] }],
-      run(G, e) { const d = G.D(G.S.p, e); e.beat = 1; G.ring(e.x, e.y, 700, '#cfe0ff'); G.snd(200, 1, 'sine', .08, 400); G.area({ x: e.x, y: e.y, r: 215, t: 1.25, dmg: 28, c: '#ff6a4a' }); if (d > 235 && d < 820) { G.say('"Little light, little light, why would you go?"', 4); G.hurt(dm(G, 30)); } } }],
+      run(G, e) { const d = G.D(G.S.p, e); e.beat = 1; G.ring(e.x, e.y, 700, '#cfe0ff'); G.snd(200, 1, 'sine', .08, 400); G.area({ x: e.x, y: e.y, r: 215, t: 1.25, dmg: 28, c: '#ff6a4a' }); if (d > 235 && d < 820 && G.sees(e, G.S.p)) { G.say('"Little light, little light, why would you go?"', 4); G.hurt(dm(G, 30)); } } }],
   tick(G, e, dt) {
     const S = G.S, Z = zs(G); e.beat = Math.max(0, (e.beat || 0) - dt * 1.4); if (Z.swarm > 0) Z.swarm -= dt;
     if (!e.greet && e.born > 2.5 && G.D(e, S.p) < 460) { e.greet = 1; if ((S.flags.z4freed || 0) >= 8) { Z.swarm = 9; e.stun = S.t + 3; e.hp -= e.max * .14; G.say('The moths you let out have come back. She stops to count them.', 6); G.ring(e.x, e.y, 220, '#cfe4ff'); G.snd(880, 1.2, 'sine', .06, 1320); } }
   },
-  phase2(G) { G.say('She opens every wing she has. When she calls, go to her. Then get away.', 6); },
+  phase2(G) { G.say('She opens every wing she has. When she calls, go to her, or get a hedge between you. Then get away.', 6); },
   pose(v, e, o, w) {
     const N = w.R.bone; if (!w.q0) { w.q0 = {}; for (const n of ['WingL', 'WingR', 'LowL', 'LowR', 'AntL', 'AntR']) if (N[n]) w.q0[n] = N[n].quaternion.clone(); w.E = new v.rotation.constructor(); w.Q = new v.quaternion.constructor(); }
     const br = o.br, big = e.atk || e.chn || e.ch > 0 ? 1 : 0, bt = e.beat || 0; w.wg = (w.wg || 0) + ((br ? -.9 : big ? .55 : 0) - (w.wg || 0)) * Math.min(1, o.dt * 5);
@@ -247,34 +286,105 @@ function noteAsk(G) {
   G.ask('Scratched into the stone', '"Day four, or forty. A Shade told me it has been happy here for sixty years, and I believed it. I only put my lamp down to rest my arm. The beds are soft. If I sit, I will not" - and then nothing for a hand\'s width, and then: "got up." - W.', [{ b: 'Go on', t: '' }]);
 }
 
+/* ---- the seedling in the walled garden: the one thing here that grows. It wants a little light, once a night */
+function seedAsk(G) {
+  const S = G.S, F = S.flags, n = F.z4seed || 0; if (n > 2) { G.say('It stands higher than the hedge. The ground around it is warm.', 4); return; }
+  if (F.z4seedN === S.night) { G.say('It has had enough for one night. Come back after the next dawn.', 4); return; }
+  G.ask('A seedling', ['Nothing in the Orchard has grown for a hundred years. This has. It is as tall as your hand, and it leans toward your lantern.', 'It is up to your knee now. Someone has pulled the weeds.', 'It is as tall as you are. There is one bud, shut tight.'][n], [
+    { b: 'Give it some light', t: 'Costs 20 light. It can drink once a night, three times in all.', off: S.p.light < 30, fn: g => { const f = g.S.flags; g.S.p.light -= 20; f.z4seed = n + 1; f.z4seedN = g.S.night; g.ring(PLOT.x, PLOT.y, 90 + n * 50, '#ffe6a8'); g.fx(PLOT.x, PLOT.y, '#ffe6a8', 24, 150); g.snd(330 + n * 90, 1, 'sine', .08, 660 + n * 120);
+      if (n > 1) { g.heal(400); g.drop(PLOT.x, PLOT.y + 40, 1, 12); g.drop(PLOT.x, PLOT.y + 40, 1, 8); g.say('The bud opens. It is not a pale flower. It is yellow, like the pictures of the sun.', 7); } else g.say(n ? 'It drinks, and puts out a branch.' : 'It drinks, and lifts one leaf.', 4); } },
+    { b: 'Leave it', t: '' }]);
+}
+/* ---- the nursery: open the cocoons first, or take the gift and run for it */
+function nurseAsk(G) {
+  const Z = zs(G); if (Z.nurse) { G.say(Z.nurse === 1 ? 'The cradle is empty, and still rocking.' : 'The cradle rocks by itself. Nothing in the ring stirs.', 4); return; }
+  const n = Z.coc.filter(c => c.nur && c.st < 2).length;
+  G.ask('The nursery', 'A stone cradle, still rocking. Tears have been left in it, a great many, all from the same eyes.' + (n ? ' The cocoons around it are leaning in to listen.' : ' The shells around it are empty.'), [
+    { b: 'Take the tears', t: n ? 'Every shut cocoon in the ring will start to hatch.' : 'Nothing is left here to mind.', fn: g => { Z.nurse = 1; g.drop(NURS[0], NURS[1] + 85, 1, 11); g.drop(NURS[0] + 20, NURS[1] + 95, 1, 5); g.ember(NURS[0] - 20, NURS[1] + 95, 12); if (!n) return; for (const c of Z.coc) if (c.nur && c.st < 2) { c.st = 1; c.t = 9; } g.shake(.3); g.snd(180, .9, 'sawtooth', .05, 360); g.say('The whole ring wakes. Open them before they hatch.', 4); } },
+    { b: 'Rock it to sleep', t: '25 light. The ring stays quiet until the next night.', fn: g => { Z.nurse = 2; g.heal(25); g.snd(294, 1.6, 'sine', .06, 220); g.say('You rock it until the creaking stops. You had almost forgotten the tune.', 5); } },
+    { b: 'Leave it', t: '' }]);
+}
+/* ---- roosts: moths asleep around one fruit. Moving wakes them, standing still settles them */
+const roostSpot = (G, r) => G.spot({ id: r.id, x: r.x, y: r.y, r: 78, h: 2.6, mark: false, label: 'take the fruit, softly', use: () => { if (r.gone) return; r.gone = 1; G.unspot(r.id); if (!r.woke) r.stir = Math.min(99, r.stir + 22); G.drop(r.x, r.y + 20, 1, 8); G.ember(r.x, r.y + 30, 18); addMoth(G, 1); G.fx(r.x, r.y, '#ffe6b0', 26, 130); G.snd(500, .8, 'sine', .06, 750); if (!r.woke) G.say('It comes away without a sound. Now walk out the way you came in.', 4); } });
+function roostStep(G, r, d, mv, dt) {
+  if (r.woke) return; if (d < 470) once(G, 'roost', 'Moths, asleep on the ground. Stop when they stir, and they settle again.', 6);
+  r.stir = Math.max(0, r.stir + (d < ROOSTR && mv > 30 ? Math.min(1, mv / 170) * 80 : -40) * dt);
+  if (r.stir > 50 && !(r.sw > G.S.t)) { r.sw = G.S.t + 2.4; G.word(r.x, r.y - 60, 'they stir', '#cfe4ff'); G.snd(1400, .25, 'triangle', .02, 1700); }
+  if (r.stir >= 100) { r.woke = 1; G.say('All of them wake at once.', 3); G.shake(.3); G.snd(900, .6, 'sawtooth', .04, 300); for (let i = 0; i < 6; i++) { const a = i * TAU / 6; angryMoths(G, r.x + cos(a) * 130, r.y + sin(a) * 130, 1); } }
+}
+/* ---- two hollow trees, a long way apart, that are the same tree */
+function hollowUse(G, i) {
+  const S = G.S, p = S.p, Z = zs(G), b = TWIN[1 - i]; if (S.t < (Z.tw || 0)) return;
+  if (S.en.some(e => !e.gone && (!e.roam || e.agro) && !(e.broken > 0) && G.D(e, p) < 420)) { G.say('Not while something is following you.', 3); return; }
+  Z.tw = S.t + 1.5; G.fx(p.x, p.y, '#a9d4ff', 22, 160); [p.x, p.y] = G.snap(b[0], b[1] + 48, 20); G.push(p); p.inv = Math.max(p.inv, .8); G.fx(p.x, p.y, '#a9d4ff', 22, 160); G.ring(p.x, p.y, 120, '#a9d4ff'); G.snd(180, .9, 'sine', .08, 360); G.buzz(200, .3, .3);
+  G.say(S.seen.z4twin ? 'You step out of the other tree.' : 'It is dark, and smells of rain. You step out of a different tree.', 4); S.seen.z4twin = 1;
+}
+/* ---- Ysme's prayer, one line to a trunk, in the order you find them */
+const PRAYER = ['"Rest. You have walked far enough."', '"Set it down. Whatever it is, I will hold it for you."', '"You need not be brave here. No one is looking."', '"I sent word to your people that you are not coming. They understood."', '"I did not send word. I could not find the way out either."'];
+function barkAsk(G, i) {
+  const F = G.S.flags, L = F.z4bark = F.z4bark || [], fresh = !L.includes(i); if (fresh) L.push(i); const n = L.indexOf(i);
+  G.ask('Carved on the trunk', PRAYER[n] + (n === 4 ? ' Below it, the bark is worn smooth, as if by a forehead.' : ''), [{ b: 'Go on', t: '', fn: g => { if (!fresh) return; const b = BARK[i]; g.drop(b.x, b.y + 60, 1, n === 4 ? 11 : 2); g.ember(b.x - 14, b.y + 66, n === 4 ? 30 : 6); if (n === 4) g.say('That was the last line of the prayer. The Orchard is very quiet.', 5); else g.word(b.x, b.y - 30, (n + 1) + ' of ' + PRAYER.length, '#cfe4ff'); } }]);
+}
+/* ---- who waits where: called up when you come near, never on the screen */
+const guards = () => [{ x: PLOT.x, y: PLOT.y - 90, L: ['gardener', 'swaddled', 'gardener', 'swaddled'] }, ...SLEEP.map(q => ({ x: q.x, y: q.y, still: 1, L: ['swaddled'] }))];
+function guardStep(G) {
+  const S = G.S, p = S.p; for (const g of zs(G).guard) {
+    if (g.es) { if (g.es.some(e => e.gone)) g.done = 1; if (!g.es.some(e => S.en.includes(e))) g.es = null; continue; }
+    const d = hyp(g.x - p.x, g.y - p.y); if (g.done || d > 1250 || d < 780 || crowd(G)) continue;
+    g.es = g.L.map((k, i) => { const e = G.spawn(k, { x: g.x, y: g.y }); if (!e) return null; if (g.still) { e.x = g.x; e.y = g.y; e.still = 1; e.wt = 1e9; } else { const a = i * TAU / g.L.length; [e.x, e.y] = [PLOT.x + cos(a) * 120, PLOT.y + sin(a) * 120]; } e.roam = 1; e.born = 1; e.mark = null; e.home = { x: e.x, y: e.y }; return e; }).filter(Boolean);
+  }
+}
+/* every frame: windfall to pick up, roosts, water, the grown tree */
+function places(G, dt, mend) {
+  const S = G.S, Z = zs(G), p = S.p; if (!Z.roost) return; const mv = Z.lx === undefined ? 0 : hyp(p.x - Z.lx, p.y - Z.ly) / Math.max(dt, .001); Z.lx = p.x; Z.ly = p.y;
+  for (const r of Z.roost) { const d = G.D(r, p); if (d < 700) roostStep(G, r, d, mv, dt); }
+  Z.gt = (Z.gt || 0) - dt; if (Z.gt <= 0) { Z.gt = .4; guardStep(G); }
+  if (p.light < G.maxL() - 1) for (const f of Z.fall) if (!f.gone && Math.abs(f.x - p.x) < 34 && Math.abs(f.y - p.y) < 34) { f.gone = 1; G.heal(8); G.fx(f.x, f.y, '#bfe6ff', 10, 110); G.snd(700, .18, 'sine', .04, 1050); once(G, 'fall', 'Windfall, still warm. You can eat these without any harm.', 4); }
+  if (S.flags.z4seed > 2 && hyp(p.x - PLOT.x, p.y - PLOT.y) < 200) mend(3);
+  if (mv > 40 && hyp(p.x - POND[0], (p.y - POND[1]) / .74) < 160) { Z.wet = (Z.wet || 0) - dt; if (Z.wet <= 0) { Z.wet = .34; G.ring(p.x, p.y, 34, '#7fa8d8'); G.snd(260 + Math.random() * 80, .12, 'sine', .015, 180); } }
+}
+LTZ.on('dawn', G => { if (here(G)) for (const g of zs(G).guard || []) g.done = 0; });
+
 /* ---------------------------------------------------------------- the ground, painted once */
-function paintGround(f, W, H, r) {
+function paintGround(f, W, H, r, M) {
   const any = a => a[r() * a.length | 0], soft = (x, y, R0, c, a) => { const g = f.createRadialGradient(x, y, 0, x, y, R0); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); f.fillStyle = g; f.fillRect(x - R0, y - R0, R0 * 2, R0 * 2); };
-  f.fillStyle = '#536a78'; f.fillRect(0, 0, W, H); f.lineCap = 'round';
-  for (let i = 0; i < 150; i++) soft(r() * W, r() * H, 140 + r() * 300, any(['40,58,84', '122,146,160', '70,92,96', '96,104,140', '150,166,178']), .10 + r() * .22);
-  /* worn lanes between the rows, where someone still walks every night */
-  for (let y = 106, k = 0; y < H; y += 292, k++) for (const [w, a] of [[74, .10], [46, .12], [22, .10]]) { f.strokeStyle = `rgba(196,206,214,${a})`; f.lineWidth = w; f.beginPath(); for (let x = -20; x <= W + 20; x += 60) f.lineTo(x, y + sin(x * .006 + k * 2) * 24 + sin(x * .019 + k) * 8); f.stroke(); }
+  const some = (n, pad, fn) => { for (let i = 0; i < n; i++) { const x = r() * W, y = r() * H; if (M.clear(x, y) > pad) fn(x, y); } }, pads = [...FRUIT, ...COC, ...FALL];
+  f.fillStyle = '#536a78'; f.fillRect(0, 0, W, H); f.lineCap = f.lineJoin = 'round';
+  some(520, -170, (x, y) => soft(x, y, 150 + r() * 320, any(['40,58,84', '122,146,160', '70,92,96', '96,104,140', '150,166,178']), .10 + r() * .22));
+  /* deep moss along the foot of the hedges */
+  for (const P of M.lines) for (const [w, a] of [[190, .10], [120, .14], [60, .2]]) { f.strokeStyle = `rgba(22,44,58,${a})`; f.lineWidth = w; f.beginPath(); for (let i = 0; i < P.length; i += 2) f.lineTo(P[i][0], P[i][1]); f.stroke(); }
+  /* worn lanes from clearing to clearing, where someone still walks every night */
+  for (const [w, a] of [[110, .10], [70, .12], [32, .12]]) { f.strokeStyle = `rgba(200,210,216,${a})`; f.lineWidth = w; for (const L of M.links) { f.beginPath(); for (const q of L.pts) f.lineTo(q[0], q[1]); f.stroke(); } }
   /* moss, then grass in tufts that lean the way the wind went */
-  for (let i = 0; i < 420; i++) { const x = r() * W, y = r() * H; for (let k = 0; k < 5; k++) soft(x + (r() - .5) * 120, y + (r() - .5) * 90, 26 + r() * 60, any(['58,92,88', '44,74,80', '92,122,112']), .16 + r() * .16); }
-  for (let i = 0; i < 5200; i++) { const x = r() * W, y = r() * H, n = 5 + r() * 5 | 0, l = 9 + r() * 15, w = .35 * sin(x * .003 + y * .002); f.fillStyle = 'rgba(22,36,56,.16)'; f.beginPath(); f.ellipse(x + 3, y + 1, l * .8, l * .3, 0, 0, TAU); f.fill();
-    for (let k = 0; k < n; k++) { const a = -1.57 + w + (k / (n - 1) - .5) * 1.9, q = l * (.7 + r() * .5), x0 = x + (k / (n - 1) - .5) * 7; f.strokeStyle = any(['rgba(38,64,74,.62)', 'rgba(66,98,102,.6)', 'rgba(112,144,144,.58)', 'rgba(160,186,190,.5)']); f.lineWidth = 1.5 + r() * 1.3; f.beginPath(); f.moveTo(x0, y); f.quadraticCurveTo(x0 + cos(a) * q * .4, y + sin(a) * q * .7, x0 + cos(a) * q, y + sin(a) * q * .85); f.stroke(); } }
+  some(900, 0, (x, y) => { for (let k = 0; k < 4; k++) soft(x + (r() - .5) * 120, y + (r() - .5) * 90, 30 + r() * 66, any(['58,92,88', '44,74,80', '92,122,112']), .16 + r() * .16); });
+  const G4 = ['rgba(38,64,74,.66)', 'rgba(66,98,102,.62)', 'rgba(112,144,144,.6)', 'rgba(160,186,190,.52)'];
+  some(13000, 6, (x, y) => { const n = 4 + r() * 4 | 0, l = 11 + r() * 17, w = .35 * sin(x * .003 + y * .002); f.fillStyle = 'rgba(22,36,56,.16)'; f.beginPath(); f.ellipse(x + 3, y + 1, l * .8, l * .3, 0, 0, TAU); f.fill();
+    for (let k = 0; k < n; k++) { const a = -1.57 + w + (k / (n - 1) - .5) * 1.9, q = l * (.7 + r() * .5), x0 = x + (k / (n - 1) - .5) * 8; f.strokeStyle = any(G4); f.lineWidth = 2 + r() * 1.5; f.beginPath(); f.moveTo(x0, y); f.quadraticCurveTo(x0 + cos(a) * q * .4, y + sin(a) * q * .7, x0 + cos(a) * q, y + sin(a) * q * .85); f.stroke(); } });
   /* roots and shadow under every tree */
-  for (const t of SOLIDS) { soft(t.x, t.y, 120, '14,22,40', .6); for (let i = 0; i < 9; i++) { let a = i * TAU / 9 + r(), x = t.x, y = t.y; for (let k = 0; k < 6; k++) { f.strokeStyle = `rgba(${156 - k * 6},${166 - k * 6},${184 - k * 6},${.85 - k * .1})`; f.lineWidth = 13 - k * 2; f.beginPath(); f.moveTo(x, y); a += (r() - .5) * .8; x += cos(a) * 19; y += sin(a) * 17; f.lineTo(x, y); f.stroke(); } } }
+  const roots = (t, k0 = 1) => { soft(t.x, t.y, 120 * k0, '14,22,40', .6); for (let i = 0; i < 8; i++) { let a = i * TAU / 8 + r(), x = t.x, y = t.y; for (let k = 0; k < 6; k++) { f.strokeStyle = `rgba(${156 - k * 6},${166 - k * 6},${184 - k * 6},${.85 - k * .1})`; f.lineWidth = (13 - k * 2) * k0; f.beginPath(); f.moveTo(x, y); a += (r() - .5) * .8; x += cos(a) * 19 * k0; y += sin(a) * 17 * k0; f.lineTo(x, y); f.stroke(); } } };
+  for (const t of M.solids) if (t.m && t.m !== 'z4bundle') roots(t, t.m === 'z4old' ? 1.35 : 1);
+  for (const q of pads) soft(q.x, q.y, 75, '20,32,54', .4);
+  const bloom = (x, y, c, q = 1) => { f.fillStyle = c; for (let k = 0; k < 4; k++) { f.beginPath(); f.ellipse(x + cos(k * 1.57) * 3.6 * q, y + sin(k * 1.57) * 3.6 * q, 3.8 * q, 2.6 * q, k * 1.57, 0, TAU); f.fill(); } };
   /* the pond: black water with a moon in it that is not in the sky */
-  { const [x, y] = POND; soft(x, y, 260, '16,26,46', .8); f.save(); f.translate(x, y); f.scale(1, .74);
+  { const [x, y] = POND; soft(x, y, 270, '16,26,46', .8); f.save(); f.translate(x, y); f.scale(1, .74);
     for (const [q, c] of [[178, '#8d99a4'], [166, '#33455c'], [156, '#0e1a30'], [120, '#0b1428']]) { f.fillStyle = c; f.beginPath(); for (let a = 0; a <= 40; a++) { const b = a * TAU / 40, z = q * (1 + .07 * sin(b * 3 + 1) + .04 * sin(b * 7)); f.lineTo(cos(b) * z, sin(b) * z); } f.fill(); }
-    f.fillStyle = 'rgba(226,238,255,.9)'; f.beginPath(); f.arc(-38, -22, 34, 0, TAU); f.fill(); f.fillStyle = '#0b1428'; f.beginPath(); f.arc(-24, -30, 31, 0, TAU); f.fill(); f.strokeStyle = 'rgba(190,215,255,.25)'; f.lineWidth = 3; for (const q of [60, 92, 128]) { f.beginPath(); f.arc(0, 0, q, .3, 2.6); f.stroke(); } f.restore(); }
+    f.fillStyle = 'rgba(226,238,255,.9)'; f.beginPath(); f.arc(-38, -22, 34, 0, TAU); f.fill(); f.fillStyle = '#0b1428'; f.beginPath(); f.arc(-24, -30, 31, 0, TAU); f.fill(); f.strokeStyle = 'rgba(190,215,255,.25)'; f.lineWidth = 3; for (const q of [60, 92, 128]) { f.beginPath(); f.arc(0, 0, q, .3, 2.6); f.stroke(); } f.restore();
+    for (let i = 0; i < 80; i++) { const a = r() * TAU, d = 195 + r() * 45; bloom(x + cos(a) * d, y + sin(a) * d * .76, any(['#8fa9c8', '#c3d2ea', '#6f8f9a']), 1.1); } }
   /* hollows: rings of small shut flowers around soft grass */
-  for (const [x, y] of HOLLOW) { soft(x, y, HR * 1.25, '178,214,226', .55); soft(x, y, HR * .7, '214,236,240', .4); for (let i = 0; i < 90; i++) { const a = r() * TAU, d = HR * (.80 + r() * .26), px = x + cos(a) * d, py = y + sin(a) * d * .96; f.fillStyle = any(['#e6eef8', '#c3d2ea', '#a9b8dc', '#f3ead8']); for (let k = 0; k < 4; k++) { f.beginPath(); f.ellipse(px + cos(k * 1.57) * 3.4, py + sin(k * 1.57) * 3.4, 3.6, 2.4, k * 1.57, 0, TAU); f.fill(); } } }
-  /* the Gardener's beds, planted in circles */
-  { const [x, y] = GARD; soft(x, y, 430, '34,52,66', .55); for (let k = 0; k < 7; k++) { f.strokeStyle = k % 2 ? 'rgba(30,40,54,.55)' : 'rgba(150,178,170,.32)'; f.lineWidth = 17; f.setLineDash([46, 13]); f.beginPath(); f.arc(x, y, 90 + k * 46, k, k + TAU); f.stroke(); } f.setLineDash([]);
-    for (let i = 0; i < 260; i++) { const q = 90 + (r() * 7 | 0) * 46, a = r() * TAU; f.fillStyle = any(['#cfe0f4', '#8fb7dd', '#7fa596', '#e9e4d2']); f.beginPath(); f.arc(x + cos(a) * q, y + sin(a) * q, 2.5 + r() * 3.5, 0, TAU); f.fill(); } }
+  for (const [x, y] of HOLLOW) { soft(x, y, HR * 1.25, '178,214,226', .55); soft(x, y, HR * .7, '214,236,240', .4); for (let i = 0; i < 100; i++) { const a = r() * TAU, d = HR * (.80 + r() * .26); bloom(x + cos(a) * d, y + sin(a) * d * .96, any(['#e6eef8', '#c3d2ea', '#a9b8dc', '#f3ead8']), 1.15); } }
+  /* the Gardener's beds, planted in circles; the same hand planted the walled garden */
+  const beds = (x, y, n, r0) => { for (let k = 0; k < n; k++) { f.strokeStyle = k % 2 ? 'rgba(30,40,54,.55)' : 'rgba(150,178,170,.32)'; f.lineWidth = 17; f.setLineDash([46, 13]); f.beginPath(); f.arc(x, y, r0 + k * 46, k, k + TAU); f.stroke(); } f.setLineDash([]);
+    for (let i = 0; i < n * 38; i++) { const q = r0 + (r() * n | 0) * 46, a = r() * TAU; bloom(x + cos(a) * q, y + sin(a) * q, any(['#cfe0f4', '#8fb7dd', '#7fa596', '#e9e4d2']), .8 + r() * .5); } };
+  soft(...GARD, 460, '34,52,66', .55); beds(...GARD, 7, 90);
+  { const { x, y, a } = PLOT; soft(x, y, 300, '30,48,58', .6); beds(x, y, 3, 78); soft(x, y, 70, '120,96,60', .55); f.strokeStyle = 'rgba(196,206,206,.5)'; f.lineWidth = 46; f.beginPath(); f.moveTo(x + cos(a) * 60, y + sin(a) * 60); f.lineTo(x + cos(a) * 330, y + sin(a) * 330); f.stroke(); }
+  /* the nursery floor: one ring, worn by pacing */
+  { const [x, y] = NURS; soft(x, y, 280, '196,186,206', .34); f.strokeStyle = 'rgba(222,214,232,.4)'; f.lineWidth = 26; f.beginPath(); f.arc(x, y, 118, 0, TAU); f.stroke(); f.lineWidth = 4; for (const q of [215, 226]) { f.beginPath(); f.arc(x, y, q, 0, TAU); f.stroke(); } }
+  for (const [x, y] of ROOST) { soft(x, y, ROOSTR, '206,214,232', .42); for (let i = 0; i < 110; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 200; f.fillStyle = any(['rgba(232,238,250,.8)', 'rgba(180,190,214,.7)']); f.beginPath(); f.ellipse(x + cos(a) * d, y + sin(a) * d, 5 + r() * 4, 2.5, r() * 3, 0, TAU); f.fill(); } }
   /* the Saint's worn sheet of moonlight */
-  { const [x, y] = SAINT; soft(x, y, 330, '216,204,170', .38); f.strokeStyle = 'rgba(240,222,170,.45)'; f.lineWidth = 5; for (const q of [150, 172, 300]) { f.beginPath(); f.arc(x, y, q, 0, TAU); f.stroke(); } for (let i = 0; i < 12; i++) { const a = i * TAU / 12; f.beginPath(); f.moveTo(x + cos(a) * 185, y + sin(a) * 185); f.lineTo(x + cos(a) * 285, y + sin(a) * 285); f.stroke(); f.beginPath(); f.arc(x + cos(a + .26) * 236, y + sin(a + .26) * 236, 13, a, a + 4.2); f.stroke(); } }
+  { const [x, y] = SAINT; soft(x, y, 350, '216,204,170', .38); f.strokeStyle = 'rgba(240,222,170,.45)'; f.lineWidth = 5; for (const q of [150, 172, 300]) { f.beginPath(); f.arc(x, y, q, 0, TAU); f.stroke(); } for (let i = 0; i < 12; i++) { const a = i * TAU / 12; f.beginPath(); f.moveTo(x + cos(a) * 185, y + sin(a) * 185); f.lineTo(x + cos(a) * 285, y + sin(a) * 285); f.stroke(); f.beginPath(); f.arc(x + cos(a + .26) * 236, y + sin(a + .26) * 236, 13, a, a + 4.2); f.stroke(); } }
   /* fallen petals of ash: a few everywhere, drifts of them under the trees */
-  const leaf = (x, y, q) => { f.fillStyle = any(['rgba(226,232,240,.8)', 'rgba(168,176,196,.75)', 'rgba(120,128,150,.7)', 'rgba(242,232,214,.65)']); f.beginPath(); f.ellipse(x, y, 2.4 + r() * 3.4 * q, 1.3 + r() * 1.5 * q, r() * 3.1, 0, TAU); f.fill(); };
-  for (let i = 0; i < 2600; i++) leaf(r() * W, r() * H, 1); for (const t of TREES) { const wx = t.x + 30, wy = t.y + 34; for (let i = 0; i < 95; i++) { const a = r() * TAU, d = 105 * Math.sqrt(r()) * (.5 + r() * .7); leaf(wx + cos(a) * d * 1.25, wy + sin(a) * d * .8, 1); } }
-  f.strokeStyle = 'rgba(14,20,36,.75)'; f.lineWidth = 90; f.strokeRect(0, 0, W, H);
+  const leaf = (x, y) => { f.fillStyle = any(['rgba(226,232,240,.8)', 'rgba(168,176,196,.75)', 'rgba(120,128,150,.7)', 'rgba(242,232,214,.65)']); f.beginPath(); f.ellipse(x, y, 3 + r() * 3.8, 1.8 + r() * 1.6, r() * 3.1, 0, TAU); f.fill(); };
+  some(6000, 0, leaf); for (const t of TREES) for (let i = 0; i < 50; i++) { const a = r() * TAU, d = 105 * Math.sqrt(r()) * (.5 + r() * .7); leaf(t.x + 30 + cos(a) * d * 1.25, t.y + 34 + sin(a) * d * .8); }
 }
 
 /* ---------------------------------------------------------------- the zone */
@@ -283,27 +393,35 @@ LTZ.zone(3, { n: 'The Moth Orchard', short: 'Moth Orchard', sub: "Ysme's garden.
   bg: '#0a1020', tint: '#ffffff', moon: ['#b9ceff', .42], hemi: ['#9db4ee', '#2c3852', .36], music: { root: 130.8, scale: [0, 2, 4, 7, 9, 11], beat: 1.45, wave: 'sine' },
   roster: { moth: [1, 2.4], shade: [1, 1.4], gardener: [1, 1.1], swaddled: [2, 2], spit: [3, 1.1], husk: [4, .8] }, kinds: ['z4singer'],
   elites: { 2: ['ashchoir'], 3: ['wick'], 4: ['ashchoir', 'thief'], 5: ['ashchoir', 'knight'], 6: ['ashchoir', 'ashchoir'], 7: ['ashchoir'] },
-  boss: MOTHER, lairs: [GARDENER, SAINTB], chests: CHEST, altars: ALT, solids: SOLIDS, cols: { n: 0 },
+  boss: MOTHER, lairs: [GARDENER, SAINTB], chests: CHEST, land: LAND, cols: { n: 0 }, void: '#0a1424',
+  altNames: ['Altar of the First Row', 'Altar of Shut Flowers', 'Altar of Folded Wings', 'Altar of the Long Grass', 'Altar of the Pale Bough', 'Altar of Windfall', 'Altar of the Quiet Rows', 'Altar of the Last Lantern'],
   lore: ['Nothing here dies. Nothing here leaves, either.', 'Ysme\'s first prayer, carved on a trunk: "Rest. You have walked far enough."', "You find Sister Wren's lamp under a tree, snuffed. The ground around it is undisturbed.",
     'Ledger: no tithe has come from the Orchard in a hundred years. Ysme does not need it here.', 'The Moths sleep in the branches. They dream about the sun and wake up crying.', 'Your ember is quiet here. Too quiet, as if something is holding it.',
     'Mercy is a door. Ysme forgot that a door also opens outward.', 'A Shade sits by a pond, perfectly content, slowly fading to nothing.', 'Scratched on the bark, shaky: "I could stay. It would be so easy to stay." - W.', 'The Mother\'s song, half heard: "Little light, little light, why would you go?"'],
-  decor: [{ m: 'z4tuft', n: 210, h: [.35, .75], keep: 70 }, { m: 'z4drift', n: 110, h: [.06, .1], keep: 60 }, { m: 'z4limb', n: 34, h: [.22, .4], keep: 90 }],
+  decor: [{ m: 'z4tuft', n: 230, h: [.35, .75], keep: 70 }, { m: 'z4tuft', n: 150, h: [.5, .95], keep: 60, hug: true }, { m: 'z4drift', n: 120, h: [.06, .1], keep: 60 }, { m: 'z4limb', n: 40, h: [.22, .4], keep: 90 }],
   wall: 'z4hedge', wallLen: 2.5, wallH: 1.9, tiles: false, ground: paintGround, build, draw,
   enter(G) {
-    const Z = zs(G); Z.coc = []; Z.moths = Z.heavy = Z.held = Z.hol = Z.wall = Z.kr = 0; Z.rain = []; for (const c of COC) addCoc(G, c.x, c.y);
+    const Z = zs(G); Z.coc = []; Z.moths = Z.heavy = Z.held = Z.hol = Z.wall = Z.kr = 0; Z.rain = []; for (const c of COC) addCoc(G, c.x, c.y, 0, c.nur);
     Z.fruit = FRUIT.map((f, i) => ({ ...f, id: 'fruit' + i })); for (const f of Z.fruit) fruitSpot(G, f);
+    Z.fall = FALL.map(f => ({ ...f })); Z.guard = guards(); Z.roost = ROOST.map((r, i) => ({ x: r[0], y: r[1], id: 'roost' + i, stir: 0 })); for (const r of Z.roost) roostSpot(G, r);
     G.spot({ id: 'wren', x: WREN[0], y: WREN[1], r: 90, h: 2.8, label: 'look at the lamp', use: wrenAsk });
     if (G.S.flags.z4shade !== 'rose') G.spot({ id: 'pondshade', x: POND[0] + 20, y: POND[1] + 95, r: 85, h: 1.9, label: 'speak to the Shade', use: shadeAsk });
     G.spot({ id: 'note4', x: NOTE[0], y: NOTE[1], r: 85, h: 2.1, label: 'read the stone', use: noteAsk });
+    G.spot({ id: 'seed', x: PLOT.x, y: PLOT.y, r: 80, h: 1.8, label: 'look at the seedling', use: seedAsk });
+    G.spot({ id: 'nurse', x: NURS[0], y: NURS[1], r: 118, h: 2, label: 'look into the cradle', use: nurseAsk });
+    TWIN.forEach((q, i) => G.spot({ id: 'twin' + i, x: q[0], y: q[1] + 25, r: 72, h: 3, label: 'step into the hollow trunk', use: g => hollowUse(g, i) }));
+    BARK.forEach((q, i) => G.spot({ id: 'bark' + i, x: q.x, y: q.y + 42, r: 66, h: 2.6, label: 'read the trunk', use: g => barkAsk(g, i) }));
   },
   night(G) {
     const Z = zs(G); if (!Z.coc) return; for (const c of Z.coc) if (c.tmp) G.unspot(c.id); Z.coc = Z.coc.filter(c => !c.tmp);
     for (const c of Z.coc) { if (c.st > 1 && Math.random() < .7) { c.st = 0; arm(G, c); } if (c.st < 2) { c.st = 0; c.t = 9; } }
     for (const f of Z.fruit) if (f.gone && Math.random() < .5) { f.gone = 0; fruitSpot(G, f); } Z.heavy = Z.held = Z.hol = Z.swarm = 0; Z.rain = [];
+    for (const f of Z.fall) if (f.gone && Math.random() < .5) f.gone = 0; Z.nurse = 0; Z.tw = 0;
+    for (const r of Z.roost) { r.stir = r.sw = 0; r.woke = 0; if (r.gone && Math.random() < .5) { r.gone = 0; roostSpot(G, r); } }
   },
   step(G, dt) {
     const S = G.S, Z = zs(G), p = S.p, max = G.maxL(), mend = v => { p.light = Math.min(max, p.light + v * dt); }; if (!Z.coc) return; let old = 0;
-    for (const c of Z.coc) { c.a += dt; if (c.st > 1) { c.t += dt; if (c.tmp && c.t > 5) old = c.dead = 1; continue; } const d = hyp(c.x - p.x, c.y - p.y);
+    for (const c of Z.coc) { c.a += dt; if (c.st > 1) { c.t += dt; if (c.tmp && c.t > 5) old = c.dead = 1; continue; } if (c.nur && !c.st) continue; const d = hyp(c.x - p.x, c.y - p.y);
       if (c.st === 0) { if (d < 270) { c.st = 1; c.t = 9; once(G, 'coc', 'A cocoon, warm and stirring. Open it in time and it helps you. Leave it and it hatches.', 6); } }
       else if (d > 760 && !c.tmp) c.st = 0; else if ((c.t -= dt) <= 0) hatch(G, c); }
     if (old) Z.coc = Z.coc.filter(c => !c.dead);
@@ -317,8 +435,11 @@ LTZ.zone(3, { n: 'The Moth Orchard', short: 'Moth Orchard', sub: "Ysme's garden.
     if (Z.rain.length) { for (const r of Z.rain) { r.t -= dt; if (hyp(p.x - r.x, p.y - r.y) < r.r) mend(6); } Z.rain = Z.rain.filter(r => r.t > 0); }
     if (S.spots.some(s => s.id === 'saint') && !saintOf(G)) G.unspot('saint');
     if (S.flags.wrenLamp && hyp(p.x - WREN[0], p.y - WREN[1]) < 170) mend(2);
+    places(G, dt, mend);
   },
-  map(c, k, ox, oy) { const Z = LTZ.api.S.zs; if (Z.coc) for (const q of Z.coc) if (q.st < 2) { c.fillStyle = q.st ? '#ffcf8a' : 'rgba(230,220,190,.5)'; c.fillRect(ox + q.x * k - 1, oy + q.y * k - 1, 2.5, 2.5); } } });
+  map(c, k, ox, oy, known) { const Z = LTZ.api.S.zs; if (Z.coc) for (const q of Z.coc) if (q.st < 2 && known(q.x, q.y)) { c.fillStyle = q.st ? '#ffcf8a' : 'rgba(230,220,190,.5)'; c.fillRect(ox + q.x * k - 1, oy + q.y * k - 1, 2.5, 2.5); }
+    c.fillStyle = '#8fd0ff'; for (const f of Z.fruit || []) if (!f.gone && known(f.x, f.y)) c.fillRect(ox + f.x * k - 1.5, oy + f.y * k - 1.5, 3, 3);
+    c.strokeStyle = 'rgba(169,216,232,.7)'; c.lineWidth = 1; for (const h of HOLLOW) if (known(h[0], h[1])) { c.beginPath(); c.arc(ox + h[0] * k, oy + h[1] * k, Math.max(2, HR * k), 0, TAU); c.stroke(); } } });
 
 /* ---------------------------------------------------------------- drawing: everything is made once here and moved after */
 let B = null;
@@ -328,37 +449,40 @@ function build(G3, group) {
   const add = (m, vis = false) => { m.visible = vis; group.add(m); return m; };
   const decM = (color, opacity) => new T.MeshBasicMaterial({ map: G3.halo, color, transparent: true, opacity, depthWrite: false, blending: T.AdditiveBlending });
   const dec = (c, o) => add(G3.flat(decM(c, o), .05)), rg = (color, w) => { const m = new T.Mesh(new T.RingGeometry(1 - w, 1, 72), new T.MeshBasicMaterial({ color, transparent: true, opacity: .6, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending })); m.rotation.x = -Math.PI / 2; m.position.y = .06; return add(m); };
-  b.coc = many('z4coc', 1.5, 24); b.shell = many('z4shell', 1.0, 24); b.cg = Array.from({ length: 24 }, () => add(G3.sprite('#ffb45a', 2, .6)));
+  b.cn = 26; b.coc = many('z4coc', 1.5, b.cn); b.shell = many('z4shell', 1.0, b.cn); b.cg = Array.from({ length: b.cn }, () => add(G3.sprite('#ffb45a', 2, .6)));
   b.fruit = FRUIT.map((f, i) => { const g = G3.prop('z4fruit', 1.55), s = G3.sprite('#8fd0ff', 2.6, .75); g.position.set(f.x / U, 0, f.y / U); g.rotation.y = i * 1.3 % 1.2 - .6; s.position.set(0, .8, .5); g.add(s); g.s = s; return add(g, true); });
   b.wren = G3.prop('z4wren', 2.35); b.wren.position.set(WREN[0] / U, 0, WREN[1] / U); add(b.wren, true); b.wf = G3.live3('#ffcf8a', .75); b.wf.position.set(.42, 1.86, .30); b.wg = G3.sprite('#ffc46a', 4.5, .6); b.wg.position.set(.42, 1.8, .3); b.wd = G3.flat(decM('#ffcf8a', .35), .03); b.wd.scale.set(5, 5, 1); b.wren.add(b.wf, b.wg, b.wd);
   b.shade = G3.prop('shade', 1.05); b.shade.position.set((POND[0] + 20) / U, -.12, (POND[1] + 62) / U); b.shade.rotation.y = Math.PI * .9; { const m = b.shade.me; m.material.transparent = true; m.material.opacity = .62; m.castShadow = false; } add(b.shade, true);
   /* decals: her kind circle, her rain, the Saint's stirring, the hollow's grip */
   b.kd = dec('#7fc4ff', .5); b.kr = rg('#a9e2ff', .02); b.rain = [0, 1].map(() => { const m = dec('#7fd8ff', .8); m.q = rg('#c9f2ff', .04); return m; }); b.sd = rg('#ffcf6a', .05); b.sf = dec('#ffb04d', .5); b.hr = rg('#d6f0dc', .07);
   b.ho = HOLLOW.map(h => { const m = dec('#a9d8e8', .28); m.visible = true; m.position.set(h[0] / U, .04, h[1] / U); m.scale.set(HR / U * 1.35, HR / U * 1.35, 1); return m; });
+  plant(G3, group, add, dec, rg, many, b);
   /* the wall of roots: hedge pieces that rise out of the ground */
-  b.wn = 30; b.wall = many('z4hedge', 1.15, b.wn);
+  b.wn = 28; b.wall = many('z4hedge', 1.15, b.wn);
   /* moths (two wings each) and falling petals */
   const geo = a => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(a, 3)); return g; }, im = (g, o, n) => { const m = new T.InstancedMesh(g, new T.MeshBasicMaterial({ side: T.DoubleSide, ...o }), n); m.frustumCulled = false; return add(m, true); };
-  b.mn = 52; b.moth = im(geo([0, 0, -.05, .62, 0, -.52, .95, 0, -.12, 0, 0, -.05, .95, 0, -.12, .7, 0, .16, 0, 0, -.05, .7, 0, .16, .52, 0, .56, 0, 0, -.05, .52, 0, .56, .05, 0, .34]), { color: '#d4e4ff' }, b.mn * 2);
+  b.mn = 64; b.moth = im(geo([0, 0, -.05, .62, 0, -.52, .95, 0, -.12, 0, 0, -.05, .95, 0, -.12, .7, 0, .16, 0, 0, -.05, .7, 0, .16, .52, 0, .56, 0, 0, -.05, .52, 0, .56, .05, 0, .34]), { color: '#d4e4ff' }, b.mn * 2);
   b.fol = [0, 1, 2].map(() => add(G3.sprite('#a9d4ff', 1.1, .8)));
   b.pn = G3.coarse ? 60 : 150; b.pet = im(geo([-.5, 0, 0, 0, .1, -.24, .5, 0, 0, -.5, 0, 0, .5, 0, 0, 0, .1, .24]), { color: '#c2cbdd', transparent: true, opacity: .75 }, b.pn); b.ps = Array.from({ length: b.pn }, () => [Math.random() * 34, Math.random() * 9, Math.random() * 30, Math.random() * 9, .5 + Math.random() * .7]);
 }
 function draw(G3, t, dt) {
   const b = B, S = G3.S, Z = S.zs, p = S.p; if (!b || !b.pet || !Z.coc) return; const o = b.o, px = p.x / U, pz = p.y / U;
   const put = (m, i, x, y, k, tilt) => { b.m.copy(m.tpl); const e = b.m.elements; for (let q = 0; q < 12; q++) e[q] *= k; e[4] = tilt * e[5]; e[12] = x / U; e[13] *= k; e[14] = y / U; m.setMatrixAt(i, b.m); };
-  for (let i = 0; i < 24; i++) {
-    const c = Z.coc[i], g = b.cg[i], near = c && Math.abs(c.x - p.x) < 900 && Math.abs(c.y - p.y) < 750, shut = near && c.st < 2; g.visible = shut; if (!shut) b.coc.setMatrixAt(i, b.zero); if (!near || shut) b.shell.setMatrixAt(i, b.zero); if (!near) continue;
-    if (!shut) { put(b.shell, i, c.x, c.y, 1, 0); continue; }
+  let ci = 0; for (const c of Z.coc) {
+    if (ci >= b.cn) break; if (!nigh(c, p)) continue; const i = ci++, g = b.cg[i], shut = c.st < 2; g.visible = shut;
+    if (!shut) { b.coc.setMatrixAt(i, b.zero); put(b.shell, i, c.x, c.y, 1, 0); continue; } b.shell.setMatrixAt(i, b.zero);
     const q = c.st ? 1 - Math.max(0, c.t) / (c.tmp ? 7 : 9) : 0, f = 3 + q * 13, k = (c.tmp ? Math.min(1, c.a * 1.6) : 1) * (1 + (c.st ? .03 + q * .05 : 0) * sin(t * f)), z = (c.st ? 1.9 + q * 1.7 : 1.3) * (1 + .18 * sin(t * f));
     put(b.coc, i, c.x, c.y, k, q * .16 * sin(t * f * 1.3)); g.position.set(c.x / U, .85, c.y / U + .3); g.scale.set(z, z, 1); g.material = G3.haloMat(q > .66 ? '#ff7a3c' : '#ffb45a', c.st ? .7 : .4);
   }
+  for (; ci < b.cn; ci++) { b.cg[ci].visible = false; b.coc.setMatrixAt(ci, b.zero); b.shell.setMatrixAt(ci, b.zero); }
   b.coc.instanceMatrix.needsUpdate = b.shell.instanceMatrix.needsUpdate = true;
   Z.fruit.forEach((f, i) => { const g = b.fruit[i], off = !!f.gone; if (g.off !== off) { g.off = off; g.s.visible = !off; g.me.material.emissive.setScalar(off ? .03 : 1); g.me.material.color.setScalar(off ? .45 : 1); } if (!off) { const z = 2.5 + .25 * sin(t * 1.6 + i); g.s.scale.set(z, z, 1); } });
   b.wf.visible = b.wg.visible = b.wd.visible = !!S.flags.wrenLamp; b.shade.visible = S.flags.z4shade !== 'rose'; b.shade.rotation.z = .05 * sin(t * .8); b.shade.position.y = -.12 + .03 * sin(t * 1.2);
+  drawPlaces(b, Z, S, t, put);
   /* the Gardener */
   { const k = Z.kr > 0, x = GARD[0] / U, y = GARD[1] / U; b.kd.visible = b.kr.visible = k; if (k) { const r = Z.kr / U; b.kd.position.set(x, .05, y); b.kd.scale.set(r * 1.15, r * 1.15, 1); b.kd.material.opacity = .45 + .1 * sin(t * 2); b.kr.position.set(x, .07, y); b.kr.scale.setScalar(r); }
     b.rain.forEach((m, i) => { const r = Z.rain[i]; m.visible = m.q.visible = !!r; if (r) { const s = r.r / U; m.position.set(r.x / U, .06, r.y / U); m.scale.set(s * 1.2, s * 1.2, 1); m.q.position.set(r.x / U, .08, r.y / U); m.q.scale.setScalar(s * (.94 + .06 * sin(t * 5))); m.material.opacity = Math.min(1, r.t) * .8; } });
-    b.wk += ((Z.wall ? 1 : 0) - b.wk) * Math.min(1, dt * 4); const show = b.wk > .01; if (show || b.ws) { b.ws = show; const R0 = (Z.wr || WALLR) / U, e = b.wall.tpl.elements; for (let i = 0; i < b.wn; i++) { if (!show) { b.wall.setMatrixAt(i, b.zero); continue; } const a = i * TAU / b.wn; o.position.set(x + cos(a) * R0, e[13] - (1 - b.wk) * 1.3, y + sin(a) * R0); o.rotation.set(0, -a + Math.PI / 2, 0); o.scale.set(e[0] * .92, e[5] * (.85 + .3 * sin(i * 2.7)), e[10]); o.updateMatrix(); b.wall.setMatrixAt(i, o.matrix); } b.wall.instanceMatrix.needsUpdate = true; } }
+    b.wk += ((Z.wall ? 1 : 0) - b.wk) * Math.min(1, dt * 4); const show = b.wk > .01; if (show || b.ws) { b.ws = show; const R0 = (Z.wr || WALLR) / U, e = b.wall.tpl.elements; for (let i = 0; i < b.wn; i++) { const a = i * TAU / b.wn; if (!show || G3.M.clear(GARD[0] + cos(a) * R0 * U, GARD[1] + sin(a) * R0 * U) < -4) { b.wall.setMatrixAt(i, b.zero); continue; } o.position.set(x + cos(a) * R0, e[13] - (1 - b.wk) * 1.3, y + sin(a) * R0); o.rotation.set(0, -a + Math.PI / 2, 0); o.scale.set(e[0] * .92, e[5] * (.85 + .3 * sin(i * 2.7)), e[10]); o.updateMatrix(); b.wall.setMatrixAt(i, o.matrix); } b.wall.instanceMatrix.needsUpdate = true; } }
   /* the Saint: a ring under him that grows as he stirs */
   { const e = S.en.find(q => q.k === 'boss' && q.sleep); b.sd.visible = b.sf.visible = !!e; if (e) { const q = e.stir / 100, x = e.x / U, y = e.y / U; b.sd.position.set(x, .07, y); b.sd.scale.setScalar(1.7 + q * 4.6); b.sd.material.color.set(q > .6 ? '#ff7a4a' : '#ffcf6a'); b.sd.material.opacity = .25 + q * .7; b.sf.position.set(x, .05, y); b.sf.scale.set(7.5, 7.5, 1); b.sf.material.opacity = .22 + q * .3; } }
   { const h = Z.hol > 0 || Z.held > 0; b.hr.visible = h; if (h) { const q = Z.held > 0 ? 1 : Math.min(1, Z.hol / 4.5); b.hr.position.set(px, .07, pz); b.hr.scale.setScalar(2.5 - 1.95 * q); b.hr.material.opacity = .08 + q * .6; } b.ho.forEach((m, i) => m.material.opacity = .24 + .08 * sin(t * 1.3 + i * 2)); }
@@ -367,12 +491,50 @@ function draw(G3, t, dt) {
     const orb = (cx, cy, cz, r, i, s, v = 1) => { const a = t * v * (.9 + i * .13) + i * 2.4; fly(cx + cos(a) * r, cy + sin(t * 2.1 + i * 1.7) * .28, cz + sin(a) * r, s, -a, Math.abs(sin(t * (11 + i) + i))); };
     b.fol.forEach((g, i) => { g.visible = i < Z.moths; if (g.visible) { const j = i * 2.1, a = t * 1.5 * (.9 + j * .13) + j * 2.4; orb(px, 1.75, pz, .95, j, .23, 1.5); g.position.set(px + cos(a) * .95, 1.75, pz + sin(a) * .95); } });
     if (Z.swarm > 0) { const e = S.en.find(q => q.k === 'boss' && q.lair == null); if (e) for (let k = 0; k < 14; k++) orb(e.x / U, 1.2 + (k % 5) * .75, e.y / U, 1.8 + (k % 4) * .35, k, .3, 1.8); }
-    Z.fruit.forEach((f, i) => { if (!f.gone && Math.abs(f.x - p.x) < 900 && Math.abs(f.y - p.y) < 750) for (let k = 0; k < 4; k++) orb(f.x / U, 1.3 + k * .15, f.y / U + .4, .7 + k * .22, k + i, .15); });
-    if (Math.abs(WREN[0] - p.x) < 900) for (let k = 0; k < (S.flags.wrenLamp ? 8 : 3); k++) orb(WREN[0] / U + .42, 1.8, WREN[1] / U + .3, .5 + k * .16, k, .16);
+    Z.fruit.forEach((f, i) => { if (!f.gone && nigh(f, p)) for (let k = 0; k < 4; k++) orb(f.x / U, 1.3 + k * .15, f.y / U + .4, .7 + k * .22, k + i, .15); });
+    if (nigh({ x: WREN[0], y: WREN[1] }, p)) for (let k = 0; k < (S.flags.wrenLamp ? 8 : 3); k++) orb(WREN[0] / U + .42, 1.8, WREN[1] / U + .3, .5 + k * .16, k, .16);
     for (let k = 0; k < 9; k++) fly(px + sin(t * .17 + k * 2.4) * 7.5 + sin(t * .9 + k) * .8, 1.5 + sin(t * .7 + k) * .7 + k % 3 * .4, pz - 1 + cos(t * .13 + k * 1.7) * 5.5 + cos(t * 1.1 + k * 2) * .7, .23, t * .5 + k * 2, Math.abs(sin(t * 12 + k * 3)));
+    placeMoths(b, Z, S, t, fly, orb);
     b.moth.count = n * 2; b.moth.instanceMatrix.needsUpdate = true; }
   /* petals of ash, falling slowly through a box that follows you */
   { const wrap = (a, m) => ((a % m) + m) % m, cx = px - 17, cz = pz - 17; b.ps.forEach((q, i) => { const s = .13 + .08 * q[4]; o.position.set(cx + wrap(q[0] + t * .35 + sin(t * .8 + q[3]) * .7 - cx, 34), 9 - wrap(q[1] + t * .55 * q[4], 9), cz + wrap(q[2] + t * .12 - cz, 30)); o.rotation.set(t * q[4] + q[3], q[3] * 3 + t * .4, sin(t * 1.4 + q[3]) * .9); o.scale.set(s, s, s); o.updateMatrix(); b.pet.setMatrixAt(i, o.matrix); }); b.pet.instanceMatrix.needsUpdate = true; }
+}
+
+/* the tree line in the solid ground, the hedge of the walled garden, and what the new places need */
+function plant(G3, group, add, dec, rg, many, b) {
+  const M = G3.M; let sd = 1 + (M.seed % 2147483000); const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, by = {}, cell = new Map(), key = (x, y) => Math.floor(x / 110) + ',' + Math.floor(y / 110);
+  const roomy = (x, y) => { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const q of cell.get(key(x + i * 110, y + j * 110)) || []) if (hyp(q[0] - x, q[1] - y) < 104) return false; return true; };
+  const put = (m, x, y, h) => { const k = key(x, y); (cell.get(k) || cell.set(k, []).get(k)).push([x, y]); (by[m] = by[m] || []).push({ x, y, h, ry: r() * TAU }); };
+  for (const [step, off] of G3.coarse ? [[210, -66], [270, -165]] : [[135, -62], [165, -155], [210, -265]]) for (const q of M.walls(step, off)) {
+    const x = q.x + (r() - .5) * 46, y = q.y + (r() - .5) * 46, c = M.clear(x, y); if (c > -44 || x < 20 || y < 20 || x > M.W - 20 || y > M.H - 20) continue;
+    /* on the near side of open ground trees stand well back and low, so they never hide you */
+    let near = false; for (const d of [50, 95, 140, 185]) if (M.clear(x, y - d) > 0) near = true; if (near && c > -90) continue; if (!roomy(x, y)) continue; put('z4tree' + (1 + (r() * 3 | 0)), x, y, near ? 1.7 + r() * .5 : 2.5 + r() * 1.1); }
+  for (const m in by) group.add(G3.many(m, by[m], false));
+  group.add(G3.many('z4hedge', HEDGE, true)); const st = {}; for (const q of STILL) (st[q.m] = st[q.m] || []).push(q); for (const m in st) group.add(G3.many(m, st[m], true));
+  b.nap = many('moth', .34, 18);   // the sleepers of a roost
+  b.fn = 12; b.fall = many('z4fruit', .7, b.fn); b.fg = Array.from({ length: b.fn }, () => add(G3.sprite('#9fd8ff', 1.3, .7)));
+  /* three sizes of the seedling, and the light of the grown one */
+  b.seed = [.55, 1.15, 1.9, 3.1].map((h, i) => { const g = G3.prop('z4tree' + (i > 2 ? 3 : 1), h); g.position.set(PLOT.x / U, 0, PLOT.y / U); return add(g); }); b.sg = add(G3.sprite('#ffd98a', 2, .6), true); b.sg.position.set(PLOT.x / U, .8, PLOT.y / U); b.sl = dec('#ffd98a', .5); b.sl.position.set(PLOT.x / U, .05, PLOT.y / U);
+  b.rf = ROOST.map(q => { const g = G3.prop('z4fruit', 2.1), s = G3.sprite('#ffe2a4', 3, .7); g.position.set(q[0] / U, 0, q[1] / U); s.position.set(0, 1.1, .6); g.add(s); g.s = s; return add(g, true); }); b.rr = rg('#cfe4ff', .025);
+  b.tw = TWIN.map(q => { const g = add(G3.sprite('#7fc0ff', 2.6, .75), true), d = dec('#7fc0ff', .5); g.position.set(q[0] / U, .8, q[1] / U + .15); d.visible = true; d.scale.set(2.6, 2.2, 1); d.position.set(q[0] / U, .05, (q[1] + 25) / U); return g; });
+  b.bk = BARK.map(q => { const g = add(G3.sprite('#cfe4ff', 1, .35), true); g.position.set(q.x / U, 1.15, q.y / U + .6); return g; });
+}
+function drawPlaces(b, Z, S, t, put) {
+  const p = S.p; if (!Z.roost) return; let n = 0;
+  for (const f of Z.fall) { if (n >= b.fn) break; if (f.gone || !nigh(f, p)) continue; const s = b.fg[n], z = 1.3 + .2 * sin(t * 2 + f.x); put(b.fall, n++, f.x, f.y, 1, 0); s.visible = true; s.position.set(f.x / U, .4, f.y / U + .2); s.scale.set(z, z, 1); }
+  for (; n < b.fn; n++) { b.fg[n].visible = false; b.fall.setMatrixAt(n, b.zero); } b.fall.instanceMatrix.needsUpdate = true;
+  { const k = Math.min(3, S.flags.z4seed || 0), z = [1.1, 1.6, 2.3, 5.5][k] * (1 + .06 * sin(t * 1.7)); b.seed.forEach((g, i) => g.visible = i === k); b.sg.scale.set(z, z, 1); b.sg.position.y = [.35, .7, 1.2, 2][k]; b.sl.visible = k > 0; b.sl.scale.set(1.5 + k * 1.6, 1.5 + k * 1.6, 1); }
+  let rn = null; Z.roost.forEach((r, i) => { const g = b.rf[i], z = 2.8 + .25 * sin(t * 1.4 + i); g.visible = !r.gone; g.s.scale.set(z, z, 1); if (!r.woke && nigh(r, p, 600, 600)) rn = r; });
+  b.rr.visible = !!rn; if (rn) { const q = rn.stir / 100; b.rr.position.set(rn.x / U, .07, rn.y / U); b.rr.scale.setScalar(ROOSTR / U); b.rr.material.color.set(q > .6 ? '#ff9a6a' : '#cfe4ff'); b.rr.material.opacity = .22 + q * .7; }
+  b.tw.forEach((g, i) => { const z = 2.4 + .3 * sin(t * 1.3 + i * 2); g.scale.set(z, z, 1); });
+}
+/* moths asleep on the ground of a roost, wings folded up; a few that drift in and out of the hollow trees */
+function placeMoths(b, Z, S, t, fly, orb) {
+  const p = S.p; if (!Z.roost) return;
+  const e = b.nap.tpl.elements, o = b.o; let n = 0;
+  for (const r of Z.roost) if (!r.woke && nigh(r, p)) for (let k = 0; k < 9; k++) { const a = k * TAU / 9 + r.x, d = (105 + (k * 53) % 62) / U, q = r.stir / 100, w = q * Math.abs(sin(t * (7 + k) + k)), z = 1 + .03 * sin(t * 1.2 + k); o.position.set(r.x / U + cos(a) * d, e[13] + .04 + w * .22, r.y / U + sin(a) * d); o.rotation.set(0, a * 2.3, q * .22 * sin(t * (16 + k))); o.scale.set(e[0] * z, e[5] * (1 + w), e[10] * z); o.updateMatrix(); b.nap.setMatrixAt(n++, o.matrix); }
+  for (; n < 18; n++) b.nap.setMatrixAt(n, b.zero); b.nap.instanceMatrix.needsUpdate = true;
+  for (const q of TWIN) if (nigh({ x: q[0], y: q[1] }, p)) for (let k = 0; k < 3; k++) orb(q[0] / U, 1 + k * .3, q[1] / U + .3, .5 + k * .3, k, .15);
 }
 
 /* ---------------------------------------------------------------- gear */

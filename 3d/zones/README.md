@@ -1,6 +1,6 @@
 # How to build a zone
 
-One file, `3d/zones/zN.js`, plus Blender models in `3d/models/zN/`. Zone files only register things through `LTZ` (its code is at the top of `../index.html`). The rules of the game run on a flat map in pixels: `WW` 4400 wide, `WH` 3000 tall, y grows toward the camera. `U` = 40 pixels is one 3D unit. The player's radius is 13 px, walks 190 px/s and is about 1.75 units tall.
+One file, `3d/zones/zN.js`, plus Blender models in `3d/models/zN/`. Zone files only register things through `LTZ` (its code is at the top of `../index.html`). The rules of the game run on a flat map in pixels: `WW` 9200 wide, `WH` 6300 tall, y grows toward the camera. `U` = 40 pixels is one 3D unit. The player's radius is 13 px, walks 190 px/s and is about 1.75 units tall.
 
 `G` is the game API. Every callback gets it as its first argument (it is also `LTZ.api` once the game has started).
 
@@ -17,15 +17,16 @@ LTZ.zone(2, {                       // zone 3 of the story = index 2
   elites:{1:['knight'],2:['pricer'], ... 7:[...]},         // elites per night
   marks:.2,                          // optional chance that an enemy is marked
   boss:{...}, lairs:[{...},{...}],   // see Bosses. The two lairs are the optional bosses
-  chests:[[x,y,'itemId'], ...4],     // real map pixels. Keep 150+ px from walls
-  altars:[[x,y], ...8],              // optional; the default is 8 spread out. Altar 0 is where you arrive
+  chests:[[0,0,'itemId'], ...4],     // only the item matters: the map decides where they stand
+  altNames:['Altar of the Urns', ...8], // optional names for the travel menu. Altar 0 is where you arrive. Never give x,y: the map decides
+  land:{...},                        // the shape of the map and the places on it: see The land
+  void:'#0a0508',                    // optional color inside the walls (default: bg)
   lore:['line', ['line', G=>condition], ...],
   cols:{m:['z3 model name',...], h:[1.6,2.6], n:60, r:[20,34], gap:170},   // solid things you can't walk through, scattered by a fixed seed
-  solids:[{x,y,r,m:'modelName',h:3,ry:0}],                 // solid things at chosen places
-  decor:[{m:'modelName', n:60, h:[.4,.8], keep:60}],       // not solid; scattered. All of these are drawn as instances, so 60 is cheap
+  decor:[{m:'modelName', n:60, h:[.4,.8], keep:60}],       // not solid; scattered (n is multiplied by 2.2 for the big map). hug:true = against walls and columns. in:'wall' = inside the solid ground, deep:[26,130] px in, for tree lines, rooftops, rock
   wall:'modelName',                  // optional border wall model (its long side is x)
   tiles:'modelName' | false,         // floor tile model (square, flat, top is up), or false to show only the painted ground
-  ground(f,W,H,r){...},              // paint the ground: f = 2D canvas context in map pixels, r() = seeded random. Painted over the default bricks, so fill first
+  ground(f,W,H,r,M){...},            // paint the ground: f = 2D canvas context in map pixels, r() = seeded random, M = the map. The game darkens the inside of the walls afterwards. Painted over the default bricks, so fill first
   enter(G){}, night(G,n){}, step(G,dt){},                  // enter: when you arrive (also after a load). step: every frame of play
   build(G3,group){},                 // once per visit: your own 3D things, add them to group
   draw(G3,t,dt){},                   // every drawn frame
@@ -33,6 +34,41 @@ LTZ.zone(2, {                       // zone 3 of the story = index 2
   bossEnd(G,how){ return true }      // optional: take over what happens after the last boss (true = handled)
 })
 ```
+
+## The land (maps are built from a seed; nothing has a fixed place)
+
+`3d/maps.js` makes a new map for every run: clearings for the 8 altars, 2 lairs, 4 chests, your own set pieces and some plain rooms, joined by paths, with solid ground between. Lairs and chests are dead ends. The same seed gives the same map, so a run keeps its maps. **No x,y written in a zone file is allowed any more**: everything asks the map `M`.
+
+```js
+land:{ room:'blob'|'round'|'rect', path:'wind'|'bend'|'straight',   // shape of clearings and of the ways between them. rect + bend = halls and courts
+  half:[120,185],       // half width of the paths in px. Not under 100: the biggest boss must fit
+  loops:.4,             // 0..1 how many extra ways around. low = maze-like, high = open
+  rooms:20, roomR:[200,340],       // plain clearings
+  walk:.5,              // share of the map that is open ground (.4 tight, .6 very open)
+  rough:26,             // how ragged the walls are (not for rect)
+  startR:300, altarR:215, lairR:350, chestR:125,
+  sites:[{id:'bell', n:5, r:220, far:1500, near:4000, dead:false, shape:'round', maybe:true}],   // your set pieces: n of them, clearing radius r, optional distance from the start; dead = a dead end; maybe = the map may leave it out
+  arrange(M){ ... } }   // called while a map is made: put your solid things down, and work out every position you need
+```
+`arrange` may run several times (each new map, and again if something was out of reach) and also outside the browser, so: reset all your own position lists and caches at its top, use only `M.r()` / `M.rr(a,b)` for chance (never Math.random), and don't touch LTZ.api, THREE or the DOM in it. Only one map is alive at a time, so module variables set in `arrange` are always right for the current map. Afterwards the same map is `G.M`, `G3.M` and the last argument of `ground`.
+
+What `M` has: `W H`, `altars [[x,y]..8]`, `lairs [[x,y],[x,y]]`, `chests [[x,y]..4]`, `sites.bell = [{x,y,r,a}..]` (`a` = for dead ends the direction of the way in, else random; rect rooms also have `w h` half sizes), `nodes` (every clearing; `.kind` altar lair chest site room, `.start`), `links` (every path: `{a,b,w,pts:[[x,y]..]}`).
+- `M.clear(x,y)`: px to the nearest wall; below 0 = inside the wall. The most useful one. Capped at 170.
+- `M.free(x,y,r,gap=60,wall=0)`: open ground, not on an altar, lair, chest or solid. `M.pick(r,{gap,wall,max,at:[x,y],within,away})` -> a random such `[x,y]` or null (`max`: at most this far from a wall; `away`: at least this far from the start).
+- `M.solid({x,y,r,m:'model',h,ry})` a solid thing (`hide:true` = blocks but is not drawn). `M.long(model,x,y,ry,h,r,[offsets])` one long model with a row of circles; returns false if it does not fit.
+- `M.keep.push([x,y,r])` keep a place free of later things. `M.marks.push([x,y,'name'])` the map is only accepted if the player can walk there: mark every place a quest, note or secret needs.
+- `M.along(step)` points on the paths `{x,y,a,w}`; `M.walls(step,off)` points along the walls `{x,y,a}` with `a` facing away from the wall: for shelves, statues, benches, torches.
+- In play: `G.clear(x,y)`, `G.sees(a,b,r)` straight line without a wall, `G.snap(x,y,r)` -> nearest open `[x,y]`, `G.reach(x,y,angle,len)` how far until a wall, `G.M.addSolid(o)` + `G.M.solids.push(o)` / `G.M.dropSolid(o)` for walls that come and go, `G.known(x,y)` has the player seen this place. `G.push(o)` also keeps out of walls. `G.COLS` = `M.solids`; for tests every frame use `G.M.cols(x,y)`, the few near a point.
+
+Ordinary enemies find their way around walls by themselves. Your own movement, teleports, landing spots, charges and thrown things must respect walls: end a teleport with `G.snap`, a charge with `G.push` or `G.reach`, and place areas and summons on open ground. Attacks drawn on the floor may cross walls.
+
+Drawing: use `G3.many(name,[{x,y,h,ry}],shadow)` for anything placed all over the map (cut into squares; only those near the player are drawn). `G3.inst` draws all of them all the time: only for a handful. Your own per-frame work must be about what is near the player (within ~1100 px), not the whole map. Text must not name a compass direction unless it is worked out from the map.
+
+`map(c,k,ox,oy,known)`: only draw what `known(x,y)` says the player has seen.
+
+**What makes it good:** something worth finding every 10 to 15 seconds of walking (190 px/s): a set piece, a prop with a story, a hazard, a secret, a small reward. Set pieces should be recognizable places, dressed as groups, with their solid props around the edge of the clearing and room to fight in the middle. Vary the rooms: use `M.nodes.filter(n=>n.kind==='room')` and give each a small theme.
+
+Check: `node tools/maptest.mjs 60 N` (N = zone 1..7, `pic=folder` draws them) must say 60 of 60 good. To look and play: `node tools/play.mjs script.js out` (needs `node tools/serve.mjs` running), where `go(zone0,night,seed)` picks the map.
 
 ## Enemies
 
