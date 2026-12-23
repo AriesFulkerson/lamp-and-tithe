@@ -159,12 +159,29 @@ function heroGear(T,H,hero3,{merge,G,flame3,sprite}){
  const dv=(u,c)=>{if(c){const k=new T.Color(c).convertSRGBToLinear();u.value.set(k.r,k.g,k.b,1)}else u.value.w=0};
  function kit(eq){eq=eq||{};const k=[eq.hood,eq.cloak,eq.gloves].join();if(k===kk)return;kk=k;lastEq=eq;const D=H.dye||{};
   /* a piece from a set with its own outfit model shows that outfit's part of the body; other pieces dye his own body and add small parts */
+  const worn=['hood','cloak','gloves'].map(sl=>eq[sl]&&!SETOF[eq[sl]]?eq[sl]:null);for(const id in PIECE)if(PIECE[id].o)PIECE[id].o.visible=worn.includes(id);
+  const got=worn.map(id=>{const o=id&&piece(id);if(o)o.visible=true;return o}),soon=worn.map(id=>!!id&&!PIECE[id]?.bad);
   const src=['cloak','hood','gloves'].map(sl=>{const st=SETOF[eq[sl]];return st?outfit(st):null}),ZI=window.LTZ?.items||{},zc=id=>ZI[id]?.col&&{c:ZI[id].col,m:()=>[]},h=src[1]?null:HOOD[eq.hood]||zc(eq.hood),g=src[2]?null:GLOVE[eq.gloves]||zc(eq.gloves),c=src[0]?null:CAPE[eq.cloak]||(ZI[eq.cloak]?.col?[ZI[eq.cloak].col,ZI[eq.cloak].trim||'#c9a45a']:null);/* zone gear brings its own color */
-  parts(H.skin);show(H.skin,src.map(x=>!x));for(const n in outs)show(outs[n],src.map(x=>x===outs[n]));
+  parts(H.skin);const cover=[got[1],got[0],got[2]].map(o=>!!o?.userData.hide);show(H.skin,src.map((x,i)=>!x&&!cover[i]));/* a piece can ask to hide the part of him it fully covers */for(const n in outs)show(outs[n],src.map(x=>x===outs[n]));
   api.suit=src[0]&&src[0]===src[1]&&src[1]===src[2]?Object.keys(outs).find(n=>outs[n]===src[0]):'';
-  head.clear();if(h)for(const o of h.m())head.add(o);
-  for(const sd of['Right','Left']){hands[sd].clear();if(g){const m=P(g.m());if(sd==='Left'){m.scale.x=-1;m.material=matD}hands[sd].add(m)}}
+  /* a real 3D piece (here or still loading) replaces the old code-made parts, which only stay as a fallback for a missing file; only the dye under it stays */
+  head.clear();if(h&&!soon[0])for(const o of h.m())head.add(o);
+  for(const sd of['Right','Left']){hands[sd].clear();if(g&&!soon[2]){const m=P(g.m());if(sd==='Left'){m.scale.x=-1;m.material=matD}hands[sd].add(m)}}
   if(D.uHood){dv(D.uHood,h?.c);dv(D.uCloak,c?.[0]);dv(D.uGlove,g?.c)}
   api.capeTint?.(...(c?[c[0],c[1],1]:['#3d97a3','#c99a4a']))}
+ /* real 3D clothes (tools/blender/gear.py): one file per item, 3d/models/gear/<item id>.js, loaded the first time it is needed. They hang on HIS skeleton over his own body */
+ const PIECE={},GV='12230100';
+ const pieceFx=q=>{q.fragmentShader=q.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.16;')};/* a small lift so cloth reads in the dark */
+ function piece(id){if(SETOF[id])return null;const q=PIECE[id]||(PIECE[id]={});if(q.o||q.bad)return q.o||null;const m=window.MODELS?.['g_'+id];if(!m){if(!q.ld){q.ld=1;const e=document.createElement('script');e.src='models/gear/'+id+'.js?v='+GV;e.onload=()=>{e.remove();if(lastEq){kk='';kit(lastEq)}};e.onerror=()=>{e.remove();q.bad=1};document.head.append(e)}return null}
+  const buf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer,A=(a,n,k)=>new T.BufferAttribute(a,n,k),g=new T.BufferGeometry(),sk=H.skin.skeleton,at={};sk.bones.forEach((b,i)=>at[b.name]=i);
+  g.setAttribute('position',A(new Float32Array(buf(m.pos)),3));g.setAttribute('normal',A(new Int16Array(buf(m.nor)),3,true));g.setAttribute('uv',A(new Float32Array(buf(m.uv)),2));g.setAttribute('skinIndex',A(new Uint8Array(buf(m.ji)).map(i=>at[m.bones[i]]??0),4));g.setAttribute('skinWeight',A(new Uint8Array(buf(m.jw)),4,true));g.setIndex(A(new Uint16Array(buf(m.idx)),1));
+  const tx=new T.TextureLoader().load(m.map);tx.encoding=T.sRGBEncoding;tx.flipY=false;tx.anisotropy=8;const mt=new T.MeshStandardMaterial({map:tx,roughness:.75,metalness:0,side:T.DoubleSide});rigMaps(T,m,mt);
+  mt.onBeforeCompile=pieceFx;
+  const o=new T.SkinnedMesh(g,mt);o.bind(sk,H.skin.bindMatrix.clone());o.frustumCulled=false;o.castShadow=o.receiveShadow=true;o.visible=false;H.skin.parent.add(o);o.userData.hide=!!m.hide;return q.o=o}
+ api.piece=piece;
+ /* builds the two shaders every piece uses (with and without glowing parts) before the first one is found, so putting it on never stalls. on=false hides the stand-ins; they are kept so the shaders stay built */
+ let wm=null;api.warmPieces=on=>{if(!wm){const c=document.createElement('canvas');c.width=c.height=1;const tx=s=>{const t=new T.CanvasTexture(c);t.flipY=false;if(s)t.encoding=T.sRGBEncoding;return t},g=new T.BufferGeometry(),hg=H.skin.geometry;for(const k in hg.attributes)g.setAttribute(k,hg.attributes[k]);g.setIndex([0,1,2]);
+   wm=[0,1].map(e=>{const mt=new T.MeshStandardMaterial({map:tx(1),normalMap:tx(),roughness:.75,metalness:0,side:T.DoubleSide});if(e){mt.emissiveMap=tx(1);mt.emissive.setRGB(1,1,1)}mt.onBeforeCompile=pieceFx;const o=new T.SkinnedMesh(g,mt);o.bind(H.skin.skeleton,H.skin.bindMatrix.clone());o.frustumCulled=false;o.castShadow=o.receiveShadow=true;H.skin.parent.add(o);return o})}
+  for(const o of wm)o.visible=on};
  window.OUTFITS_READY?.then(()=>{if(lastEq){kk='';kit(lastEq)}});/* an outfit that arrives after its set was put on appears then */
  return api}

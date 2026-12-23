@@ -21,4 +21,4 @@ function loadRig(T,m,h){
  return{root,skin,mat,bone,bones,mixer,act,clips}}
 /* models baked in Blender (tools/blender/kit.py) also bring nmap (dents and wrinkles) and emap (parts that glow by themselves) */
 function rigMaps(T,m,mat){const L=(k,srgb)=>{const c='_'+k;if(!m[c]){const t=m[c]=new T.TextureLoader().load(m[k]);if(srgb)t.encoding=T.sRGBEncoding;t.flipY=false;t.anisotropy=4}return m[c]};
- if(m.nmap){mat.normalMap=L('nmap');mat.normalScale.set(1,-1)}if(m.emap){mat.emissiveMap=L('emap',true);mat.emissive.set(1,1,1);mat.userData.glow=1}}
+ if(m.nmap){mat.normalMap=L('nmap');mat.normalScale.set(1,-1)}if(m.emap){mat.emissiveMap=L('emap',true);mat.emissive.setRGB(1,1,1);mat.userData.glow=1}}

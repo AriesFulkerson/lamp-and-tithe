@@ -113,8 +113,8 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 <script src="models/lamp-ysme.js?v=12182200"></script>
 <script src="models/lamp-korr.js?v=12182200"></script>
 <script src="models/lamplighter.js?v=12191301"></script>
-<script src="rig.js?v=12221100"></script>
-<script src="hero.js?v=12221100"></script>
+<script src="rig.js?v=12230100"></script>
+<script src="hero.js?v=12230100"></script>
 <script src="models/shade.js?v=12181950"></script>
 <script src="models/spitter.js?v=12181950"></script>
 <script src="models/moth.js?v=12181950"></script>
@@ -345,7 +345,7 @@ function spawn(k,at,mark,b){
  codex('foe',k);if(b)codex('boss',b.n);return e}
 /* lantern shards: every elite you kill or spare gives one; 2 make the lantern Ember, 4 make it Pyre, marked by your favorite god */
 /* gear: optional bosses and chests give pieces; an empty slot puts the piece on at once */
-function give(id){const it=ITEMS[id];if(!it||S.inv.includes(id))return;S.inv.push(id);const on=!S.eq[it.slot];if(on)S.eq[it.slot]=id;gearLook();snd(392,.8,'sine',.09,784);buzz(260,.5,.5);ring(S.p.x,S.p.y,160,'#ffd28a');
+function give(id){const it=ITEMS[id];if(!it||S.inv.includes(id))return;S.inv.push(id);const on=!S.eq[it.slot];if(on)S.eq[it.slot]=id;gearLook();heroPose?.H?.gear?.piece?.(id);snd(392,.8,'sine',.09,784);buzz(260,.5,.5);ring(S.p.x,S.p.y,160,'#ffd28a');
  setTimeout(()=>say('You found the '+it.n+' ('+SLOT[it.slot]+', '+SETS[it.set][0]+' set). '+(on?'You put it on.':'Change gear from the pause menu.'),6),S.msgT>0?2600:0)}
 /* boss attacks. e.atk = {k:'slam'|'charge', t: wind-up left}; e.ch > 0 while charging. Returns true while it is busy attacking. */
 function bossAtk(e,dt,sp){const p=S.p,B=e.b||ZONES[0].boss,pd=D(e,p),home=e.home;if(home&&Math.hypot(p.x-home.x,p.y-home.y)>700){e.atk=null;e.ch=0;return false}
@@ -1003,8 +1003,8 @@ function warm(){const tmp=[],p=S.p,put=(v,i)=>{v.position.set(p.x/U+(i%6-2.5)*.9
  for(const v of tmp)scene3.remove(v);try{if(G?.set&&old)G.set(old[0],old[1])}catch(e){}}
 /* the two full-set outfits swap in a whole new body; build their shaders once they have loaded */
 function warmSuits(){const G=heroPose?.H?.gear;if(!G?.kit)return;const p=S.p,tr=S.trail;
- try{for(const eq of[{hood:'cowl',cloak:'pmantle',gloves:'awraps'},{hood:'khood',cloak:'kcoat',gloves:'kgaunt'},{hood:'veil',cloak:'kcoat',gloves:'fists'},{hood:'bhelm',cloak:'pmantle',gloves:'cgloves'}]){G.kit(eq);R3.compile(scene3,eye);S.trail=[{x:p.x,y:p.y+60,a:0,hot:false,t:.3,T:.38,ph:0,g:true}];draw(0,0)}}catch(e){}
- S.trail=tr;try{G.kit(S.eq||{})}catch(e){}}
+ try{for(const eq of[{hood:'cowl',cloak:'pmantle',gloves:'awraps'},{hood:'khood',cloak:'kcoat',gloves:'kgaunt'},{hood:'cowl',cloak:'kcoat',gloves:null}]){G.kit(eq);G.warmPieces?.(true);R3.compile(scene3,eye);S.trail=[{x:p.x,y:p.y+60,a:0,hot:false,t:.3,T:.38,ph:0,g:true}];draw(0,0)}}catch(e){}
+ S.trail=tr;try{G.warmPieces?.(false);G.kit(S.eq||{})}catch(e){}}
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();try{if(checkpoint&&mode!=='end')sessionStorage.setItem('lt-resume',JSON.stringify(checkpoint))}catch(x){}
  const m=document.createElement('div');m.textContent='The graphics card reset. Reloading your night...';m.style.cssText='position:fixed;inset:0;display:grid;place-items:center;background:#0d060c;color:#f3dcae;font:20px Georgia,serif;z-index:99';document.body.append(m);setTimeout(()=>location.reload(),1200)});
 function start(d){try{const r=sessionStorage.getItem('lt-resume');if(r){sessionStorage.removeItem('lt-resume');const c=JSON.parse(r);if(c&&c.night)d=c}}catch(x){}scene();if(d&&d.night){load(d);pause()}requestAnimationFrame(loop);
