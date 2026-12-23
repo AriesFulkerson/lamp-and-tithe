@@ -251,7 +251,7 @@ const kit=sl=>{const i=S.eq[sl];return i?ITEMS[i].z+1:0},setN=st=>Object.values(
 const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
 const BOONS=[
  ['wick','Long wick','Your maximum light rises by 20.'],['glow','Wide glow','Every lamp shines 20% farther.'],
- ['quick','Quick hands','You attack 25% faster.'],['split','Split flame','Each attack throws a second spark.'],
+ ['quick','Quick hands','You attack 25% faster.'],['split','Split flame','Each attack throws three sparks, side by side.'],
  ['thrift','Thrifty lamps','Each lamp locks away 4 less light.'],['patient','Patient gods','Favor fades 35% slower.'],
  ['open','Open hand','Spared enemies leave twice the light.'],['butcher',"Butcher's share",'Kills leave 3 more light.'],
  ['iron','Iron penance','You take 25% less damage. Korr still counts the full blow.'],['treaty','Uneasy truce','Schism builds 40% slower.'],
@@ -561,10 +561,10 @@ function step(dt,inp){
  const mm=p.dash>0&&!(inp.x||inp.y)?[p.mx||1,p.my||0]:[inp.x,inp.y];
  p.x+=mm[0]*v*dt;p.y+=mm[1]*v*dt;for(const e of S.en)if(e.k==='boss'){const d=D(e,p),m=e.r+p.r;if(d<m&&d>0){p.x=e.x+(p.x-e.x)/d*m;p.y=e.y+(p.y-e.y)/d*m}}push(p);/* the Snuffer is solid: you can't walk inside it */if(p.dash>0){p.da=Math.atan2(mm[1],mm[0]);const h=has('step');S.trail.push({x:p.x,y:p.y,a:p.da,hot:h,t:h?.6:.38,T:h?.6:.38,ph:rnd(0,9),g:S.trail.length%3===0})}p.face=inp.ang;
  if(inp.fire&&p.cd<=0&&p.dash<=0){const weak=false;/* shooting is free: light is only health and lamp fuel */p.cd=LTZ.val('rate',(has('quick')?.21:.28)*(1-.08*Math.min(5,kit('gloves')))*(1-.07*bl('fury')));
-  const dmg=(9+8*maxL()/100)*(weak?.5:1)*(1+.1*bl('wrath'))*(1+.12*gt()+(gg(0)?.08*gt():0)+.06*setN('kiln')),k=has('split')?[-.09,.09]:[0];
+  const dmg=(9+8*maxL()/100)*(weak?.5:1)*(1+.1*bl('wrath'))*(1+.12*gt()+(gg(0)?.08*gt():0)+.06*setN('kiln')),k=has('split')?[0,-1,1]:[0];/* split flame: three sparks side by side, all flying straight */
   const ce=S.en.find(e=>!e.gone&&!(e.safe>0)&&!e.hid&&!e.broken&&!e.shield&&D(e,p)<p.r+e.r+12&&Math.abs(Math.atan2(Math.sin(ang2(p,e)-inp.ang),Math.cos(ang2(p,e)-inp.ang)))<1.05);
-  if(ce){JU.swipe(p.x,p.y,inp.ang);JU.dir=inp.ang;hurtEnemy(ce,dmg,'you');JU.dir=null;if(setN('kiln')>2)ce.burnT=S.t+2;fx(ce.x,ce.y,'#fff0c9',5,100);snd(700,.06,'triangle',.025,420);if(mode!=='play')return}else{
-  const tp=staffTip();JU.muzzle(tp?tp.x:p.x+Math.cos(inp.ang)*16,tp?tp.y:p.y+Math.sin(inp.ang)*16,tp?.h??.95,inp.ang,'#ffb04d');for(const o of k)S.shots.push({x:tp?tp.x:p.x+Math.cos(inp.ang)*16,y:tp?tp.y:p.y+Math.sin(inp.ang)*16,h:tp?.h,vx:Math.cos(inp.ang+o)*540,vy:Math.sin(inp.ang+o)*540,t:.8,d:k.length>1?dmg*.68:dmg,c:'255,240,200',by:'you',pr:(gg(0)&&gt()>1?1:0)+(has('pierce')?1:0),burn:setN('kiln')>2||has('brand')&&Math.random()<.35});LTZ.fire('shot',S.shots[S.shots.length-1])}snd(700,.06,'triangle',.025,420)}
+  if(ce){JU.swipe(p.x,p.y,inp.ang);JU.dir=inp.ang;hurtEnemy(ce,k.length>1?dmg*1.5:dmg,'you');JU.dir=null;if(setN('kiln')>2)ce.burnT=S.t+2;fx(ce.x,ce.y,'#fff0c9',5,100);snd(700,.06,'triangle',.025,420);if(mode!=='play')return}else{
+  const tp=staffTip(),sx=-Math.sin(inp.ang)*9,sy=Math.cos(inp.ang)*9;JU.muzzle(tp?tp.x:p.x+Math.cos(inp.ang)*16,tp?tp.y:p.y+Math.sin(inp.ang)*16,tp?.h??.95,inp.ang,'#ffb04d');for(const o of k)S.shots.push({x:(tp?tp.x:p.x+Math.cos(inp.ang)*16)+sx*o,y:(tp?tp.y:p.y+Math.sin(inp.ang)*16)+sy*o,h:tp?.h,vx:Math.cos(inp.ang)*540,vy:Math.sin(inp.ang)*540,t:.8,d:k.length>1?dmg*.5:dmg,c:'255,240,200',by:'you',pr:(gg(0)&&gt()>1?1:0)+(has('pierce')?1:0),burn:setN('kiln')>2||has('brand')&&Math.random()<.35});LTZ.fire('shot',S.shots[S.shots.length-1])}snd(700,.06,'triangle',.025,420)}
  const nl=near();if(inp.snuff&&nl&&!nl.sh){S.snuff+=dt;if(S.snuff>.5){S.lamps.splice(S.lamps.indexOf(nl),1);S.snuff=0;const back=nl.fav<15?0:cost();p.light=Math.min(maxL(),p.light+back);fx(nl.x,nl.y,'#cdb5ac',16,70);say(back?'Lamp snuffed. Its light is yours again.':'The turned lamp gutters out. Its light is lost.');snd(260,.3,'sine',.07,90)}}else S.snuff=0;
  /* lamps */
  let links=0;for(const l of S.lamps)l.linked=false;
