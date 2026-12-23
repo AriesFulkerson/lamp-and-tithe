@@ -112,7 +112,7 @@ Bosses kneel for 9 seconds at 35% health: strike or spare. Boss skeleton motions
 
 ## G, the game API
 
-State: `G.S` (`S.p` player `{x,y,light,face,dash,inv}`, `S.en` enemies, `S.lamps`, `S.night`, `S.phase` 'calm'|'night', `S.t`), `G.S.zs` = your zone's own state, emptied on every visit, `G.S.flags` = saved with the run (story choices). `G.WW G.WH G.U G.TAU G.GODS`.
+State: `G.S` (`S.p` player `{x,y,light,face,dash,inv}`, `S.en` enemies, `S.lamps` your Wicks, `S.night`, `S.phase` 'calm'|'night', `S.t`), `G.S.zs` = your zone's own state, emptied on every visit, `G.S.flags` = saved with the run (story choices). `G.WW G.WH G.U G.TAU G.GODS`.
 - `G.hurt(d,quiet)` hurts the player (quiet = drain, no hit flash). `G.hurtEnemy(e,d,by)`. `G.heal(n)`.
 - `G.spawn(kind,{x,y},mark?)`: returns the enemy. `G.bolt(x,y,angle,speed,dmg,'r,g,b',life=2.5)`: enemy shot. `G.shot(...)`: the player's side.
 - `G.area({x,y,r,t:1,dmg:12,c:'#ff6a4a',shape?,then(G){}})`: a warned area that lands after t seconds. The best tool for hazards and boss attacks. `en:20` also hurts enemies in it.
@@ -120,7 +120,7 @@ State: `G.S` (`S.p` player `{x,y,light,face,dash,inv}`, `S.en` enemies, `S.lamps
 - `G.drop(x,y,god,count)` currency: 0 blood, 1 tears, 2 daring. `G.ember(x,y,light)`. `G.give(itemId)`. `G.pay(god,n)` returns false if they can't.
 - `G.spot({id,x,y,r:70,label:'talk',use(G,spot){}})`: something you press F / LB / tap on. Call it in `enter`. `G.unspot(id)`.
 - `G.ask(title,text,[{b:'Bold choice',t:'what it does',off:false,fn(G){}}])`: a menu that pauses the game and works on controller and touch.
-- `G.D(a,b)`, `G.rnd(a,b)`, `G.clamp`, `G.push(o)` keeps out of walls and columns, `G.near(r)` = enemies within r of the player, `G.setN(set)` pieces worn, `G.lv()` difficulty level, `G.glow(lamp)`, `G.tier(lamp)` -1 turned, 0, 1 devoted, `G.favor(lamp,v,'word')`.
+- `G.D(a,b)`, `G.rnd(a,b)`, `G.clamp`, `G.push(o)` keeps out of walls and columns, `G.near(r)` = enemies within r of the player, `G.setN(set)` pieces worn, `G.lv()` difficulty level, `G.glow(lamp)`, `G.tier(wick)` 0 burning, 1 bright, `G.favor(lamp,v,'word')`.
 
 ## Gear and set effects
 
@@ -130,8 +130,8 @@ LTZ.item('achood',{n:'..',slot:'hood'|'cloak'|'gloves',set:'apprentice',z:2,d:'o
 LTZ.mod('lampCost',(G,v)=>v-2*G.setN('apprentice'));
 LTZ.on('kill',(G,e,by)=>{...});
 ```
-Numbers you can change with `mod`: `lampCost maxLight dealt(v,e,by) taken(v,quiet) speed rate(seconds between shots) dashCd dashT drain lampHeal favor(v,lamp) glow ember knock dusk`.
-Events for `on`: `kill(e,by) spare(e) hurt(d) dash shot(shot) hit(shot,e) plant(lamp) night(n) dawn enter(zone) step(dt) flare build(G3,group) draw(G3,t,dt)`. The last two run in every zone, for things that travel.
+Numbers you can change with `mod`: `maxLight wicks(how many you can keep) burn(wax lost a second, wick) wickDmg(v,wick,e) dealt(v,e,by) taken(v,quiet) speed rate(seconds between shots) dashCd dashT drain lampHeal favor(v,lamp) glow ember knock dusk`.
+Events for `on`: `kill(e,by) spare(e) hurt(d) dash shot(shot) hit(shot,e) kindle(wick) wickEnd(wick,how) night(n) dawn enter(zone) step(dt) flare build(G3,group) draw(G3,t,dt)`. The last two run in every zone, for things that travel.
 
 ## G3, for build and draw
 
