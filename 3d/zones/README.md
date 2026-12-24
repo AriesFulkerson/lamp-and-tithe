@@ -91,6 +91,23 @@ LTZ.kind('hound',{hp:40,sp:150,dmg:9,r:15,em:5,   // health, speed px/s, damage,
 ```
 Enemy fields: `x y r hp max k ph(own phase) born cd broken(>0 = beaten and fleeing) hit agro roam mark sz`. Put your own state on `e`. A beaten enemy (health under 35%) flees for 3 seconds: letting it go is mercy, killing it is a kill. Don't break that.
 
+## Wicks (Kindling)
+
+There are no planted lamps. An ordinary enemy or elite brought under 35% health staggers (`e.broken` counts down from 4.2; above 2.9 it stands still, then it flees). Within 270 px the player presses a god's button and it gets up as a **Wick**: the same body, lit like wax, on the player's side. Wicks are `S.lamps`: `{g (0 Vael 1 Ysme 2 Korr), k (what it was), x,y,r,sz, fav (wax left 0..100, its life), zeal (0..100, bright from 40), el (elite), T (seconds it burns), tg (its target), fa (facing), ph, cd, born, jab}`. At most 3. They follow the player, fight what is near, and burn down over about 26 s of fighting (elites 46 s), slower in peace.
+- Vael: roams far, burns, kills. Ysme: stays close, heals in its glow, never kills. Korr: draws enemies onto itself, slows them, hardens with every blow (`grit`).
+- Ends (`how`): 'free' burned all the way down (tears; every 10 freed raise maximum light; the god's last act), 'snuff' by hand (hold E or LT: a blast by wax left, light, blood), 'eaten' by enemies, 'gift' (it saved the player, once a night).
+
+A kind's own trick, all optional:
+```js
+wick:{ style:'melee'|'shoot'|'dart'|'guard', hint:'shown the first time',
+  sp, dmg, cd, range, reach, life, blast:1.3, blastR:1.2, flame:1.9,   // flame = height of the flame on its head
+  start(G,w){}, step(G,w,dt,e){},   // e = its target or null; return true if you moved it and struck yourself
+  atk(G,w,e,dmg){},                 // instead of the plain blow; dmg is already scaled
+  end(G,w,how){} }
+noWick:true                         // on the kind: things, not creatures
+```
+`G.wickDmg(w,e,base)` scales a trick's plain damage. Deal damage only with `G.hurtEnemy(e, G.wickHit(w,e,dmg), 'lamp')`, so Ysme's never kill. `G.makeWick({k,x,y},god)`, `G.endWick(w,how,quiet)`, `G.hurtWick(w,d,'word')`, `G.favor(w,v,'word')`, `G.cap()`. `die` is also called with how = 'kindle'. `pose` and `look` get the Wick as `e`; after a load it has only the fields above.
+
 ## Bosses
 
 `boss` and each of `lairs` are:
@@ -130,8 +147,8 @@ LTZ.item('achood',{n:'..',slot:'hood'|'cloak'|'gloves',set:'apprentice',z:2,d:'o
 LTZ.mod('lampCost',(G,v)=>v-2*G.setN('apprentice'));
 LTZ.on('kill',(G,e,by)=>{...});
 ```
-Numbers you can change with `mod`: `maxLight wicks(how many you can keep) burn(wax lost a second, wick) wickDmg(v,wick,e) dealt(v,e,by) taken(v,quiet) speed rate(seconds between shots) dashCd dashT drain lampHeal favor(v,lamp) glow ember knock dusk`.
-Events for `on`: `kill(e,by) spare(e) hurt(d) dash shot(shot) hit(shot,e) kindle(wick) wickEnd(wick,how) night(n) dawn enter(zone) step(dt) flare build(G3,group) draw(G3,t,dt)`. The last two run in every zone, for things that travel.
+Numbers you can change with `mod`: `maxLight wicks(how many you can keep) burn(wax lost a second, wick) kindleCd(seconds between kindlings, 5) wickDmg(v,wick,e) dealt(v,e,by) taken(v,quiet) speed rate(seconds between shots) dashCd dashT drain lampHeal favor(v,lamp) glow ember knock dusk`.
+Events for `on`: `kill(e,by) spare(e) hurt(d) dash shot(shot) hit(shot,e) kindle(wick) wickEnd(wick,how,quiet: true when they are only let go at a change of zone) night(n) dawn enter(zone) step(dt) flare build(G3,group) draw(G3,t,dt)`. The last two run in every zone, for things that travel.
 
 ## G3, for build and draw
 

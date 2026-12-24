@@ -1,8 +1,9 @@
 /* zone 4: THE MOTH ORCHARD. Ysme's garden: pale trees in rows, cocoons, fruit made of light, a stillness that is kind until it is not.
    Own things: cocoons (open them in time, or they hatch), freed moths that take a blow for you, fruit eaten at a price, soft hollows that mend you and then hold you,
-   Sister Wren's snuffed lamp, a contented Shade, a seedling in a walled garden, a nursery that wakes all at once, roosts to rob softly, two hollow trees that are one, a prayer cut into five trunks, a Gardener who turns when you leave, a Saint who can be robbed if you walk softly.
+   Sister Wren's snuffed lamp, a contented Shade, a seedling in a walled garden, a nursery that wakes all at once, roosts to rob softly, two hollow trees that are one, a prayer cut into five trunks, a Gardener who turns when you leave, a Saint who can be robbed if you walk softly,
+   a trunk under a sheet of sleeping moths that only leave it for a Wick. Wicks here: moths circle them, a bright one calls a moth to your light, and their warmth opens a stirring cocoon.
    Models are made in tools/blender/z4. Story flags set here: wrenLamp, wrenNotes (+1, note4), z4freed (moths let out), z4shade ('stay'|'rose'), z4saint ('slept'),
-   z4seed (0..3, how far the seedling has grown), z4seedN (the night it was last fed), z4bark (which trunks have been read). */
+   z4seed (0..3, how far the seedling has grown), z4seedN (the night it was last fed), z4bark (which trunks have been read), z4veil (1 + the god whose Wick lifted the moths off the trunk). */
 (() => {
 const TAU = Math.PI * 2, U = 40, hyp = Math.hypot, sin = Math.sin, cos = Math.cos;
 const here = G => G.S.zone === 3, zs = G => G.S.zs, dm = (G, d) => d * (1 + G.lv() * .03), crowd = G => G.S.en.length > 120;
@@ -12,9 +13,9 @@ const nigh = (q, p, a = 950, b = 800) => Math.abs(q.x - p.x) < a && Math.abs(q.y
 /* ---------------------------------------------------------------- the map: an overgrown orchard. Every place below is worked out in arrange() for each new map */
 const CHEST = [[0, 0, 'z4gcloak'], [0, 0, 'z4mwcloak'], [0, 0, 'z4ghat'], [0, 0, 'z4mwgloves']];
 const LAIRR = 470, WALLR = 400, HR = 105, GARDR = 235, GATE = .4, ROOSTR = 235;
-let GARD, SAINT, WREN, NOTE, POND, PLOT, NURS, CRADLE, ROOST = [], TWIN = [], BARK = [], HOLLOW = [], FRUIT = [], COC = [], FALL = [], SLEEP = [], TREES = [], STILL = [], HEDGE = [];
+let GARD, SAINT, WREN, NOTE, POND, PLOT, NURS, CRADLE, ROOST = [], TWIN = [], BARK = [], HOLLOW = [], FRUIT = [], COC = [], FALL = [], SLEEP = [], TREES = [], STILL = [], HEDGE = [], VEIL = [0, 0];
 const LAND = { room: 'blob', path: 'wind', half: [125, 190], loops: .75, rooms: 14, roomR: [210, 330], walk: .55, rough: 34, startR: 310, altarR: 225, lairR: LAIRR, chestR: 130,
-  sites: [{ id: 'garden', r: 350, shape: 'round', far: 1300 }, { id: 'pond', r: 310 }, { id: 'nursery', r: 290, far: 1000 }, { id: 'wren', r: 240, far: 1500 }, { id: 'roost', n: 2, r: 265, far: 900 }, { id: 'twin', n: 2, r: 190 }, { id: 'note', r: 170 }], arrange };
+  sites: [{ id: 'garden', r: 350, shape: 'round', far: 1300 }, { id: 'pond', r: 310 }, { id: 'nursery', r: 290, far: 1000 }, { id: 'wren', r: 240, far: 1500 }, { id: 'roost', n: 2, r: 265, far: 900 }, { id: 'twin', n: 2, r: 190 }, { id: 'note', r: 170 }, { id: 'veil', r: 230, far: 1100 }], arrange };
 function arrange(M) {
   const rr = M.rr, at = q => [Math.round(q.x), Math.round(q.y)], one = id => at(M.sites[id][0]), hold = (x, y, r) => M.keep.push([x, y, r]), mark = (x, y, n) => M.marks.push([x, y, n]);
   BARK = []; HOLLOW = []; FRUIT = []; COC = []; FALL = []; SLEEP = []; TREES = []; STILL = []; HEDGE = [];
@@ -39,6 +40,8 @@ function arrange(M) {
   for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + .52; COC.push({ x: NURS[0] + cos(a) * 190, y: NURS[1] + sin(a) * 180, nur: 1 }); }
   /* roosts: trees where moths sleep around one fruit */
   for (const [x, y] of ROOST) { const a = M.r() * TAU; for (let i = 0; i < 5; i++) { const b = a + i * TAU / 5; tree(x + cos(b) * 205, y + sin(b) * 200, 2.7); } hold(x, y, 225); mark(x, y + 50, 'roost'); }
+  /* the trunk the moths sleep on: open all round, so a Wick can stand by it */
+  VEIL = one('veil'); M.solid({ x: VEIL[0], y: VEIL[1], r: 34, m: 'z4old', h: 3.6, ry: 1.1 }); hold(...VEIL, 175); mark(VEIL[0], VEIL[1] + 70, 'moth trunk');
   /* two hollow trees that are the same tree */
   for (const [x, y] of TWIN) { M.solid({ x, y: y - 35, r: 36, m: 'z4old', h: 3.9, ry: .2 }); hold(x, y, 130); mark(x, y + 40, 'hollow tree'); }
   /* the plain clearings: pilgrims asleep in a ring, windfall under an old tree, empty cradles */
@@ -66,20 +69,80 @@ function arrange(M) {
 const SEGD = (px, py, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, n = dx * dx + dy * dy || 1, q = Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / n)); return [hyp(a.x + dx * q - px, a.y + dy * q - py), q]; };
 const once = (G, k, t, d = 6) => { if (G.S.seen['z4' + k]) return; G.S.seen['z4' + k] = 1; G.say(t, d); };
 /* a line of light between two enemies, drawn as a child of the first one's body: world place -> the body's own space */
-const line3 = (G3, v, color, glow) => {
-  const T = G3.T, g = new T.Group(), add = (c, opacity) => { const m = new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ color: c, transparent: true, opacity, depthWrite: false, blending: T.AdditiveBlending })); m.frustumCulled = false; g.add(m); return m; };
+const line3 = (G3, v, color, glow, top) => {   // top: seen through bodies (your own threads must always be readable)
+  const T = G3.T, g = new T.Group(), add = (c, opacity) => { const m = new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ color: c, transparent: true, opacity, depthWrite: false, depthTest: !top, blending: T.AdditiveBlending })); m.frustumCulled = false; if (top) m.renderOrder = 5; g.add(m); return m; };
   g.m = add(color, .85); g.w = add(glow, .28); g.b = [0, 1, 2].map(() => { const s = G3.sprite(glow, .55, .9); g.add(s); return s; }); g.visible = false; v.add(g); return g;
 };
 const aim3 = (g, v, x0, y0, x1, y1, h0, h1, t, wide = 1) => {
-  const k = v.scale.x || 1, c = cos(v.rotation.y), s = sin(v.rotation.y), L = (x, y, h) => { const dx = x / U - v.position.x, dz = y / U - v.position.z; return [(dx * c - dz * s) / k, h / k, (dx * s + dz * c) / k]; };
+  const k = v.scale.x || 1, ky = v.scale.y || k, o = v.parent?.u?.body === v ? v.parent.position : v.position, c = cos(v.rotation.y), s = sin(v.rotation.y), L = (x, y, h) => { const dx = x / U - o.x, dz = y / U - o.z; return [(dx * c - dz * s) / k, h / ky, (dx * s + dz * c) / k]; };   // a Wick's body stands inside its own group
   const a = L(x0, y0, h0), b = L(x1, y1, h1), dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], len = hyp(dx, dy, dz) || .01;
   for (const [m, w] of [[g.m, .045], [g.w, .2]]) { m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.rotation.set(0, -Math.atan2(dz, dx), Math.asin(dy / len), 'YZX'); m.scale.set(len, w * wide / k * (1 + .25 * sin(t * 17)), w * wide / k); }
-  g.b.forEach((q, i) => { const u = (t * .7 + i / 3) % 1, z = .55 * wide / k * (.7 + .3 * sin(u * Math.PI)); q.position.set(a[0] + dx * u, a[1] + dy * u, a[2] + dz * u); q.scale.set(z, z, 1); });
+  g.a0 = a; g.b.forEach((q, i) => { const u = (t * .7 + i / 3) % 1, z = .55 * wide / k * (.7 + .3 * sin(u * Math.PI)); q.position.set(a[0] + dx * u, a[1] + dy * u, a[2] + dz * u); q.scale.set(z, z, 1); });
 };
 
+/* ---------------------------------------------------------------- Wicks: what the people of the Orchard do for you once your flame is in them */
+const isEl = e => !!e.el || e.k === 'wick' || e.k === 'knight' || e.k === 'thief', dreams = e => e.k === 'boss' && !!(e.sleep || e.kind), till = (v, t, m = 5) => v > t && v < t + m;   // S.t starts again each night
+const napping = (G, w) => zs(G).nap?.w === w || till(w.z4bk, G.S.t, 1);
+const fair = (w, e) => !(e.gone || e.hid || e.safe > 0 || e.born < .4 || dreams(e) || e.roam && !e.agro && e !== w.tg || e.broken > 0 && (w.g !== 0 || e.k === 'boss' || e.broken > 2.4));
+/* one blow of a Wick, counted like the shared ones */
+function strike(G, w, e, base) {
+  const q = G.wickHit(w, e, G.wickDmg(w, e, base));
+  if (w.g === 0) e.burnT = Math.max(e.burnT || 0, G.S.t + 1.5); if (w.g === 2) e.slow = Math.max(e.slow || 0, G.S.t + .9);
+  if (q > 0) { G.fx(e.x, e.y, G.GODS[w.g].c, 6, 120); G.hurtEnemy(e, q, 'lamp'); }
+}
+/* a thread of light from a to b burns every enemy that touches it, a few times a second */
+function cut(G, w, a, b, base, gap) {
+  const t = G.S.t; for (const e of [...G.S.en]) { if (!fair(w, e) || till(e.z4c, t, 1)) continue; const q = SEGD(e.x, e.y, a, b); if (q[0] > e.r + 7) continue; e.z4c = t + gap; strike(G, w, e, base); if (G.mode !== 'play') return; }
+}
+const go = (w, x, y, v, dt, stop = 4) => { const d = hyp(x - w.x, y - w.y); if (d > stop) { const s = Math.min(v * dt, d); w.x += (x - w.x) / d * s; w.y += (y - w.y) / d * s; w.fa = Math.atan2(y - w.y, x - w.x); } return d; };
+const clean = (G, w) => { w.tr = w.nx = w.pal = w.wto = w.lp = w.cg = null; w.still = w.steal = w.pour = w.air = 0; w.hop = 0; };
+/* the Gardener's thread: to your most melted Wick, or to you. It stands behind the enemy, so the thread runs through */
+function gardenerWick(G, w, dt, e) {
+  const S = G.S, p = S.p; w.pour = 0; w.wto = null; if (napping(G, w)) return true;
+  let t = null, low = 85; for (const l of S.lamps) if (l !== w && l.k !== 'gardener' && l.fav < low && G.D(l, w) < 400 && G.sees(w, l)) { low = l.fav; t = l; }
+  if (!t && G.D(p, w) < 400 && G.sees(w, p)) t = p;
+  if (t && (e || t !== p || p.light < G.maxL() - 1)) {
+    w.pour = 1; w.wto = t; if (t === p) p.light = Math.min(G.maxL(), p.light + (w.g === 1 ? 1.4 : .8) * dt); else t.fav = Math.min(100, t.fav + (w.g === 1 ? 7 : 5) * dt);
+    if (e) { cut(G, w, w, t, 7.5, .42); if (G.mode !== 'play') return true; }
+  }
+  if (!e || !t) return;
+  const d = G.D(e, t) || 1, k = Math.min(330, d + 78) / d, v = Math.max(150, 74 * 2.3); go(w, t.x + (e.x - t.x) * k, t.y + (e.y - t.y) * k, v, dt); w.fa = Math.atan2(t.y - w.y, t.x - w.x); return true;
+}
+/* a pilgrim in silk: leaps on an enemy and holds it still */
+const wrapped = (G, e) => till(e.z4wrap, G.S.t);
+function swaddledWick(G, w, dt, e) {
+  const S = G.S; if (napping(G, w)) { w.lp = null; w.air = 0; return true; }
+  const L = w.lp; if (L) {
+    L.t += dt; const q = Math.min(1, L.t / .42), f = L.e; if (!f.gone) { L.x = f.x; L.y = f.y; } const k = Math.max(0, 1 - (f.r + w.r + 2) / (hyp(L.x - L.x0, L.y - L.y0) || 1)); w.x = L.x0 + (L.x - L.x0) * q * k; w.y = L.y0 + (L.y - L.y0) * q * k; w.air = sin(q * Math.PI) * 1.8; w.fa = Math.atan2(L.y - w.y, L.x - w.x);
+    if (q >= 1) { w.lp = null; w.air = 0; w.cd = G.tier(w) > 0 ? 1.7 : 2.2; if (f.gone || !fair(w, f)) return true; G.snd(190, .25, 'triangle', .05, 90); G.fx(f.x, f.y, '#f0e6cc', 14, 130); strike(G, w, f, f.k === 'boss' ? 30 : 20);
+      if (G.mode === 'play' && !f.gone && !(f.broken > 0) && f.k !== 'boss') { const h = (isEl(f) ? 1.1 : 2.2) + (w.g === 1 ? .6 : 0); f.stun = Math.max(f.stun || 0, S.t + h); f.z4wrap = S.t + h; G.word(f.x, f.y - 36, 'held', '#f0e6cc'); } }
+    return true;
+  }
+  w.hop = (w.hop || 0) + dt * 1.9; const h = w.hop % 1; w.air = h < .55 ? sin(h / .55 * Math.PI) * .7 : 0;
+  if (!e) return;
+  if (w.cd <= 0) { let b = null, bd = 270; for (const q of S.en) { if (!fair(w, q) || wrapped(G, q)) continue; const d = G.D(q, w); if (d < bd && G.sees(w, q)) { bd = d; b = q; } } if (b) { w.lp = { x0: w.x, y0: w.y, x: b.x, y: b.y, t: 0, e: b }; return true; } }
+  go(w, e.x, e.y, h < .55 ? 250 : 20, dt, w.r + e.r + 6); return true;
+}
+/* an Ash Singer: a clock hand of fire that turns around you */
+function singerWick(G, w, dt, e) {
+  const S = G.S, p = S.p; w.wto = null; if (napping(G, w)) return true; if (!e) return;
+  let n = 0, i = 0; for (const l of S.lamps) if (l.k === 'z4singer') { if (l === w) i = n; n++; }
+  const a = S.t * (G.tier(w) > 0 ? 2.7 : 2.2) + i * TAU / n, R = Math.max(36, Math.min(155, G.reach(p.x, p.y, a, 200) - w.r - 6)); go(w, p.x + cos(a) * R, p.y + sin(a) * R, 560, dt, 0); w.fa = a + Math.PI / 2;
+  if (G.D(w, p) < 230 && G.sees(w, p)) { w.wto = p; cut(G, w, w, p, 9, .45); } return true;
+}
+/* the leader: three voices in a ring that closes on an enemy and opens again */
+function choirWick(G, w, dt, e) {
+  if (napping(G, w)) { w.cg = null; return true; } if (!e) { w.cg = null; return; }
+  const c = w.cg || (w.cg = { x: w.x, y: w.y, u: 0, on: 0, c: [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }] }), d = hyp(e.x - c.x, e.y - c.y) || 1; if (!G.sees(c, e)) { c.x = w.x; c.y = w.y; }
+  c.u += dt; const s = Math.min(d, 210 * dt), R = 84 + 54 * cos(c.u * 2.3); c.x += (e.x - c.x) / d * s; c.y += (e.y - c.y) / d * s;
+  for (let i = 0; i < 3; i++) { const a = c.u * 1.4 + i * TAU / 3, r = Math.max(16, Math.min(R, G.reach(c.x, c.y, a, 190) - 12)); c.c[i].x = c.x + cos(a) * r; c.c[i].y = c.y + sin(a) * r; }
+  c.on = go(w, c.c[0].x, c.c[0].y, 560, dt, 0) < 50; w.fa = Math.atan2(c.y - w.y, c.x - w.x);
+  if (c.on) for (let i = 0; i < 3; i++) { cut(G, w, c.c[i], c.c[(i + 1) % 3], 6, .45); if (G.mode !== 'play') return true; } return true;
+}
 /* ---------------------------------------------------------------- enemies */
 LTZ.kind('gardener', { name: 'Gardener', hp: 58, sp: 74, dmg: 8, r: 14, em: 9, model: 'z4gardener', h: 2.05, walk: 1.15, near: 20, base: 'shade',
   hint: 'A Gardener. Its thread of light mends other enemies. Stand in the thread and it mends you instead.',
+  wick: { flame: 2.05, start: clean, step: gardenerWick, hint: 'Its thread mends your most melted Wick, or you. Enemies in the thread burn.' },
   ai(G, e, dt, o) {
     const p = G.S.p; if (e.sap == null) { e.sap = 55; e.tg = null; e.lk = 0; }
     e.lk -= dt; if (e.lk <= 0) { e.lk = .4; let b = null, bs = .97, pd = 420; e.pal = null;
@@ -95,13 +158,14 @@ LTZ.kind('gardener', { name: 'Gardener', hp: 58, sp: 74, dmg: 8, r: 14, em: 9, m
     const d = G.D(p, e), mate = e.tg || e.pal; if (e.roam && !e.agro) return;
     if (mate) { if (d < 210) { o.tx = e.x * 2 - p.x; o.ty = e.y * 2 - p.y; } else if (G.D(mate, e) > 170) { o.tx = mate.x; o.ty = mate.y; } else o.sp = 0; if (e.pour) o.sp *= .5; }
   },
-  look(G3, v) { const w = v.u; w.th = line3(G3, v, '#c9efff', '#6fc4ff'); const s = G3.sprite('#8fd4ff', 1.3, .5); s.position.set(0, 1.85, 0); v.add(s); w.gs = s; if (w.play) { const p0 = w.play; w.play = (n, f, one) => p0(w.pour && n === 'Walking' && w.R.act.Pour ? 'Pour' : n, f, one); } },
-  pose(v, e, o, w) { if (!w.th) return; w.pour = !!e.pour && !o.br; const on = w.pour && e.tg && !e.tg.gone; w.th.visible = !!on; w.gs.visible = !o.br; if (on) { if (e.steal) aim3(w.th, v, e.x, e.y, o.p.x, o.p.y, 1.05, 1.1, o.t, 1.5); else aim3(w.th, v, e.x, e.y, e.tg.x, e.tg.y, 1.05, .9, o.t, 1.2); } } });
+  look(G3, v, e) { const w = v.u, gc = e?.wk && LTZ.api.GODS[e.g].c; w.th = line3(G3, v, gc || '#c9efff', gc || '#6fc4ff', !!gc); const s = G3.sprite('#8fd4ff', 1.3, .5); s.position.set(0, 1.85, 0); v.add(s); w.gs = s; if (w.play) { const p0 = w.play; w.play = (n, f, one) => p0(w.pour && n === 'Walking' && w.R.act.Pour ? 'Pour' : n, f, one); } },
+  pose(v, e, o, w) { if (!w.th) return; w.pour = !!e.pour && !o.br; if (e.wk) { const q = e.pour && e.wto; w.th.visible = !!q; w.gs.visible = false; if (q) aim3(w.th, v, e.x, e.y, q.x, q.y, 1.05, 1, o.t, 1.6); return; } const on = w.pour && e.tg && !e.tg.gone; w.th.visible = !!on; w.gs.visible = !o.br; if (on) { if (e.steal) aim3(w.th, v, e.x, e.y, o.p.x, o.p.y, 1.05, 1.1, o.t, 1.5); else aim3(w.th, v, e.x, e.y, e.tg.x, e.tg.y, 1.05, .9, o.t, 1.2); } } });
 
 LTZ.kind('swaddled', { name: 'Swaddled', hp: 62, sp: 96, dmg: 9, r: 15, em: 7, model: 'z4bundle', h: 1.75, sway: 'robe', base: 'shade',
   hint: 'A pilgrim the Orchard wrapped up. If it catches you, it holds on. Dash to get loose.',
+  wick: { flame: 1.8, start: clean, step: swaddledWick, hint: 'It leaps on an enemy, wraps it in silk and holds it still for you.' },
   ai(G, e, dt, o) { if (e.still) { if (G.D(e, G.S.p) > 135 && !(e.hit > 0)) { e.agro = 0; e.air = 0; return true; } e.still = 0; e.agro = 1; e.wt = 0; G.fx(e.x, e.y, '#f0e6cc', 12, 110); G.snd(210, .4, 'triangle', .06, 90); once(G, 'sham', 'That one was not asleep.', 4); } e.hop = (e.hop ?? Math.random()) + dt * 1.35; const q = e.hop % 1; e.air = q < .55 ? sin(q / .55 * Math.PI) : 0; o.sp *= q < .55 ? 1.75 : .05; },
-  hurt(G, e, d) { return e.still && !manual(G) ? 0 : d; },   // embers and wisps do not give away the one that is pretending
+  hurt(G, e, d, by) { if (e.still && by === 'lamp') { e.still = 0; e.agro = 1; e.wt = 0; once(G, 'sham', 'That one was not asleep.', 4); } return e.still && !manual(G) ? 0 : d; },   // embers and wisps do not give away the one that is pretending. Your Wicks can tell
   touch(G) { G.S.z4hold = G.S.t + 1.1; G.word(G.S.p.x, G.S.p.y - 34, 'held', '#f0e6cc'); G.snd(180, .3, 'triangle', .05, 90); },
   die(G, e, how) { if (how !== 'kill') return; G.fx(e.x, e.y, '#f0e6cc', 14, 120); if (!crowd(G) && Math.random() < .4) { const m = G.spawn('moth', { x: e.x, y: e.y }); if (m) { m.roam = 1; m.agro = 1; m.home = { x: e.x, y: e.y }; once(G, 'inside', 'Something else was wrapped up in there with it.'); } } },
   pose(v, e, o, w) { const a = o.br ? Math.abs(sin(o.t * 9)) : e.air || 0, q = 1 - a; w.body.position.y = a * .55; w.body.scale.set(1 + q * .05 - a * .04, 1 - q * .06 + a * .08, 1 + q * .05 - a * .04); w.body.rotation.x = a * .16; w.body.rotation.z = sin((e.hop || 0) * 3.1) * .10; } });
@@ -122,12 +186,14 @@ function choir(G, e, dt, o) {
   if (nx && e.born > 1.7 && nx.born > 1.7 && !(e.roam && !e.agro)) { const q = SEGD(p.x, p.y, e, nx); if (q[0] < 11 && q[1] > .08 && q[1] < .92 && !(p.dash > 0) && G.sees(e, nx)) G.hurt(12 * (1 + G.lv() * .04)); }
   return true;
 }
-const choirLook = (G3, v) => { const w = v.u; w.th = line3(G3, v, '#ffd9a0', '#ff6a26'); const s = G3.sprite('#ff8a3c', 1.5, .5); s.position.y = 1.5; v.add(s); w.gs = s; };
-const choirPose = (v, e, o, w) => { if (!w.th) return; const n = e.nx, on = n && !o.br && singing(n); w.th.visible = !!on; w.gs.visible = !o.br; if (on) { const q = Math.min(e.born, n.born) / 1.7; aim3(w.th, v, e.x, e.y, n.x, n.y, 1.25, 1.25, o.t * 1.6, q < 1 ? .35 : 1.5); } w.body.rotation.x = .12 + .1 * sin(o.t * 2 + (e.ph || 0)); };
+const choirLook = (G3, v, e) => { const w = v.u, gc = e?.wk && LTZ.api.GODS[e.g].c; w.th = line3(G3, v, gc || '#ffd9a0', gc || '#ff6a26', !!gc);
+  if (gc && e.k === 'ashchoir') { w.cl = [w.th, line3(G3, v, gc, gc, true), line3(G3, v, gc, gc, true)]; for (const l of w.cl) { l.k = G3.sprite(gc, 2.2, .9); l.q = G3.sprite('#fff4dc', .9, .9); l.add(l.k, l.q); } } const s = G3.sprite('#ff8a3c', 1.5, .5); s.position.y = 1.5; v.add(s); w.gs = s; };
+const choirPose = (v, e, o, w) => { if (!w.th) return;
+  if (e.wk) { w.gs.visible = false; w.body.rotation.x = .12 + .1 * sin(o.t * 2 + (e.ph || 0)); if (w.cl) { const c = e.cg, on = !!(c && c.on); w.cl.forEach((l, i) => { l.visible = on; if (!on) return; const a = c.c[i], b = c.c[(i + 1) % 3]; aim3(l, v, a.x, a.y, b.x, b.y, 1.1, 1.1, o.t * 1.6, 1.7); l.k.visible = l.q.visible = i > 0; const k = v.scale.x || 1, z = 2.2 / k * (1 + .12 * sin(o.t * 9 + i)); l.k.position.fromArray(l.a0); l.q.position.copy(l.k.position); l.k.scale.set(z, z, 1); l.q.scale.set(.9 / k, .9 / k, 1); }); } else { w.th.visible = !!e.wto; if (e.wto) aim3(w.th, v, e.x, e.y, e.wto.x, e.wto.y, 1.25, 1.05, o.t * 1.6, 1.9); } return; } const n = e.nx, on = n && !o.br && singing(n); w.th.visible = !!on; w.gs.visible = !o.br; if (on) { const q = Math.min(e.born, n.born) / 1.7; aim3(w.th, v, e.x, e.y, n.x, n.y, 1.25, 1.25, o.t * 1.6, q < 1 ? .35 : 1.5); } w.body.rotation.x = .12 + .1 * sin(o.t * 2 + (e.ph || 0)); };
 LTZ.kind('ashchoir', { elite: 'Ash Choir', sz: 1.12, hp: 190, sp: 70, dmg: 12, r: 17, em: 15, model: 'z4ashchoir', h: 2.0, hover: .35, sway: 'flap', base: 'moth',
-  hint: 'An Ash Choir. The thread between them burns: dash through it. The leader shares its pain while the others still sing.', ai: choir, look: choirLook, pose: choirPose,
+  hint: 'An Ash Choir. The thread between them burns: dash through it. The leader shares its pain while the others still sing.', wick: { flame: 2.35, start: clean, step: choirWick, hint: 'Three voices ring an enemy. The fire between them closes in, and opens again.' }, ai: choir, look: choirLook, pose: choirPose,
   hurt(G, e, d) { const n = e.tr ? e.tr.m.filter(q => q !== e && singing(q)).length : 0; if (n && !(e.sw > G.S.t)) { e.sw = G.S.t + 1.4; G.word(e.x, e.y - 40, 'shared', '#ffb27a'); } return d * (n ? .45 : 1); } });
-LTZ.kind('z4singer', { name: 'Ash Singer', hp: 78, sp: 70, dmg: 9, r: 14, em: 6, model: 'z4ashchoir', h: 1.75, hover: .35, sway: 'flap', base: 'moth', ai: choir, look: choirLook, pose: choirPose });
+LTZ.kind('z4singer', { name: 'Ash Singer', hp: 78, sp: 70, dmg: 9, r: 14, em: 6, model: 'z4ashchoir', h: 1.75, hover: .35, sway: 'flap', base: 'moth', wick: { flame: 2.1, start: clean, step: singerWick, hint: 'It circles you. The thread of fire between you sweeps like the hand of a clock.' }, ai: choir, look: choirLook, pose: choirPose });
 
 /* ---------------------------------------------------------------- moths, cocoons, holds */
 const addMoth = (G, n) => { const Z = zs(G), a = Z.moths || 0; Z.moths = Math.min(3, a + n); return Z.moths - a; };
@@ -144,12 +210,39 @@ LTZ.mod('speed', (G, v) => { const S = G.S; if (S.z4hold > S.t) v *= .3; if (S.z
 LTZ.mod('taken', (G, v, quiet) => { if (quiet || !here(G) || !(zs(G).moths > 0) || v < 2) return v; const p = G.S.p; zs(G).moths--; G.fx(p.x, p.y, '#cfe4ff', 14, 150); G.word(p.x, p.y - 52, 'a moth took it', '#cfe4ff'); return v * .3; });
 LTZ.on('dash', G => { G.S.z4hold = 0; if (!here(G)) return; const Z = zs(G); if (Z.held > 0) { Z.held = 0; Z.hol = 0; G.fx(G.S.p.x, G.S.p.y, '#9fb4a8', 16, 150); } stir(G, 40); });
 LTZ.on('shot', G => { if (here(G)) stir(G, 16); });
-LTZ.on('plant', G => { if (here(G)) stir(G, 45); });
+/* putting a flame in someone is quiet work. Snuffing one is not */
+LTZ.on('kindle', G => { if (here(G)) stir(G, 14); });
+LTZ.on('wickEnd', (G, w, how, quiet) => { if (!here(G) || quiet) return; const Z = zs(G); if (Z.nap?.w === w) Z.nap = null; if (Z.graft?.w === w) Z.graft = null; if (how === 'snuff') { stir(G, 45); breathed(G, w); } });
+LTZ.mod('burn', (G, v, w) => { if (here(G) && zs(G).nap?.w === w) return 0; return w.k === 'gardener' && w.pour ? v * 1.35 : v; });
+/* moths and light: a Wick that burns bright calls one moth to you, and the warmth of any Wick opens a stirring cocoon */
+function wicksStep(G, dt) {
+  const S = G.S, Z = zs(G); for (const w of S.lamps) {
+    if (G.tier(w) > 0 && !w.z4m) { w.z4m = 1; if (addMoth(G, 1)) { G.word(w.x, w.y - 50, 'a moth comes', '#cfe4ff'); once(G, 'bright', 'A moth comes down to your bright Wick, and settles on your light. It will take one blow for you.'); } }
+    /* nobody of yours beats on someone who is asleep: look for another enemy */
+    if (w.tg && dreams(w.tg)) { let b = null, bd = 340; for (const e of S.en) if (e !== w.tg && fair(w, e) && G.D(e, S.p) < 340 && G.D(e, w) < bd && G.sees(w, e)) { bd = G.D(e, w); b = e; } w.tg = b; w.cd = Math.max(w.cd, .1); }
+  }
+  /* a big one is solid for your Wicks too, so you can always reach them */
+  if (S.lamps.length) for (const e of S.en) if (e.k === 'boss' && !e.gone) for (const w of S.lamps) { const m = e.r + w.r, d = G.D(w, e); if (d < m && !w.lp) { const a = d > 1 ? Math.atan2(w.y - e.y, w.x - e.x) : Math.atan2(S.p.y - e.y, S.p.x - e.x); w.x = e.x + cos(a) * m; w.y = e.y + sin(a) * m; G.push(w); } }
+  if (S.lamps.length) for (const c of Z.coc) { if (c.st !== 1) continue; let on = false; for (const w of S.lamps) if (Math.abs(w.x - c.x) < 95 && G.D(w, c) < 95) on = true; if (on && (c.warm = (c.warm || 0) + dt) > .9) { openCoc(G, c); once(G, 'warm', 'The cocoon opens toward the warmth of your Wick.', 4); } }
+  napStep(G, dt);
+}
+const pickW = (e, A) => { const L = LTZ.api.S.lamps; if (!A.w || !L.includes(A.w)) A.w = L.slice().sort((a, b) => hyp(a.x - e.x, a.y - e.y) - hyp(b.x - e.x, b.y - e.y))[0]; return A.w; };
+const onWick = (e, A) => { const w = pickW(e, A); return w ? [{ circle: [w.x, w.y, 44] }] : []; };
+/* what a boss does to your Wicks comes up by chance, but never later than every 13 seconds or so while you have one */
+function soon(G, e, B, id, busy, dt) {
+  if (busy) { e.lt = 13; return; } e.lt = (e.lt ?? 6) - dt; if (e.lt > 0 || e.atk || e.chn || e.ch > 0 || e.broken > 0 || e.acd > .3) return; const m = B.moves.find(q => q.id === id), p = G.S.p; if (G.D(e, p) > 690 || !m.if(G, e)) { e.lt = 1; return; }
+  const t = m.wind * (e.p2 ? .82 : 1); e.lt = 13; e.atk = { m, k: 'cast', t, T: t, x: p.x, y: p.y, a: Math.atan2(p.y - e.y, p.x - e.x) }; G.snd(210, .7, 'sine', .05, 90);
+}
+/* a boss with nobody around it calls one up from a warned patch of ground, so there is always someone to kindle */
+function bring(G, e, k, every, max, dt) {
+  e.brt = (e.brt ?? 3) - dt; if (e.brt > 0) return; const S = G.S; let n = 0; for (const q of S.en) if (q.k !== 'boss' && !q.gone && G.D(q, e) < 800) n++; if (n >= max) { e.brt = 1.5; return; }
+  e.brt = every; const a = Math.random() * TAU, [x, y] = G.snap(e.x + cos(a) * 200, e.y + sin(a) * 200, 34); G.area({ x, y, r: 46, t: 1, dmg: 10, c: '#ff9a6a', then: g => { const q = g.spawn(k, { x, y }); if (q) { q.x = x; q.y = y; } } });
+}
 LTZ.on('dawn', G => { if (here(G)) zs(G).heavy = 0; });
 LTZ.on('night', G => { G.S.z4hold = G.S.z4drowse = 0; });        // the clock starts again each night
 const manual = G => G.S.p.cd > .04;                              // the player just struck by hand (orbiting embers, wisps and novas do not wake or anger anyone)
 
-/* ---------------------------------------------------------------- THE GARDENER: mends everything near her, you too, until you try to leave */
+/* ---------------------------------------------------------------- THE GARDENER: mends everything near her, you and your Wicks too, until you try to leave. Later she grafts a thread onto a Wick and drinks from it */
 const kindTurn = (G, e, t) => { e.kind = 0; e.acd = 1.3; e.sum = 6; const Z = zs(G); Z.wall = 1; Z.wr = WALLR; Z.kr = 0; G.say(t, 5); G.shake(.5); G.buzz(400, .8, .6); G.snd(90, 1.1, 'sawtooth', .08, 45); G.ring(e.home.x, e.home.y, WALLR, '#a9e2ff'); };
 const ROW = (e, a, i) => ({ line: [e.x, e.y, a + i * .42, 560, 26] });
 const GARDENER = { n: 'The Gardener', model: 'z4keeper', h: 5.0, sz: .95, hp: 11500, walk: 1.25, at: [0, 0], col: '#8fd4ff', drop: 'z4pgloves', sum: null, ring: 9, every: 7.5, c: '170,215,255',
@@ -163,12 +256,14 @@ const GARDENER = { n: 'The Gardener', model: 'z4keeper', h: 5.0, sz: .95, hp: 11
     { id: 'rows', min: 0, max: 520, wind: .9, w: 2, cd: [2, 3], anim: 'Cast', tele: (e, A) => [-1, 0, 1].map(i => ROW(e, A.a, i)),
       run(G, e, A) { let hit = 0; for (const i of [-1, 0, 1]) { const s = ROW(e, A.a, i), a = s.line[2]; for (let k = 1; k < 9; k++) G.fx(e.x + cos(a) * k * 64, e.y + sin(a) * k * 64, '#cfd6e4', 3, 160); if (!hit && G.inShape(s, G.S.p, 5)) { hit = 1; G.hurt(dm(G, 24)); } } if (e.p2) for (const i of [-.5, .5]) G.area({ shape: ROW(e, A.a, i), t: .75, dmg: 20, c: '#ff6a4a' }); G.snd(130, .4, 'square', .05, 60); } },
     { id: 'rain', min: 0, max: 900, wind: .8, w: 1.4, cd: [1.5, 2.2], anim: 'Cast', if: (G, e) => e.hp < e.max * .92 && !(zs(G).rain || []).length,
-      run(G, e) { const Z = zs(G), h = e.home, a = Math.random() * TAU; const [rx, ry] = G.snap(h.x + cos(a) * 230, h.y + sin(a) * 230, 40); Z.rain = [{ x: e.x, y: e.y, r: 105, t: 6.5 }, { x: rx, y: ry, r: 105, t: 6.5 }]; once(G, 'rain', 'Her rain mends whoever stands in it. That means you as well.'); G.snd(660, .8, 'sine', .05, 990); } }],
+      run(G, e) { const Z = zs(G), h = e.home, a = Math.random() * TAU; const [rx, ry] = G.snap(h.x + cos(a) * 230, h.y + sin(a) * 230, 40); Z.rain = [{ x: e.x, y: e.y, r: 105, t: 6.5 }, { x: rx, y: ry, r: 105, t: 6.5 }]; once(G, 'rain', 'Her rain mends whoever stands in it. That means you and your Wicks as well.'); G.snd(660, .8, 'sine', .05, 990); } },
+    { id: 'graft', min: 0, max: 700, wind: 1, w: 2.2, cd: [1.6, 2.4], anim: 'Cast', if: (G, e) => G.S.lamps.length > 0 && !zs(G).graft, tele: onWick,
+      run(G, e, A) { const w = pickW(e, A); if (!w || G.D(w, e) > 720) return; zs(G).graft = { w, t: 5, s: 0 }; G.word(w.x, w.y - 40, 'grafted', '#a9e2ff'); G.snd(420, .6, 'sine', .06, 210); once(G, 'graft', 'She drinks from your Wick through the thread. Step into the thread, or touch the Wick, and it breaks.', 5); } }],
   tick(G, e, dt) {
     const S = G.S, p = S.p, Z = zs(G), h = e.home, dx = p.x - h.x, dy = p.y - h.y, d = hyp(dx, dy) || 1; if (e.kind === undefined) { e.kind = 1; e.near = 0; e.kt = 0; }
     if (e.kind) {
       e.x = h.x; e.y = h.y; e.acd = 2; e.sum = 8; Z.kr = 340; if (d < 290) e.near = 1;
-      if (e.near && d < 340) { e.kt += dt; p.light = Math.min(G.maxL(), p.light + 9 * dt); if (e.kt > 1.2) once(G, 'kind', 'Light falls from her hands. It is warm. She would like you to stay.', 6); for (const q of S.en) if (q !== e && !q.gone && !q.broken && G.D(q, e) < 340) q.hp = Math.min(q.max, q.hp + q.max * .08 * dt); }
+      if (e.near && d < 340) { e.kt += dt; p.light = Math.min(G.maxL(), p.light + 9 * dt); if (e.kt > 1.2) once(G, 'kind', 'Light falls from her hands. It is warm. She would like you to stay.', 6); for (const q of S.en) if (q !== e && !q.gone && !q.broken && G.D(q, e) < 340) q.hp = Math.min(q.max, q.hp + q.max * .08 * dt); for (const w of S.lamps) if (G.D(w, e) < 340) w.fav = Math.min(100, w.fav + 5 * dt); }
       if (e.near && d > 352) kindTurn(G, e, '"Where are you going?"'); return;
     }
     Z.wr += ((e.p2 ? 325 : WALLR) - Z.wr) * Math.min(1, dt * .8);
@@ -176,16 +271,32 @@ const GARDENER = { n: 'The Gardener', model: 'z4keeper', h: 5.0, sz: .95, hp: 11
     if (Math.abs(d - Z.wr) < 24 && !(p.dash > 0) && G.clear(p.x, p.y) > 0) { const k = d < Z.wr ? -1 : 1; p.x += dx / d * k * 260 * dt; p.y += dy / d * k * 260 * dt; G.push(p); if (!(p.inv > 0)) { G.hurt(dm(G, 9)); if (G.mode !== 'play') return; } }
     const ex = e.x - h.x, ey = e.y - h.y, ed = hyp(ex, ey), m = Z.wr - 70; if (ed > m) { e.x = h.x + ex / ed * m; e.y = h.y + ey / ed * m; }
     for (const r of Z.rain) if (hyp(e.x - r.x, e.y - r.y) < r.r) e.hp = Math.min(e.max, e.hp + e.max * .005 * dt);
+    if (e.broken > 0) return; bring(G, e, 'swaddled', e.p2 ? 7 : 9, 2, dt); soon(G, e, GARDENER, 'graft', Z.graft, dt);
+    const g = Z.graft; if (g) {
+      g.t -= dt; if (g.t <= 0 || !S.lamps.includes(g.w) || G.D(g.w, e) > 760) { Z.graft = null; return; }
+      e.hp = Math.min(e.max, e.hp + e.max * .004 * dt); G.hurtWick(g.w, 9 * dt); if (Z.graft !== g) return;
+      const q = SEGD(p.x, p.y, e, g.w); if (q[0] < 20 && q[1] > .05 && q[1] < .95 || G.D(p, g.w) < p.r + g.w.r + 14) { g.s += dt; p.light = Math.min(G.maxL(), p.light + 10 * dt); if (g.s > .35) { Z.graft = null; G.favor(g.w, 24, 'cut loose'); G.heal(6); e.stun = S.t + 1.4; G.fx(p.x, p.y, '#a9e2ff', 24, 200); G.ring(p.x, p.y, 90, '#a9e2ff'); G.snd(900, .3, 'triangle', .06, 300); G.shake(.3); } } }
   },
   phase2(G) { G.say('The garden closes in. "Stay. Stay. Stay."', 4); },
   hurt(G, e, d, by) { if (!e.kind && e.kind !== undefined) return d; if (by === 'you' && manual(G) && e.born > 1) { kindTurn(G, e, 'She looks at the wound, then at you. The roots begin to move.'); return d; } return 0; },
-  end(G) { const Z = zs(G); Z.wall = 0; Z.rain = []; Z.kr = 0; },
-  look(G3, v) { const s = G3.sprite('#8fd4ff', 4.2, .35); s.position.y = 4.4; v.add(s); } };
+  end(G) { const Z = zs(G); Z.wall = 0; Z.rain = []; Z.kr = 0; Z.graft = null; },
+  look(G3, v) { const s = G3.sprite('#8fd4ff', 4.2, .35); s.position.y = 4.4; v.add(s); v.u.gt = line3(G3, v, '#e4f7ff', '#5fb8ff', true); },
+  pose(v, e, o, w) { const g = LTZ.api.S.zs.graft, on = !!g && !o.br; if (!w.gt) return; w.gt.visible = on; if (on) aim3(w.gt, v, e.x, e.y, g.w.x, g.w.y, 1.6, 1.1, o.t, 3); } };
 
 /* ---------------------------------------------------------------- THE SLEEPING SAINT: walk softly and take the hood, or wake him and earn it */
 const saintOf = G => G.S.en.find(e => e.k === 'boss' && e.sleep && !e.gone);
 function stir(G, n) { for (const r of zs(G).roost || []) if (!r.woke && G.D(r, G.S.p) < 420) r.stir = Math.min(100, r.stir + n); const e = saintOf(G); if (e && G.D(e, G.S.p) < 520) e.stir = Math.min(100, (e.stir || 0) + n); }
 const wake = (G, e, t) => { e.sleep = 0; e.acd = 1.6; e.sum = 6; G.unspot('saint'); zs(G).lift = 0; G.say(t, 5); G.shake(.7); G.buzz(500, 1, .8); G.snd(55, 1.6, 'sawtooth', .1, 38); G.ring(e.x, e.y, 260, '#ffcf6a'); G.area({ x: e.x, y: e.y, r: 170, t: 1, dmg: 16, c: '#ff6a4a' }); };
+/* a Wick he has talked to sleep: it stops fighting and burning, and slides over the grass to him. Touch it and it wakes. If he gets it, he blows it out */
+function napStep(G, dt) {
+  const S = G.S, p = S.p, Z = zs(G), n = Z.nap; if (!n) return; const w = n.w, e = S.en.find(q => q.k === 'boss' && !q.gone && q.b?.n === SAINTB.n);
+  const up = t => { Z.nap = null; w.tt = 0; G.word(w.x, w.y - 40, t, G.GODS[w.g].c); };
+  if (!S.lamps.includes(w)) { Z.nap = null; return; } if (!e || e.broken > 0 || (n.t -= dt) <= 0 || G.D(p, w) > 700) return up('awake');
+  const d = hyp(e.x - n.x, e.y - n.y) || 1; if (d > e.r + w.r + 10) { n.x += (e.x - n.x) / d * 46 * dt; n.y += (e.y - n.y) / d * 46 * dt; } const [x, y] = G.clear(n.x, n.y) < w.r ? G.snap(n.x, n.y, w.r) : [n.x, n.y]; w.x = n.x = x; w.y = n.y = y; w.cd = .5; w.tg = null; w.lp = null; w.air = 0;
+  if ((n.w2 = (n.w2 || 0) - dt) <= 0) { n.w2 = 1.3; G.word(w.x, w.y - 40, 'asleep', '#d9c4ff'); }
+  if (hyp(p.x - w.x, p.y - w.y) < p.r + w.r + 16) { G.favor(w, 24, 'woken'); G.snd(520, .3, 'sine', .06, 780); G.fx(w.x, w.y, '#fff0c9', 16, 140); return up('awake'); }
+  if (d < e.r + w.r + 14 && n.t < 4.5) { Z.nap = null; e.hp = Math.min(e.max, e.hp + e.max * .03); G.fx(w.x, w.y, '#d9c4ff', 26, 160); G.snd(240, .8, 'sine', .07, 70); G.word(e.x, e.y - 60, 'he breathes it in', '#d9c4ff'); G.hurtWick(w, 60); }
+}
 const RINGS = [[70, 165], [165, 265], [265, 370]];
 const SAINTB = { n: 'The Sleeping Saint', model: 'z4saint', h: 4.7, sz: 1, hp: 12500, walk: 1.0, at: [0, 0], col: '#ffd47a', drop: 'z4shood', sum: 'shade', n2: 1, ring: 12, every: 8, c: '255,215,140',
   found: 'He sleeps standing up, leaning on nothing. Walk softly.', falls: 'He lies down at last, properly, like a person. The pillow is still warm.', kneel: 'The Saint kneels, and his eyes begin to close again. Strike him, or let him sleep.',
@@ -197,12 +308,15 @@ const SAINTB = { n: 'The Sleeping Saint', model: 'z4saint', h: 4.7, sz: 1, hp: 1
     { id: 'lull', min: 0, max: 400, wind: .55, w: 2.2, cd: [2.2, 3.2], anim: 'Slam', tele: e => [{ circle: [e.x, e.y, 70] }],
       run(G, e) { G.snd(330, 1.2, 'sine', .06, 165); (e.p2 ? [2, 1, 0] : [0, 1, 2]).forEach((j, i) => { const [a, b] = RINGS[j], s = { ring: [e.x, e.y, a, b] }; G.area({ shape: s, x: e.x, y: e.y, r: b, t: (.85 + i * .45) * (e.p2 ? .9 : 1), dmg: 20, c: '#c79aff', then: g => { const q = g.S.p; if (g.inShape(s, q) && q.inv > .4) { g.S.z4drowse = g.S.t + 1.6; g.word(q.x, q.y - 34, 'drowsy', '#d9c4ff'); } } }); }); } },
     { id: 'cradles', min: 130, max: 640, wind: .7, w: 2, cd: [2, 3], anim: 'Cast',
-      run(G, e) { const p = G.S.p, n = e.p2 ? 8 : 6; for (let i = 0; i < n; i++) { const a = i * TAU / (n - 1), d = i ? 128 + Math.random() * 70 : 0, x = p.x + cos(a) * d, y = p.y + sin(a) * d; if (G.clear(x, y) > 0) G.area({ x, y, r: i ? 56 : 66, t: 1 + i * .09, dmg: 20, c: '#ffcf6a', sky: 1 }); } } }],
+      run(G, e) { const p = G.S.p, n = e.p2 ? 8 : 6; for (let i = 0; i < n; i++) { const a = i * TAU / (n - 1), d = i ? 128 + Math.random() * 70 : 0, x = p.x + cos(a) * d, y = p.y + sin(a) * d; if (G.clear(x, y) > 0) G.area({ x, y, r: i ? 56 : 66, t: 1 + i * .09, dmg: 20, c: '#ffcf6a', sky: 1 }); } } },
+    { id: 'tuck', min: 0, max: 700, wind: 1, w: 2, cd: [1.2, 2], anim: 'Cast', if: G => G.S.lamps.length > 0 && !zs(G).nap, tele: onWick,
+      run(G, e, A) { const w = pickW(e, A); if (!w || G.D(w, e) > 700) return; zs(G).nap = { w, x: w.x, y: w.y, t: 9 }; G.ring(w.x, w.y, 70, '#c79aff'); G.snd(392, 1, 'sine', .06, 196); once(G, 'tuck', 'He sings your Wick to sleep, and it drifts toward him. Touch it to wake it.', 5); } }],
   tick(G, e, dt) {
     const S = G.S, p = S.p, Z = zs(G); if (e.sleep === undefined) { e.sleep = 1; e.stir = 0; G.spot({ id: 'saint', x: e.home.x, y: e.home.y + 40, r: 112, h: 5.4, mark: false, label: 'lift his hood', use: () => saintAsk(G, e) }); }
-    if (!e.sleep) return; e.x = e.home.x; e.y = e.home.y; e.acd = 2; e.sum = 9;
-    const mv = hyp(p.x - (e.px ?? p.x), p.y - (e.py ?? p.y)) / Math.max(dt, .001), d = G.D(p, e); e.px = p.x; e.py = p.y;
-    e.stir = Math.max(0, Math.min(100, e.stir + (d < 300 && mv > 30 ? Math.min(1, mv / 170) * 58 : -26) * dt));
+    if (!e.sleep) { soon(G, e, SAINTB, 'tuck', Z.nap, dt); return; } e.x = e.home.x; e.y = e.home.y; e.acd = 2; e.sum = 9;
+    const mv = hyp(p.x - (e.px ?? p.x), p.y - (e.py ?? p.y)) / Math.max(dt, .001), d = G.D(p, e), deep = S.lamps.some(l => l.g === 1 && G.D(l, e) < 340); e.px = p.x; e.py = p.y;
+    e.stir = Math.max(0, Math.min(100, e.stir + (d < 300 && mv > 30 ? Math.min(1, mv / 170) * 58 * (deep ? .5 : 1) : -26) * dt));
+    if (deep && d < 300) once(G, 'deep', 'He breathes slower in the light of Ysme. You can walk a little faster.', 5);
     if (e.stir > 45 && !(e.sw > S.t)) { e.sw = S.t + 3.2; G.word(e.x, e.y - 60, 'he stirs', '#ffcf6a'); G.snd(120, .4, 'sine', .05, 90); }
     if (Z.lift > 0) {
       if (mv > 25) { Z.lift = 0; e.stir = Math.min(100, e.stir + 35); G.say('The hood slips from your fingers.', 3); }
@@ -212,7 +326,7 @@ const SAINTB = { n: 'The Sleeping Saint', model: 'z4saint', h: 4.7, sz: 1, hp: 1
   },
   phase2(G) { G.say('He is wide awake now, and he remembers the dark.', 4); },
   hurt(G, e, d, by) { if (e.sleep === 0) return d; if (by === 'you' && manual(G) && e.born > .6) wake(G, e, 'You struck him in his sleep. His eyes open.'); return 0; },
-  end(G) { G.unspot('saint'); },
+  end(G) { G.unspot('saint'); zs(G).nap = null; },
   pose(v, e, o, w) {
     const q = w.slp = (w.slp ?? 1) + ((e.sleep ? 1 : 0) - (w.slp ?? 1)) * Math.min(1, o.dt * 3), s = e.stir || 0, r = w.R.root;
     r.position.y = q * (.35 + .16 * sin(o.t * 1.1)); r.rotation.x = -q * .30; r.rotation.z = q * (.13 * sin(o.t * .55) + (s > 45 ? .05 * sin(o.t * 21) : 0)); if (w.R.bone.Head) w.R.bone.Head.rotateX(q * .28);
@@ -228,6 +342,9 @@ function saintAsk(G, e) {
 }
 
 /* ---------------------------------------------------------------- THE MOTHER OF MOTHS */
+const motherOf = G => G.S.en.find(e => e.k === 'boss' && !e.gone && e.b?.n === MOTHER.n);
+/* she calls your Wicks as if she were the moon. Snuff one in her arms and it bursts inside her wings */
+function breathed(G, w) { const e = zs(G).beck && motherOf(G); if (!e || e.broken > 0 || G.D(e, w) > e.r + 130) return; zs(G).beck = 0; if (e.chn) e.chn = null; e.beat = 1; e.stun = G.S.t + 2.6; G.ring(e.x, e.y, 200, G.GODS[w.g].c); G.shake(.6); G.say('It bursts inside her wings. She folds up around the hurt.', 4); G.hurtEnemy(e, G.wickHit(w, e, e.max * .035), 'lamp'); }
 const RAY = (e, a, i) => ({ line: [e.x, e.y, a + i * TAU / 6, 640, 20] });
 const MOTHER = { n: 'The Mother of Moths', model: 'z4mother', h: 5.7, sz: 1, hp: 14000, walk: 1.3, sum: 'moth', n2: 2, every: 9, ring: 12, c: '205,220,255',
   arrive: 'The Mother of Moths has noticed that you are still awake.', kneel: 'The Mother kneels and folds her wings around herself. Strike her down, or let her go.',
@@ -243,10 +360,13 @@ const MOTHER = { n: 'The Mother of Moths', model: 'z4mother', h: 5.7, sz: 1, hp:
       chan(G, e, dt, A) { A.u -= dt; while (A.u <= 0) { A.u += .115; A.n++; for (const o of e.p2 ? [0, TAU / 3, TAU * 2 / 3] : [0, Math.PI]) G.bolt(e.x, e.y, A.a + A.n * .42 * A.s + o, 155, 12, '205,220,255', 4); } } },
     { id: 'cradle', min: 0, max: 700, wind: .8, w: 1.5, cd: [1.6, 2.4], anim: 'Cast', if: G => (zs(G).coc || []).filter(c => c.tmp && c.st < 2).length < 2,
       run(G, e, A) { const p = G.S.p; for (let i = 0; i < 3; i++) { const a = A.a + 1 + i * TAU / 3, [x, y] = G.snap(p.x + cos(a) * 150, p.y + sin(a) * 150, 34); G.area({ x, y, r: 48, t: 1, dmg: 15, c: '#ff9a6a', then: g => { if (here(g) && zs(g).coc) addCoc(g, x, y, 1); } }); } once(G, 'lay', 'She is planting cocoons. Open them before they hatch.', 4); } },
+    { id: 'beckon', min: 0, max: 700, wind: 1.1, w: 2, cd: [1.8, 2.8], anim: 'Cast', dur: 3.4, if: (G, e) => G.S.lamps.some(l => G.D(l, e) < 640), tele: e => [{ ring: [e.x, e.y, 96, 124] }],
+      run(G, e) { zs(G).beck = 1; e.beat = .6; G.ring(e.x, e.y, 420, '#e8f0ff'); G.snd(300, 2.6, 'sine', .07, 520); for (const w of G.S.lamps) { w.bx = w.x; w.by = w.y; } once(G, 'beck', 'She shines like a moon, and your Wicks go to her. Snuff one in her arms, or wait and lose their wax.', 6); },
+      chan(G, e, dt) { const S = G.S; for (const w of [...S.lamps]) { if (!S.lamps.includes(w) || G.D(w, e) > 660) continue; if (w.bx == null) { w.bx = w.x; w.by = w.y; } const d = hyp(e.x - w.bx, e.y - w.by) || 1, near = e.r + w.r + 10; if (d > near) { const s = Math.min(230 * dt, d - near); w.bx += (e.x - w.bx) / d * s; w.by += (e.y - w.by) / d * s; } w.x = w.bx; w.y = w.by; G.push(w); w.bx = w.x; w.by = w.y; w.fa = Math.atan2(e.y - w.y, e.x - w.x); w.cd = .5; w.lp = null; w.air = 0; w.z4bk = S.t + .1; if (d < near + 30) G.hurtWick(w, 9 * dt); } if (Math.random() < .4) { const b = Math.random() * TAU; G.fx(e.x + cos(b) * 110, e.y + sin(b) * 110, '#e8f0ff', 1, 40); } } },
     { id: 'arms', p2: 1, min: 0, max: 620, wind: 1.7, w: 2.6, cd: [2.4, 3.4], anim: 'Roar', tele: e => [{ ring: [e.x, e.y, 235, 820] }],
       run(G, e) { const d = G.D(G.S.p, e); e.beat = 1; G.ring(e.x, e.y, 700, '#cfe0ff'); G.snd(200, 1, 'sine', .08, 400); G.area({ x: e.x, y: e.y, r: 215, t: 1.25, dmg: 28, c: '#ff6a4a' }); if (d > 235 && d < 820 && G.sees(e, G.S.p)) { G.say('"Little light, little light, why would you go?"', 4); G.hurt(dm(G, 30)); } } }],
   tick(G, e, dt) {
-    const S = G.S, Z = zs(G); e.beat = Math.max(0, (e.beat || 0) - dt * 1.4); if (Z.swarm > 0) Z.swarm -= dt;
+    const S = G.S, Z = zs(G); e.beat = Math.max(0, (e.beat || 0) - dt * 1.4); if (Z.swarm > 0) Z.swarm -= dt; if (Z.beck && e.chn?.m.id !== 'beckon' && !e.atk) { Z.beck = 0; for (const w of S.lamps) w.bx = null; } soon(G, e, MOTHER, 'beckon', Z.beck, dt);
     if (!e.greet && e.born > 2.5 && G.D(e, S.p) < 460) { e.greet = 1; if ((S.flags.z4freed || 0) >= 8) { Z.swarm = 9; e.stun = S.t + 3; e.hp -= e.max * .14; G.say('The moths you let out have come back. She stops to count them.', 6); G.ring(e.x, e.y, 220, '#cfe4ff'); G.snd(880, 1.2, 'sine', .06, 1320); } }
   },
   phase2(G) { G.say('She opens every wing she has. When she calls, go to her, or get a hedge between you. Then get away.', 6); },
@@ -265,6 +385,7 @@ function fruitAsk(G, f) {
   G.ask('A fruit made of light', 'It hangs so low that you could take it without meaning to. No one has picked one in a hundred years.', [
     { b: 'Eat it', t: '45 light now. You walk slower until dawn, a little more for each one you eat.', fn: g => { const Z = zs(g); take(g); g.heal(45); Z.heavy = Math.min(4, (Z.heavy || 0) + 1); g.snd(300, .5, 'sine', .07, 600); g.say(Z.heavy > 2 ? 'It tastes of being carried to bed. Your feet are very heavy.' : 'It tastes like being forgiven. Your feet are a little heavier.', 5); } },
     { b: 'Split it open for the moths', t: 'Three moths follow your light. Each takes one blow for you.', fn: g => { take(g); addMoth(g, 3); g.snd(620, .5, 'sine', .06, 930); g.say('Moths come down out of the branches and settle on your light. Each will take one blow for you.', 5); } },
+    { b: 'Break it over your Wicks', t: G.S.lamps.length ? 'Every Wick you have is made whole, and burns bright.' : 'You have no Wick with you.', off: !G.S.lamps.length, fn: g => { take(g); for (const w of [...g.S.lamps]) { w.fav = 100; g.favor(w, 60, 'light'); } g.snd(440, .7, 'sine', .07, 880); g.say('The light runs down over them like water. They stand up straighter.', 5); } },
     { b: 'Leave it', t: '' }]);
 }
 function wrenAsk(G) {
@@ -325,19 +446,34 @@ function barkAsk(G, i) {
   const F = G.S.flags, L = F.z4bark = F.z4bark || [], fresh = !L.includes(i); if (fresh) L.push(i); const n = L.indexOf(i);
   G.ask('Carved on the trunk', PRAYER[n] + (n === 4 ? ' Below it, the bark is worn smooth, as if by a forehead.' : ''), [{ b: 'Go on', t: '', fn: g => { if (!fresh) return; const b = BARK[i]; g.drop(b.x, b.y + 60, 1, n === 4 ? 11 : 2); g.ember(b.x - 14, b.y + 66, n === 4 ? 30 : 6); if (n === 4) g.say('That was the last line of the prayer. The Orchard is very quiet.', 5); else g.word(b.x, b.y - 30, (n + 1) + ' of ' + PRAYER.length, '#cfe4ff'); } }]);
 }
+/* ---- a trunk under a sheet of sleeping moths. They will not leave it for a lantern, only for a Wick. Each god's flame does it another way */
+function veilAsk(G) {
+  if (G.S.flags.z4veil) return;
+  G.ask('A trunk covered in moths', 'Hundreds of them, asleep, wing over wing. Something under them is shining. They lean toward your lantern, and settle again. It is not enough. They want something that walks and burns.', [{ b: 'Leave them', t: 'A Wick that stands here would draw them off.' }]);
+}
+function veilStep(G, dt) {
+  const S = G.S, F = S.flags, Z = zs(G), V = Z.veil; if (!V) return; if (F.z4veil) { V.a += dt; return; } const p = S.p, [x, y] = VEIL; if (hyp(p.x - x, p.y - y) > 420) { V.t = 0; return; }
+  let w = null, bd = 185; for (const l of S.lamps) { const d = hyp(l.x - x, l.y - y); if (d < bd) { bd = d; w = l; } } if (!w) { V.t = Math.max(0, V.t - dt); return; }
+  if (!V.t) { G.snd(1300, .5, 'triangle', .025, 1700); G.word(x, y - 90, 'they stir', '#cfe4ff'); } V.t += dt; if (V.t < 1.6) return;
+  F.z4veil = w.g + 1; V.a = 0; V.w = w; G.unspot('veil'); G.shake(.2); G.ring(x, y, 230, '#cfe4ff'); G.fx(x, y, '#cfe4ff', 50, 260); G.snd(523, 1.2, 'sine', .08, 1046); G.shard({ x, y: y + 60 }); G.ember(x + 20, y + 74, 20);
+  if (w.g === 1) { G.drop(x, y + 70, 1, 12); G.drop(x, y + 70, 1, 4); addMoth(G, 3); G.favor(w, 60, 'moths'); G.say('They come away like a sheet from a bed, and go softly to the blue flame. Three stay with you.', 6); }
+  else if (w.g === 0) { G.drop(x, y + 70, 0, 12); G.drop(x, y + 70, 0, 6); G.say('They go to the red flame, all at once. Some of them catch. The rest are angry.', 6); for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + .4; angryMoths(G, x + cos(a) * 170, y + sin(a) * 170, 1); } }
+  else { G.drop(x, y + 70, 2, 12); G.favor(w, 40, 'held'); G.say('They cover the yellow flame until you cannot see it. It stands there and lets them. Then they are gone.', 6); }
+}
 /* ---- who waits where: called up when you come near, never on the screen */
-const guards = () => [{ x: PLOT.x, y: PLOT.y - 90, L: ['gardener', 'swaddled', 'gardener', 'swaddled'] }, ...SLEEP.map(q => ({ x: q.x, y: q.y, still: 1, L: ['swaddled'] }))];
+const guards = () => [{ x: VEIL[0], y: VEIL[1], c: VEIL, L: ['swaddled', 'shade', 'gardener'] }, { x: PLOT.x, y: PLOT.y - 90, c: [PLOT.x, PLOT.y], L: ['gardener', 'swaddled', 'gardener', 'swaddled'] }, ...SLEEP.map(q => ({ x: q.x, y: q.y, still: 1, L: ['swaddled'] }))];
 function guardStep(G) {
   const S = G.S, p = S.p; for (const g of zs(G).guard) {
     if (g.es) { if (g.es.some(e => e.gone)) g.done = 1; if (!g.es.some(e => S.en.includes(e))) g.es = null; continue; }
     const d = hyp(g.x - p.x, g.y - p.y); if (g.done || d > 1250 || d < 780 || crowd(G)) continue;
-    g.es = g.L.map((k, i) => { const e = G.spawn(k, { x: g.x, y: g.y }); if (!e) return null; if (g.still) { e.x = g.x; e.y = g.y; e.still = 1; e.wt = 1e9; } else { const a = i * TAU / g.L.length; [e.x, e.y] = [PLOT.x + cos(a) * 120, PLOT.y + sin(a) * 120]; } e.roam = 1; e.born = 1; e.mark = null; e.home = { x: e.x, y: e.y }; return e; }).filter(Boolean);
+    g.es = g.L.map((k, i) => { const e = G.spawn(k, { x: g.x, y: g.y }); if (!e) return null; if (g.still) { e.x = g.x; e.y = g.y; e.still = 1; e.wt = 1e9; } else { const a = i * TAU / g.L.length; [e.x, e.y] = [g.c[0] + cos(a) * 120, g.c[1] + sin(a) * 120]; } e.roam = 1; e.born = 1; e.mark = null; e.home = { x: e.x, y: e.y }; return e; }).filter(Boolean);
   }
 }
 /* every frame: windfall to pick up, roosts, water, the grown tree */
 function places(G, dt, mend) {
   const S = G.S, Z = zs(G), p = S.p; if (!Z.roost) return; const mv = Z.lx === undefined ? 0 : hyp(p.x - Z.lx, p.y - Z.ly) / Math.max(dt, .001); Z.lx = p.x; Z.ly = p.y;
   for (const r of Z.roost) { const d = G.D(r, p); if (d < 700) roostStep(G, r, d, mv, dt); }
+  veilStep(G, dt); wicksStep(G, dt);
   Z.gt = (Z.gt || 0) - dt; if (Z.gt <= 0) { Z.gt = .4; guardStep(G); }
   if (p.light < G.maxL() - 1) for (const f of Z.fall) if (!f.gone && Math.abs(f.x - p.x) < 34 && Math.abs(f.y - p.y) < 34) { f.gone = 1; G.heal(8); G.fx(f.x, f.y, '#bfe6ff', 10, 110); G.snd(700, .18, 'sine', .04, 1050); once(G, 'fall', 'Windfall, still warm. You can eat these without any harm.', 4); }
   if (S.flags.z4seed > 2 && hyp(p.x - PLOT.x, p.y - PLOT.y) < 200) mend(3);
@@ -401,7 +537,7 @@ LTZ.zone(3, { n: 'The Moth Orchard', short: 'Moth Orchard', sub: "Ysme's garden.
   decor: [{ m: 'z4tuft', n: 230, h: [.35, .75], keep: 70 }, { m: 'z4tuft', n: 150, h: [.5, .95], keep: 60, hug: true }, { m: 'z4drift', n: 120, h: [.06, .1], keep: 60 }, { m: 'z4limb', n: 40, h: [.22, .4], keep: 90 }],
   wall: 'z4hedge', wallLen: 2.5, wallH: 1.9, tiles: false, ground: paintGround, build, draw,
   enter(G) {
-    const Z = zs(G); Z.coc = []; Z.moths = Z.heavy = Z.held = Z.hol = Z.wall = Z.kr = 0; Z.rain = []; for (const c of COC) addCoc(G, c.x, c.y, 0, c.nur);
+    const Z = zs(G); Z.coc = []; Z.moths = Z.heavy = Z.held = Z.hol = Z.wall = Z.kr = 0; Z.rain = []; Z.nap = Z.graft = null; Z.beck = 0; Z.veil = { t: 0, a: 99 }; for (const c of COC) addCoc(G, c.x, c.y, 0, c.nur);
     Z.fruit = FRUIT.map((f, i) => ({ ...f, id: 'fruit' + i })); for (const f of Z.fruit) fruitSpot(G, f);
     Z.fall = FALL.map(f => ({ ...f })); Z.guard = guards(); Z.roost = ROOST.map((r, i) => ({ x: r[0], y: r[1], id: 'roost' + i, stir: 0 })); for (const r of Z.roost) roostSpot(G, r);
     G.spot({ id: 'wren', x: WREN[0], y: WREN[1], r: 90, h: 2.8, label: 'look at the lamp', use: wrenAsk });
@@ -409,6 +545,7 @@ LTZ.zone(3, { n: 'The Moth Orchard', short: 'Moth Orchard', sub: "Ysme's garden.
     G.spot({ id: 'note4', x: NOTE[0], y: NOTE[1], r: 85, h: 2.1, label: 'read the stone', use: noteAsk });
     G.spot({ id: 'seed', x: PLOT.x, y: PLOT.y, r: 80, h: 1.8, label: 'look at the seedling', use: seedAsk });
     G.spot({ id: 'nurse', x: NURS[0], y: NURS[1], r: 118, h: 2, label: 'look into the cradle', use: nurseAsk });
+    if (!G.S.flags.z4veil) G.spot({ id: 'veil', x: VEIL[0], y: VEIL[1] + 40, r: 92, h: 3, label: 'look under the moths', use: veilAsk });
     TWIN.forEach((q, i) => G.spot({ id: 'twin' + i, x: q[0], y: q[1] + 25, r: 72, h: 3, label: 'step into the hollow trunk', use: g => hollowUse(g, i) }));
     BARK.forEach((q, i) => G.spot({ id: 'bark' + i, x: q.x, y: q.y + 42, r: 66, h: 2.6, label: 'read the trunk', use: g => barkAsk(g, i) }));
   },
@@ -416,7 +553,7 @@ LTZ.zone(3, { n: 'The Moth Orchard', short: 'Moth Orchard', sub: "Ysme's garden.
     const Z = zs(G); if (!Z.coc) return; for (const c of Z.coc) if (c.tmp) G.unspot(c.id); Z.coc = Z.coc.filter(c => !c.tmp);
     for (const c of Z.coc) { if (c.st > 1 && Math.random() < .7) { c.st = 0; arm(G, c); } if (c.st < 2) { c.st = 0; c.t = 9; } }
     for (const f of Z.fruit) if (f.gone && Math.random() < .5) { f.gone = 0; fruitSpot(G, f); } Z.heavy = Z.held = Z.hol = Z.swarm = 0; Z.rain = [];
-    for (const f of Z.fall) if (f.gone && Math.random() < .5) f.gone = 0; Z.nurse = 0; Z.tw = 0;
+    for (const f of Z.fall) if (f.gone && Math.random() < .5) f.gone = 0; Z.nurse = 0; Z.tw = 0; Z.nap = Z.graft = null; Z.beck = 0;
     for (const r of Z.roost) { r.stir = r.sw = 0; r.woke = 0; if (r.gone && Math.random() < .5) { r.gone = 0; roostSpot(G, r); } }
   },
   step(G, dt) {
@@ -431,8 +568,8 @@ LTZ.zone(3, { n: 'The Moth Orchard', short: 'Moth Orchard', sub: "Ysme's garden.
     else if (h) { once(G, 'hol', 'Soft grass. It mends you while you stand in it. Do not stay too long.', 5); Z.hol += dt; if (Z.hol > 0) mend(6); if (Z.hol > 4.5) { Z.held = 2.4; G.word(p.x, p.y - 34, 'held', '#cfe6d8'); G.snd(160, .5, 'triangle', .06, 80); G.say('The grass has closed over your boots. Dash to tear free.', 3); } }
     else Z.hol = Math.max(0, Z.hol - dt * 1.5);
     /* the Gardener's things go when she does */
-    if (Z.wall || Z.kr || Z.rain.length) { const g = S.en.find(e => e.b?.n === 'The Gardener' && !e.gone); if (!g || g.broken > 0) { Z.wall = Z.kr = 0; Z.rain = []; } }
-    if (Z.rain.length) { for (const r of Z.rain) { r.t -= dt; if (hyp(p.x - r.x, p.y - r.y) < r.r) mend(6); } Z.rain = Z.rain.filter(r => r.t > 0); }
+    if (Z.wall || Z.kr || Z.rain.length) { const g = S.en.find(e => e.b?.n === 'The Gardener' && !e.gone); if (!g || g.broken > 0) { Z.wall = Z.kr = 0; Z.rain = []; Z.graft = null; } }
+    if (Z.rain.length) { for (const r of Z.rain) { r.t -= dt; if (hyp(p.x - r.x, p.y - r.y) < r.r) mend(6); for (const w of S.lamps) if (hyp(w.x - r.x, w.y - r.y) < r.r) w.fav = Math.min(100, w.fav + 7 * dt); } Z.rain = Z.rain.filter(r => r.t > 0); }
     if (S.spots.some(s => s.id === 'saint') && !saintOf(G)) G.unspot('saint');
     if (S.flags.wrenLamp && hyp(p.x - WREN[0], p.y - WREN[1]) < 170) mend(2);
     places(G, dt, mend);
@@ -456,12 +593,15 @@ function build(G3, group) {
   /* decals: her kind circle, her rain, the Saint's stirring, the hollow's grip */
   b.kd = dec('#7fc4ff', .5); b.kr = rg('#a9e2ff', .02); b.rain = [0, 1].map(() => { const m = dec('#7fd8ff', .8); m.q = rg('#c9f2ff', .04); return m; }); b.sd = rg('#ffcf6a', .05); b.sf = dec('#ffb04d', .5); b.hr = rg('#d6f0dc', .07);
   b.ho = HOLLOW.map(h => { const m = dec('#a9d8e8', .28); m.visible = true; m.position.set(h[0] / U, .04, h[1] / U); m.scale.set(HR / U * 1.35, HR / U * 1.35, 1); return m; });
-  plant(G3, group, add, dec, rg, many, b);
+  trees(G3, group, add, dec, rg, many, b);
+  /* silk around whoever a Swaddled Wick holds; the sleep under a Wick the Saint sang to; the pull of the Mother */
+  { const T = G3.T, geo = new T.TorusGeometry(1, .13, 6, 26), mat = new T.MeshBasicMaterial({ color: '#f4ead0' }); b.silk = Array.from({ length: 5 }, () => { const g = new T.Group(); [[.35, .25, .12], [.8, -.3, -.2], [1.2, .2, .3]].forEach(([y, a, c]) => { const m = new T.Mesh(geo, mat); m.position.y = y; m.rotation.set(Math.PI / 2 + a, c, 0); g.add(m); }); return add(g); }); }
+  b.nd = dec('#b98aff', .8); b.nr = rg('#d9c4ff', .06); b.bm = add(G3.sprite('#eaf2ff', 7, .8)); b.bd = dec('#cfe0ff', .7);
   /* the wall of roots: hedge pieces that rise out of the ground */
   b.wn = 28; b.wall = many('z4hedge', 1.15, b.wn);
   /* moths (two wings each) and falling petals */
   const geo = a => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(a, 3)); return g; }, im = (g, o, n) => { const m = new T.InstancedMesh(g, new T.MeshBasicMaterial({ side: T.DoubleSide, ...o }), n); m.frustumCulled = false; return add(m, true); };
-  b.mn = 64; b.moth = im(geo([0, 0, -.05, .62, 0, -.52, .95, 0, -.12, 0, 0, -.05, .95, 0, -.12, .7, 0, .16, 0, 0, -.05, .7, 0, .16, .52, 0, .56, 0, 0, -.05, .52, 0, .56, .05, 0, .34]), { color: '#d4e4ff' }, b.mn * 2);
+  b.mn = 110; b.moth = im(geo([0, 0, -.05, .62, 0, -.52, .95, 0, -.12, 0, 0, -.05, .95, 0, -.12, .7, 0, .16, 0, 0, -.05, .7, 0, .16, .52, 0, .56, 0, 0, -.05, .52, 0, .56, .05, 0, .34]), { color: '#d4e4ff' }, b.mn * 2);
   b.fol = [0, 1, 2].map(() => add(G3.sprite('#a9d4ff', 1.1, .8)));
   b.pn = G3.coarse ? 60 : 150; b.pet = im(geo([-.5, 0, 0, 0, .1, -.24, .5, 0, 0, -.5, 0, 0, .5, 0, 0, 0, .1, .24]), { color: '#c2cbdd', transparent: true, opacity: .75 }, b.pn); b.ps = Array.from({ length: b.pn }, () => [Math.random() * 34, Math.random() * 9, Math.random() * 30, Math.random() * 9, .5 + Math.random() * .7]);
 }
@@ -479,6 +619,9 @@ function draw(G3, t, dt) {
   Z.fruit.forEach((f, i) => { const g = b.fruit[i], off = !!f.gone; if (g.off !== off) { g.off = off; g.s.visible = !off; g.me.material.emissive.setScalar(off ? .03 : 1); g.me.material.color.setScalar(off ? .45 : 1); } if (!off) { const z = 2.5 + .25 * sin(t * 1.6 + i); g.s.scale.set(z, z, 1); } });
   b.wf.visible = b.wg.visible = b.wd.visible = !!S.flags.wrenLamp; b.shade.visible = S.flags.z4shade !== 'rose'; b.shade.rotation.z = .05 * sin(t * .8); b.shade.position.y = -.12 + .03 * sin(t * 1.2);
   drawPlaces(b, Z, S, t, put);
+  { let n = 0; if (S.lamps.length) for (const e of S.en) { if (n >= b.silk.length) break; if (e.gone || e.broken > 0 || !till(e.z4wrap, S.t)) continue; const g = b.silk[n++], k = e.r / U * 1.25, z = 1 + .04 * sin(t * 22 + e.ph); g.visible = true; g.position.set(e.x / U, 0, e.y / U); g.scale.set(k * z, 1, k * z); g.rotation.y = t * .6 + e.ph; } for (; n < b.silk.length; n++) b.silk[n].visible = false;
+    const q = Z.nap; b.nd.visible = b.nr.visible = !!q; if (q) { const x = q.w.x / U, y = q.w.y / U; b.nd.position.set(x, .05, y); b.nd.scale.set(3.2, 3.2, 1); b.nr.position.set(x, .08, y); b.nr.scale.setScalar(.75 + .35 * ((t * .8) % 1)); }
+    const m = Z.beck ? S.en.find(e => e.k === 'boss' && e.lair == null && !e.gone) : null; b.bm.visible = b.bd.visible = !!m; if (m) { const z = 7 + sin(t * 5) * .6; b.bm.position.set(m.x / U, 3.4, m.y / U + .8); b.bm.scale.set(z, z, 1); b.bd.position.set(m.x / U, .05, m.y / U); b.bd.scale.set(8, 8, 1); } }
   /* the Gardener */
   { const k = Z.kr > 0, x = GARD[0] / U, y = GARD[1] / U; b.kd.visible = b.kr.visible = k; if (k) { const r = Z.kr / U; b.kd.position.set(x, .05, y); b.kd.scale.set(r * 1.15, r * 1.15, 1); b.kd.material.opacity = .45 + .1 * sin(t * 2); b.kr.position.set(x, .07, y); b.kr.scale.setScalar(r); }
     b.rain.forEach((m, i) => { const r = Z.rain[i]; m.visible = m.q.visible = !!r; if (r) { const s = r.r / U; m.position.set(r.x / U, .06, r.y / U); m.scale.set(s * 1.2, s * 1.2, 1); m.q.position.set(r.x / U, .08, r.y / U); m.q.scale.setScalar(s * (.94 + .06 * sin(t * 5))); m.material.opacity = Math.min(1, r.t) * .8; } });
@@ -495,13 +638,16 @@ function draw(G3, t, dt) {
     if (nigh({ x: WREN[0], y: WREN[1] }, p)) for (let k = 0; k < (S.flags.wrenLamp ? 8 : 3); k++) orb(WREN[0] / U + .42, 1.8, WREN[1] / U + .3, .5 + k * .16, k, .16);
     for (let k = 0; k < 9; k++) fly(px + sin(t * .17 + k * 2.4) * 7.5 + sin(t * .9 + k) * .8, 1.5 + sin(t * .7 + k) * .7 + k % 3 * .4, pz - 1 + cos(t * .13 + k * 1.7) * 5.5 + cos(t * 1.1 + k * 2) * .7, .23, t * .5 + k * 2, Math.abs(sin(t * 12 + k * 3)));
     placeMoths(b, Z, S, t, fly, orb);
+    /* moths come to anything that burns: a few circle each Wick, more when it burns bright */
+    S.lamps.forEach((w, j) => { if (nigh(w, p)) for (let k = 0, m = w.zeal >= 40 ? 6 : 3; k < m; k++) orb(w.x / U, 1.7 + (k % 3) * .28, w.y / U, .55 + k * .11, k + j * 7, .15, 1.4); });
+    if (Z.veil && Z.veil.a < 7) { const v = Z.veil.w, c = v && S.lamps.includes(v) ? v : { x: VEIL[0], y: VEIL[1] }, u = Math.min(1, Z.veil.a / 1.6), g = Math.max(0, Z.veil.a - 4); for (let k = 0; k < 34; k++) { const x = VEIL[0] + (c.x - VEIL[0]) * u, y = VEIL[1] + (c.y - VEIL[1]) * u; orb(x / U, 1 + (k % 6) * .36 + g * 1.6, y / U, .9 + (k * 7 % 11) * .15 + g * .8, k * 1.31, .32, 1.6); } }
     b.moth.count = n * 2; b.moth.instanceMatrix.needsUpdate = true; }
   /* petals of ash, falling slowly through a box that follows you */
   { const wrap = (a, m) => ((a % m) + m) % m, cx = px - 17, cz = pz - 17; b.ps.forEach((q, i) => { const s = .13 + .08 * q[4]; o.position.set(cx + wrap(q[0] + t * .35 + sin(t * .8 + q[3]) * .7 - cx, 34), 9 - wrap(q[1] + t * .55 * q[4], 9), cz + wrap(q[2] + t * .12 - cz, 30)); o.rotation.set(t * q[4] + q[3], q[3] * 3 + t * .4, sin(t * 1.4 + q[3]) * .9); o.scale.set(s, s, s); o.updateMatrix(); b.pet.setMatrixAt(i, o.matrix); }); b.pet.instanceMatrix.needsUpdate = true; }
 }
 
 /* the tree line in the solid ground, the hedge of the walled garden, and what the new places need */
-function plant(G3, group, add, dec, rg, many, b) {
+function trees(G3, group, add, dec, rg, many, b) {
   const M = G3.M; let sd = 1 + (M.seed % 2147483000); const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, by = {}, cell = new Map(), key = (x, y) => Math.floor(x / 110) + ',' + Math.floor(y / 110);
   const roomy = (x, y) => { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const q of cell.get(key(x + i * 110, y + j * 110)) || []) if (hyp(q[0] - x, q[1] - y) < 104) return false; return true; };
   const put = (m, x, y, h) => { const k = key(x, y); (cell.get(k) || cell.set(k, []).get(k)).push([x, y]); (by[m] = by[m] || []).push({ x, y, h, ry: r() * TAU }); };
@@ -512,6 +658,7 @@ function plant(G3, group, add, dec, rg, many, b) {
   for (const m in by) group.add(G3.many(m, by[m], false));
   group.add(G3.many('z4hedge', HEDGE, true)); const st = {}; for (const q of STILL) (st[q.m] = st[q.m] || []).push(q); for (const m in st) group.add(G3.many(m, st[m], true));
   b.nap = many('moth', .34, 18);   // the sleepers of a roost
+  b.veil = many('moth', .5, 40); b.vg = add(G3.sprite('#ffe2a4', 2.6, .8), true); b.vd = dec('#ffe2a4', .4); b.vr = rg('#cfe4ff', .025); for (const m of [b.vg, b.vd, b.vr]) { m.position.x = VEIL[0] / U; m.position.z = VEIL[1] / U; } b.vg.position.y = 1.3; b.vg.position.z += .9; b.vd.scale.set(4.6, 4.6, 1); b.vr.scale.setScalar(185 / U);
   b.fn = 12; b.fall = many('z4fruit', .7, b.fn); b.fg = Array.from({ length: b.fn }, () => add(G3.sprite('#9fd8ff', 1.3, .7)));
   /* three sizes of the seedling, and the light of the grown one */
   b.seed = [.55, 1.15, 1.9, 3.1].map((h, i) => { const g = G3.prop('z4tree' + (i > 2 ? 3 : 1), h); g.position.set(PLOT.x / U, 0, PLOT.y / U); return add(g); }); b.sg = add(G3.sprite('#ffd98a', 2, .6), true); b.sg.position.set(PLOT.x / U, .8, PLOT.y / U); b.sl = dec('#ffd98a', .5); b.sl.position.set(PLOT.x / U, .05, PLOT.y / U);
@@ -532,13 +679,15 @@ function drawPlaces(b, Z, S, t, put) {
 function placeMoths(b, Z, S, t, fly, orb) {
   const p = S.p; if (!Z.roost) return;
   const e = b.nap.tpl.elements, o = b.o; let n = 0;
+  /* wing over wing, all round the trunk */
+  { const on = !S.flags.z4veil && nigh({ x: VEIL[0], y: VEIL[1] }, p); b.veil.visible = on; b.vg.visible = b.vd.visible = !S.flags.z4veil; const q = Math.min(1, (Z.veil?.t || 0) / 1.6); b.vr.visible = on; b.vr.material.opacity = .25 + .6 * q; if (on) { const E = b.veil.tpl.elements, z = 2.6 + q * 1.6 + .2 * sin(t * 1.5); b.vg.scale.set(z, z, 1); for (let k = 0; k < 40; k++) { const row = k / 8 | 0, a = (k % 8 + (row & 1) * .5) * TAU / 8, f = q * Math.abs(sin(t * 15 + k)), r = .82 - row * .06 + f * .25; o.position.set(VEIL[0] / U + cos(a) * r, .35 + row * .46, VEIL[1] / U + sin(a) * r); o.rotation.set(-1.15 + .08 * sin(t * 1.3 + k) - f * .3, Math.PI / 2 - a, 0); o.scale.set(E[0], E[5], E[10]); o.updateMatrix(); b.veil.setMatrixAt(k, o.matrix); } b.veil.instanceMatrix.needsUpdate = true; } }
   for (const r of Z.roost) if (!r.woke && nigh(r, p)) for (let k = 0; k < 9; k++) { const a = k * TAU / 9 + r.x, d = (105 + (k * 53) % 62) / U, q = r.stir / 100, w = q * Math.abs(sin(t * (7 + k) + k)), z = 1 + .03 * sin(t * 1.2 + k); o.position.set(r.x / U + cos(a) * d, e[13] + .04 + w * .22, r.y / U + sin(a) * d); o.rotation.set(0, a * 2.3, q * .22 * sin(t * (16 + k))); o.scale.set(e[0] * z, e[5] * (1 + w), e[10] * z); o.updateMatrix(); b.nap.setMatrixAt(n++, o.matrix); }
   for (; n < 18; n++) b.nap.setMatrixAt(n, b.zero); b.nap.instanceMatrix.needsUpdate = true;
   for (const q of TWIN) if (nigh({ x: q[0], y: q[1] }, p)) for (let k = 0; k < 3; k++) orb(q[0] / U, 1 + k * .3, q[1] / U + .3, .5 + k * .3, k, .15);
 }
 
 /* ---------------------------------------------------------------- gear */
-LTZ.set('orchard', ["Gardener's", 'Ysme lamps heal you 25% more per piece', 'All three: each enemy you spare gives you 5 light and feeds your nearest Ysme lamp.']);
+LTZ.set('orchard', ["Gardener's", 'Ysme\'s Wicks heal you 25% more and melt 8% slower per piece', 'All three: each enemy you spare gives you 5 light and wax to your nearest Ysme Wick.']);
 LTZ.set('mothwing', ['Moth-Wing', 'your dash goes 12% farther per piece', 'All three: your dash goes much farther, and ash moths strike what you pass.']);
 LTZ.item('z4ghat', { n: "Gardener's Hat", slot: 'hood', set: 'orchard', z: 3, d: 'A flower that never opened, worn upside down against the moon.', col: '#aebfe0' });
 LTZ.item('z4gcloak', { n: 'Root-Hem Cloak', slot: 'cloak', set: 'orchard', z: 3, d: 'The hem has put down roots twice. Someone cut them, gently.', col: '#3f6a62' });
@@ -547,7 +696,8 @@ LTZ.item('z4shood', { n: "Saint's Hood", slot: 'hood', set: 'mothwing', z: 3, d:
 LTZ.item('z4mwcloak', { n: 'Moth-Wing Cloak', slot: 'cloak', set: 'mothwing', z: 3, d: 'Two wings, sewn shut along the middle. They still pull toward light.', col: '#c9d3ea' });
 LTZ.item('z4mwgloves', { n: 'Dust-Silk Gloves', slot: 'gloves', set: 'mothwing', z: 3, d: 'Everything you touch comes away a little paler.', col: '#d8cfe6' });
 LTZ.mod('lampHeal', (G, v) => v * (1 + .25 * G.setN('orchard')));
-LTZ.on('spare', G => { if (G.setN('orchard') < 3) return; const p = G.S.p; p.light = Math.min(G.maxL(), p.light + 5); G.word(p.x, p.y - 44, '+5', '#a9e2ff'); const l = G.S.lamps.filter(q => q.g === 1).sort((a, c) => G.D(a, p) - G.D(c, p))[0]; if (l) G.favor(l, 6, 'gift'); });
+LTZ.mod('burn', (G, v, w) => w.g === 1 ? v * (1 - .08 * G.setN('orchard')) : v);
+LTZ.on('spare', G => { if (G.setN('orchard') < 3) return; const p = G.S.p; p.light = Math.min(G.maxL(), p.light + 5); G.word(p.x, p.y - 44, '+5', '#a9e2ff'); const l = G.S.lamps.filter(q => q.g === 1).sort((a, c) => G.D(a, p) - G.D(c, p))[0]; if (l) G.favor(l, 16, 'gift'); });
 LTZ.mod('dashT', (G, v) => { const n = G.setN('mothwing'); return v * (1 + .12 * n + (n > 2 ? .3 : 0)); });
 LTZ.on('dash', G => { if (G.setN('mothwing') > 2) { G.S.z4wing = (G.S.z4wing || 0) + 1; G.fx(G.S.p.x, G.S.p.y, '#cfe4ff', 14, 160); } });
 LTZ.on('step', G => { const S = G.S, p = S.p; if (!(p.dash > 0) || G.setN('mothwing') < 3) return; for (const e of [...S.en]) if (!e.gone && e.wn !== S.z4wing && G.D(e, p) < e.r + 62) { e.wn = S.z4wing; G.fx(e.x, e.y, '#cfe4ff', 10, 150); G.hurtEnemy(e, 24 + 3 * G.lv(), 'you'); if (G.mode !== 'play') return; } });

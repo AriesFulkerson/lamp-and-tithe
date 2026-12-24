@@ -1,7 +1,8 @@
 /* Zone 1, the Ash Cloister (index 0). The zone itself (bosses, gear, lairs, lore) lives in index.html; this file adds to it:
    the land (halls, courts and cloister walks) and what stands in it: shelves of urns, fallen saints, broken arches, urns that break,
    Urn-Crawlers, the Urn-Bearer, fire grates, great censers, Sister Wren's first note, the last empty urn, the kiln that still breathes,
-   the flues that join the cold ovens, the dry well, the listening halls, and the Tallyman, who follows you through every zone. */
+   the flues that join the cold ovens, the dry well, the listening halls, the vigil, and the Tallyman, who follows you through every zone.
+   It also holds what the seven shared enemies do as Wicks (in every zone), the first lesson in kindling, and what the three bosses do to Wicks. */
 (() => {
   const TAU = Math.PI * 2, Q = {};                                  // Q = what this file remembers about the scene (rebuilt with it)
   const hash = (...a) => { let h = 7; for (const x of a) { h = Math.imul(h ^ ((x | 0) + 0x9e3779b9), 0x5bd1e995); h ^= h >>> 15; } return (h >>> 0) / 4294967296; };
@@ -36,7 +37,7 @@
   function row(M, q, d, m, h, n, step, off, o) { const out = [], L = q.w ? (d % 2 ? q.h : q.w) : q.r, R = q.w ? (d % 2 ? q.w : q.h) : q.r; n = Math.min(n, Math.floor((2 * L - 40) / step)); for (let i = 0; i < n; i++) { const s = (i - (n - 1) / 2) * step, w = wallAt(M, q.x + (d % 2 ? 0 : s), q.y + (d % 2 ? s : 0), d, off, R + 90); const k = w && stand(M, m, w[0], w[1], face(d) + M.rr(-.04, .04), typeof h === 'function' ? h() : h, { back: d, off, gap: 8, ...o }); if (k) out.push(k); } return out; }
 
   function arrange(M) {
-    P = { props: [], no: [], cols: [], vents: [], censers: [], urns: [], saints: [], ovens: [], halls: [], kiln: null, garden: null, well: null, note: null, last: null }; altNames.splice(0, 8, ...NAMES);
+    P = { props: [], no: [], cols: [], vents: [], censers: [], urns: [], saints: [], ovens: [], halls: [], vigil: null, kiln: null, garden: null, well: null, note: null, last: null }; altNames.splice(0, 8, ...NAMES);
     const rr = M.rr, r = M.r, nh = () => rr(2.6, 2.95), rooms = M.nodes.filter(q => q.kind === 'room'), start = M.nodes[0], [sx, sy] = M.altars[0], S = M.sites, no = (x, y, q) => P.no.push([x, y, q]);
     const shuffle = L => { for (let i = L.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0;[L[i], L[j]] = [L[j], L[i]]; } return L; }, spread = (L, n, d) => { const out = []; for (const q of L) { if (out.length >= n) break; if (out.every(o => hyp(o.x - q.x, o.y - q.y) > d)) out.push(q); } return out; };
 
@@ -79,13 +80,19 @@
     /* the listening halls: a sealed urn, and a ring of others around it */
     for (const q of S.hall) { M.solids.push({ x: q.x, y: q.y, r: 25, hide: true }); M.marks.push([q.x, q.y + 62, 'the sealed urn', 2]); P.halls.push({ x: q.x, y: q.y }); no(q.x, q.y, 150); for (const a of [-1, 1]) for (const b of [-1, 1]) { const x = q.x + a * 178, y = q.y + b * 150; if (M.free(x, y, 24, 50, 4)) { M.solids.push({ x, y, r: 24, hide: true }); P.cols.push({ x, y, R: .6, h: b > 0 ? rr(.9, 1.4) : rr(2.9, 3.4), ry: rr(0, TAU) }); } } row(M, q, 0, 'niche', nh, 2, 190, 32); for (const d of [1, 3]) row(M, q, d, 'bench', .78, 1, 130, 26); }
 
+    /* the vigil: an urn with three empty places around it, one for each god, in a hall not far from where you wake */
+    { const L = rooms.filter(q => M.clear(q.x, q.y) >= 165).sort((a, b) => hyp(a.x - sx, a.y - sy) - hyp(b.x - sx, b.y - sy)); let ok = null;
+      for (const q of L) { const seats = [[-112, 26], [0, -92], [112, 26]].map(([a, b]) => ({ x: q.x + a, y: q.y + b })); if (hyp(q.x - sx, q.y - sy) < 500 || !M.free(q.x, q.y, 25, 60, 90) || seats.some(k => !M.free(k.x, k.y, 24, 20, 14))) continue; ok = q; q.vig = 1;
+        row(M, q, 0, 'niche', nh, 3, 188, 32); for (const d of [1, 3]) row(M, q, d, 'bench', .78, 2, 140, 26); M.solids.push({ x: q.x, y: q.y, r: 23, hide: true }); no(q.x, q.y, 168); P.vigil = { x: q.x, y: q.y, seats }; seats.forEach(k => M.marks.push([k.x, k.y, 'a place at the vigil', 2])); break; }
+      if (!ok) M.marks.push([5, 5, 'no room for the vigil']); }
+
     /* censers hang in halls far from each other */
-    for (const q of spread(shuffle([...rooms]), 6, 1500)) if (M.free(q.x, q.y, 58, 60, 50)) { P.censers.push([q.x, q.y]); q.cen = 1; M.solids.push({ x: q.x, y: q.y, r: 58, hide: true }); }
+    for (const q of spread(shuffle(rooms.filter(q => !q.vig)), 6, 1500)) if (M.free(q.x, q.y, 58, 60, 50)) { P.censers.push([q.x, q.y]); q.cen = 1; M.solids.push({ x: q.x, y: q.y, r: 58, hide: true }); }
     for (let i = 0; i < 12 && P.censers.length < 4; i++) { const p = M.pick(58, { gap: 80, wall: 60, away: 700 }); if (p && P.censers.every(c => hyp(c[0] - p[0], c[1] - p[1]) > 1100)) { P.censers.push(p); M.solids.push({ x: p[0], y: p[1], r: 58, hide: true }); } }
 
     /* the other halls: a shelf hall, a refectory, a fallen gate, a little dead court, a chapter house */
     rooms.forEach((q, i) => {
-      const k = i % 5; q.theme = k;
+      if (q.vig) return; const k = i % 5; q.theme = k;
       if (k === 0) { if (row(M, q, 0, 'niche', nh, 4, 188, 32).length < 2) for (const b of [-1, 1]) stand(M, 'niche', q.x + b * 110, q.y - (q.cen ? 165 : 60), b * -.05, nh(), { gap: 8, wall: 36 }); row(M, q, 1, 'niche', nh, 2, 200, 32); row(M, q, 3, 'niche', nh, 2, 200, 32); }
       if (k === 1) { for (let a = -1; a <= 1; a++) for (const b of [-1, 1]) stand(M, 'bench', q.x + b * (q.cen ? 150 : 82), q.y + a * 96, rr(-.07, .07), .78, { gap: 30, wall: 40 }); row(M, q, 0, 'niche', nh, 1, 190, 32); }
       if (k === 2) { stand(M, 'arch', q.x + rr(-.3, .3) * q.w, q.y - q.h * .35, rr(-.5, .5), rr(4.1, 4.5), { gap: 46, wall: 46 }); row(M, q, r() < .5 ? 1 : 3, 'saint', 1.75, 1, 200, 46); row(M, q, 2, 'bench', .78, 2, 170, 26); }
@@ -167,9 +174,23 @@
       if (o.d < 70) { o.tx = e.x - o.ux * 200; o.ty = e.y - o.uy * 200; return; }   // too close to jump: backs away
       o.sp *= Math.sin(e.ph * 1.15) > -.35 ? 1.35 : .1;              // stop and go
     },
-    die(G, e) { G.fx(e.x, e.y, '#b5613c', 12, 170); G.fx(e.x, e.y, '#a79fa6', 12, 90); G.snd(380, .12, 'square', .03, 150); },
+    wick: {                                                         // the same leap, for you: through everything in its line
+      hint: 'A Crawler Wick leaps straight through them. Line them up.', flame: 1.05, dmg: 17, life: 24, sp: 215,
+      start(G, w) { w.leap = w.wind = w.rest = w.rise = 0; w.bit = 0; },
+      step(G, w, dt, e) {
+        if (w.kid && w.fav < 4) { G.fx(w.x, w.y, '#b5613c', 12, 120); G.endWick(w, 'crumble'); return true; }     // one that came out of a thrown urn just falls apart
+        if (w.leap > 0) {
+          w.leap -= dt; w.x += Math.cos(w.la) * 500 * dt; w.y += Math.sin(w.la) * 500 * dt; w.fa = w.la; G.fx(w.x, w.y, G.GODS[w.g].c, 1, 30);
+          for (const q of [...G.S.en]) if (!q.gone && !(q.safe > 0) && q.lpt !== w.lid && G.D(q, w) < q.r + w.r + 8) { q.lpt = w.lid; strike(G, w, q, power(G, w, 17, q)); G.fx(q.x, q.y, G.GODS[w.g].c, 8, 150); if (G.mode !== 'play') return true; }
+          return true;
+        }
+        if (w.wind > 0) { w.wind -= dt; if (w.wind <= 0) { w.leap = .42; w.lid = ++leaps; G.snd(520, .15, 'sawtooth', .02, 240); } return true; }
+        if (e && w.cd <= 0 && G.D(w, e) < 190 && G.sees(w, e, 8)) { w.wind = .26; w.cd = 1.75; w.la = w.fa = Math.atan2(e.y - w.y, e.x - w.x); return true; }
+      }
+    },
+    die(G, e, how) { if (how === 'kindle') return; G.fx(e.x, e.y, '#b5613c', 12, 170); G.fx(e.x, e.y, '#a79fa6', 12, 90); G.snd(380, .12, 'square', .03, 150); },
     pose(v, e, o, w) {
-      const A = w.R?.act; if (!A?.Fold) return;
+      if (e.wk) waxy(w, e, o.t); const A = w.R?.act; if (!A?.Fold) return;
       const k = e.rise > 0 ? Math.min(1, e.rise / .45) : e.wind > 0 ? .4 : 0; w.fo = e.rise > .6 ? 1 : (w.fo || 0) + (k - (w.fo || 0)) * Math.min(1, o.dt * 14);
       if (!A.Fold.isRunning()) A.Fold.play(); A.Fold.setEffectiveWeight(w.fo * 6);
       if (e.leap > 0) v.position.y = Math.sin(e.leap / .42 * Math.PI) * .55;
@@ -195,12 +216,201 @@
         G.snd(170, .3, 'sine', .05, 330);
       }
     },
-    die(G, e) { G.fx(e.x, e.y, '#b5613c', 26, 220); },
+    wick: {                                                         // throws its four urns into the crowd. While you have room for one more, what wakes in them is yours too
+      hint: 'It throws its urns for you. If you have room for one more Wick, what wakes inside them is yours.', flame: 3.45, reach: 430,
+      start(G, w) { w.urns = 4; w.heave = 0; w.tcd = .8; },
+      step(G, w, dt, e) {
+        w.heave = Math.max(0, (w.heave || 0) - dt); w.tcd = (w.tcd ?? 1) - dt; if (w.heave > 0) return true;
+        const n = w.urns ?? 0; if (!e || n < 1 || w.tcd > 0 || G.D(w, e) > 420) return;
+        const S = G.S, x = e.x, y = e.y, a = w.fa = Math.atan2(y - w.y, x - w.x); w.urns = n - 1; w.tcd = 3.4; w.heave = .7;
+        S.zs.fly?.push({ x0: w.x - Math.cos(a) * 10, y0: w.y - Math.sin(a) * 10, x1: x, y1: y, t: 0, T: .8 }); G.snd(170, .3, 'sine', .05, 330);
+        G.area({ x, y, r: 86, t: .8, mine: 1, c: G.GODS[w.g].c, then: G => {
+          G.fx(x, y, '#b5613c', 16, 200); for (const q of [...S.en]) if (!q.gone && Math.hypot(q.x - x, q.y - y) < 86 + q.r) { strike(G, w, q, power(G, w, 26, q)); if (G.mode !== 'play') return; }
+          if (S.lamps.length < G.cap()) { const [kx, ky] = G.clear(x, y) > 16 ? [x, y] : G.snap(x, y, 16), k = G.makeWick({ k: 'urncrawler', x: kx, y: ky, r: 15, sz: 1 }, w.g); k.kid = 1; k.fav = 45; k.rise = .6; }
+        } });
+        return true;
+      }
+    },
+    die(G, e, how) { if (how !== 'kindle') G.fx(e.x, e.y, '#b5613c', 26, 220); },
     pose(v, e, o, w) {                                              // the rack bucks forward to throw; urns it no longer has are hidden
-      const b = w.R?.bone; if (!b?.Rack) return; w.q0 = w.q0 || b.Rack.quaternion.clone(); w.ax = w.ax || new v.position.constructor(1, 0, 0);
+      if (e.wk) waxy(w, e, o.t); const b = w.R?.bone; if (!b?.Rack) return; w.q0 = w.q0 || b.Rack.quaternion.clone(); w.ax = w.ax || new v.position.constructor(1, 0, 0);
       const h = e.heave > 0 ? 1 - e.heave / .9 : 0, tilt = h ? (h < .3 ? -h / .3 * .28 : (1 - (h - .3) / .7) * .75 * Math.min(1, (h - .3) / .08)) : Math.sin(o.t * 3.1) * .02;
       b.Rack.quaternion.copy(w.q0); b.Rack.rotateOnAxis(w.ax, tilt); const n = e.urns ?? 4; for (let i = 0; i < 4; i++) b['U' + i]?.scale.setScalar(i < n ? 1 : .001);
     }
+  });
+
+  /* ---------------- Wicks: what a beaten enemy does once your flame is in it ---------------- */
+  let leaps = 0; const GC = ['#ff6a4a', '#a9e2ff', '#f0d23e'];
+  const power = (G, w, d, e) => LTZ.val('wickDmg', d * (1 + G.lv() * .11) * [1.35, .7, .8][w.g] * (G.tier(w) > 0 ? 1.35 : 1) * G.power(w) * (w.el ? 1.35 : 1), w, e);   // for blows that do not go through the shared attack
+  function strike(G, w, e, d) { if (e.gone) return; if (w.g === 0) e.burnT = Math.max(e.burnT || 0, G.S.t + 1.5); const q = G.wickHit(w, e, d); if (q > 0) G.hurtEnemy(e, q, 'lamp'); }
+  const TINT = [[1, .3, .12], [.35, .72, 1], [1, .8, .18]];
+  function waxy(w, e, t) { const c = TINT[e.g], z = 1.5 + .2 * Math.sin(t * 6 + e.ph); for (const m of w.mats || []) if (m.userData.glow) { m.color.setRGB(.7 + c[0] * z, .7 + c[1] * z, .7 + c[2] * z); m.emissive.setRGB(c[0] * 2, c[1] * 2, c[2] * 2); } }   // models with glowing parts take the god's color here
+  const big = (G, e) => e.k === 'boss' || !!G.KINDS[e.k]?.elite || e.k === 'wick' || e.k === 'knight' || e.k === 'thief';
+  /* the seven shared enemies. They walk in several zones, so nothing here may lean on this zone's own state */
+  const SHARED = {
+    shade: {                                                        // cold hands: it takes hold and will not let go
+      hint: 'A Shade Wick holds on to what it touches. Held enemies are slow, and now and then they stop.', flame: 1.45, cd: .75,
+      atk(G, w, e, d) {
+        strike(G, w, e, d); G.fx(e.x, e.y, GC[w.g], 6, 110); if (e.gone || e.k === 'boss') return; const t = G.S.t; e.slow = t + 1.3; w.cl = (w.cl || 0) + 1;
+        if (w.cl % 3 === 0 && !(e.broken > 0)) { e.stun = t + (big(G, e) ? .5 : 1); G.ring(e.x, e.y, e.r + 20, GC[w.g]); G.word(e.x, e.y - 34, 'held', GC[w.g]); }
+      }
+    },
+    spit: {                                                         // its wax splashes
+      hint: 'A Spitter Wick spits from afar, and the wax splashes on everyone close to the one it hits.', flame: 2, cd: 1.25,
+      atk(G, w, e, d) {
+        const a = w.fa, S = G.S; S.shots.push({ x: w.x, y: w.y, vx: Math.cos(a) * 400, vy: Math.sin(a) * 400, t: .95, d: G.wickHit(w, e, d), c: ['255,95,60', '150,215,255', '240,205,50'][w.g], by: 'lamp', burn: w.g === 0, sp1: w, spd: d * .65 });
+        G.fx(w.x + Math.cos(a) * 16, w.y + Math.sin(a) * 16, GC[w.g], 5, 90); G.snd(300, .1, 'square', .015, 190);
+      }
+    },
+    moth: {                                                         // still hungry for light: it eats their shots
+      hint: 'A Moth Wick eats the shots they fire at you, and burns longer for it.', flame: 1.35,
+      step(G, w, dt) {
+        const S = G.S, p = S.p; w.gulp = (w.gulp || 0) - dt; let b = null, bd = 250;
+        for (const q of S.bolts) if (q.t > 0 && Math.abs(q.x - p.x) < 280 && Math.abs(q.y - p.y) < 280) { const d = G.D(q, w); if (d < bd) { bd = d; b = q; } }
+        if (!b) return; const x = b.x + b.vx * .08, y = b.y + b.vy * .08, d = Math.hypot(x - w.x, y - w.y) || 1, v = Math.min(440, d / dt); w.x += (x - w.x) / d * v * dt; w.y += (y - w.y) / d * v * dt; w.fa = Math.atan2(y - w.y, x - w.x);
+        if (bd < w.r + 26 && w.gulp <= 0) { b.t = 0; w.gulp = .14; w.fav = Math.min(100, w.fav + 2.5); w.jab = .2; G.fx(b.x, b.y, GC[w.g], 9, 130); G.ring(b.x, b.y, 24, GC[w.g]); G.snd(760, .09, 'sine', .035, 380); }
+        return true;
+      }
+    },
+    husk: {                                                         // steps in front of you. What gets close is thrown back
+      hint: 'A Husk Wick stands in front of you. It stops their shots, and throws back whatever comes close.', flame: 2, cd: 1.5, dmg: 15,
+      step(G, w, dt, e) {
+        const p = G.S.p; w.wait = (w.wait || 0) + dt; if (!e || G.D(e, p) < 150 || w.wait > 3) return;      // tired of waiting, it goes to them
+        const a = Math.atan2(e.y - p.y, e.x - p.x), x = p.x + Math.cos(a) * 62, y = p.y + Math.sin(a) * 62, d = Math.hypot(x - w.x, y - w.y); if (d > 4) { const v = Math.min(210, d / dt); w.x += (x - w.x) / d * v * dt; w.y += (y - w.y) / d * v * dt; }
+        w.fa = a; return true;
+      },
+      atk(G, w, e, d) {
+        const S = G.S; w.wait = 0; G.ring(w.x, w.y, 92, GC[w.g]); G.fx(w.x, w.y, '#cdb5ac', 12, 170); G.snd(95, .25, 'square', .045, 45); G.shake(.08);
+        for (const q of [...S.en]) if (!q.gone && !(q.safe > 0) && G.D(q, w) < 90 + q.r) { strike(G, w, q, d); if (G.mode !== 'play') return; if (!q.gone && q.k !== 'boss') { const a = Math.atan2(q.y - w.y, q.x - w.x), k = big(G, q) ? 22 : 58; q.x += Math.cos(a) * k; q.y += Math.sin(a) * k; G.push(q); } }
+      }
+    },
+    wick: {                                                         // the Wick-Eater drinks from them now, and shares
+      hint: 'It drinks from them now, and passes the wax to your other Wicks.', flame: 1.5, dmg: 16, cd: .85,
+      atk(G, w, e, d) {
+        const S = G.S; strike(G, w, e, d); G.fx(e.x, e.y, '#f2e2b8', 7, 110); let o = null; for (const l of S.lamps) if (l !== w && l.k !== 'wick' && l.fav < 97 && G.D(l, w) < 520 && (!o || l.fav < o.fav)) o = l;
+        if (!o) return; o.fav = Math.min(100, o.fav + 3.5); S.beams = S.beams || []; S.beams.push({ x: w.x, y: w.y, a: Math.atan2(o.y - w.y, o.x - w.x), len: G.D(o, w), w: 4, t: .22, T: .22 }); w.fed = (w.fed || 0) + 1; if (w.fed % 3 === 1) G.word(o.x, o.y - 30, 'fed', '#f2e2b8'); G.snd(200, .2, 'sine', .03, 330);
+      }
+    },
+    knight: {                                                       // its wax armor covers you as well
+      hint: 'Stay near a Tallow Knight Wick. Every few seconds its armor takes a blow meant for you.', flame: 2.1, dmg: 20,
+      start(G, w) { w.arm = 0; },
+      step(G, w, dt) { w.arm = (w.arm || 0) - dt; const p = G.S.p; if (w.arm <= 0 && G.D(w, p) < 190 && Math.random() < dt * 7) { const a = Math.random() * TAU; G.fx(p.x + Math.cos(a) * 20, p.y + Math.sin(a) * 20, '#f2e2b8', 1, 14); } }
+    },
+    thief: {                                                        // robs them for you: an offering from each, and any armor
+      hint: 'A Thief Wick steals for you. An offering from each one it strikes, and their armor too.', flame: 1.55, dmg: 12,
+      atk(G, w, e, d) {
+        w.back = .45; if (e.shield) { e.shield = false; G.word(e.x, e.y - 50, 'armor stolen', '#ffd28a'); G.fx(e.x, e.y, '#f2e2b8', 26, 160); }
+        if ((e.rob || 0) < (big(G, e) ? 3 : 1)) { e.rob = (e.rob || 0) + 1; G.drop(e.x, e.y, w.g, 1); G.word(e.x, e.y - 30, 'stolen', GC[w.g]); G.snd(900, .08, 'triangle', .03, 1300); }
+        strike(G, w, e, d); G.fx(e.x, e.y, GC[w.g], 6, 120);
+      }
+    }
+  };
+  LTZ.on('hit', (G, s, e) => {                                      // a Spitter Wick's glob lands
+    const w = s.sp1; if (!w) return; s.sp1 = null; G.ring(s.x, s.y, 74, GC[w.g]); G.fx(s.x, s.y, GC[w.g], 12, 170);
+    for (const q of [...G.S.en]) if (q !== e && !q.gone && !(q.safe > 0) && Math.hypot(q.x - s.x, q.y - s.y) < 74 + q.r) { strike(G, w, q, s.spd); if (G.mode !== 'play') return; }
+  });
+  LTZ.mod('taken', (G, d, quiet) => {
+    if (quiet || !(d > 0)) return; const S = G.S, p = S.p, w = S.lamps.find(l => l.k === 'knight' && !(l.arm > 0) && G.D(l, p) < 190); if (!w) return;
+    w.arm = 6; w.fav = Math.max(1, w.fav - 6); G.ring(p.x, p.y, 46, '#f2e2b8'); G.fx(p.x, p.y, '#f2e2b8', 22, 170); G.word(p.x, p.y - 40, 'armored', '#f2e2b8'); G.snd(1200, .08, 'square', .02, 700); return 0;
+  });
+
+  /* ---------------- what the three bosses do about your Wicks ---------------- */
+  const once = (G, k, t, s = 6) => { if (!G.S.seen[k]) { G.S.seen[k] = 1; G.say(t, s); } };
+  const WARE = {
+    /* The Snuffer reaches for one flame. Left alone it loses half its wax. Snuffed by your own hand at that moment, it goes off in his */
+    snuffer: {
+      moves: [{ id: 'reach', min: 0, max: 700, wind: 1.7, cd: [2.5, 4], w: 1.6, anim: 'Cast',
+        if(G, e) { if (e.rcd > 0) return false; let b = null, bd = 460; for (const l of G.S.lamps) { const d = G.D(l, e); if (d < bd) { bd = d; b = l; } } e.rw = b; return !!b; },
+        tele: (e, A) => [{ circle: [A.wx ?? e.rw?.x ?? A.x, A.wy ?? e.rw?.y ?? A.y, 78] }],
+        run(G, e, A) {
+          const x = A.wx ?? A.x, y = A.wy ?? A.y, p = G.S.p; e.rcd = 7; e.rw = null; G.ring(x, y, 78, '#be5a82'); G.fx(x, y, '#5a4a58', 24, 150); G.snd(70, .5, 'square', .07, 35); G.shake(.3);
+          for (const l of [...G.S.lamps]) if (Math.hypot(l.x - x, l.y - y) < 78 + l.r) G.hurtWick(l, 48, 'pinched'); if (Math.hypot(p.x - x, p.y - y) < 78) G.hurt(18 * (1 + G.lv() * .05));
+        } }],
+      tick(G, e, dt) {
+        e.rcd = (e.rcd ?? 3) - dt; const A = e.atk; if (A?.m?.id !== 'reach' || !e.rw) return;
+        if (!G.S.lamps.includes(e.rw)) { if (!(A.t < .5)) e.atk = null; e.rw = null; e.rcd = 3; return; }
+        if (A.t > .5) { A.wx = e.rw.x; A.wy = e.rw.y; } once(G, 'snufReach', 'He reaches for one of your flames. Snuff it yourself while his hand is on it.', 6);
+      }
+    },
+    /* The Ashen Abbot smothers wax with ash, then hides in it. Any Wick that bursts close to him blows it off */
+    abbot: {
+      moves: [{ id: 'ash', min: 0, max: 420, wind: 1.2, cd: [3, 4.5], w: 1.3, anim: 'Cast', if: (G, e) => !(e.veilT > 0) && !(e.vcd > 0), tele: e => [{ circle: [e.x, e.y, 165] }],
+        run(G, e) {
+          const p = G.S.p; e.veilT = 8; e.vcd = 15; G.ring(e.x, e.y, 165, '#b9a9d9'); G.fx(e.x, e.y, '#a79fa6', 40, 260); G.snd(150, .9, 'sine', .07, 60);
+          for (const l of [...G.S.lamps]) if (G.D(l, e) < 165 + l.r) G.hurtWick(l, 18, 'smothered'); if (G.D(p, e) < 165) G.hurt(12 * (1 + G.lv() * .05));
+          once(G, 'abbotAsh', 'Ash closes around him. A Wick bursting close by would blow it away.', 6);
+        } }],
+      tick(G, e, dt) { e.vcd = (e.vcd ?? 4) - dt; e.openT = (e.openT || 0) - dt; if (e.veilT > 0 && (e.veilT -= dt) <= 0) G.fx(e.x, e.y, '#a79fa6', 16, 90); },
+      hurt(G, e, d) { return e.broken > 0 ? d : e.veilT > 0 ? d * .45 : e.openT > 0 ? d * 1.35 : d; }
+    },
+    /* The Kiln-Mother opens her door. The heat eats a Wick's wax and makes it burn bright, and while the door stands open she is soft inside */
+    kiln: {
+      moves: [{ id: 'door', min: 0, max: 460, wind: 1.3, cd: [2.5, 4], w: 1.4, anim: 'Roar', dur: 3, if: (G, e) => !(e.dcd > 0), tele: (e, A) => [{ cone: [e.x, e.y, A.a, 330, .5] }],
+        run(G, e, A) {
+          const S = G.S, s = { cone: [e.x, e.y, A.a, 330, .5] }; e.dcd = 11; e.da = A.a; G.snd(80, .9, 'sawtooth', .07, 40); G.shake(.35); for (let i = 0; i < 7; i++) { const a = A.a + (i / 6 - .5) * .9, d = 90 + (i % 3) * 90; G.fx(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d, i % 2 ? '#ffb04d' : '#ff6a1f', 6, 170); }
+          for (const l of [...S.lamps]) if (G.inShape(s, l, l.r)) { G.hurtWick(l, 16); if (!l.gone) { G.favor(l, Math.max(12, 41 - (l.zeal || 0)), 'stoked'); } }
+          if (G.inShape(s, S.p, 6)) G.hurt(17 * (1 + G.lv() * .05)); once(G, 'kilnDoor', 'Her door stands open. The heat makes your Wicks burn bright. Strike now.', 6);
+        },
+        chan(G, e) { if (Math.random() < .3) G.fx(e.x + Math.cos(e.da) * 50, e.y + Math.sin(e.da) * 50, '#ffb04d', 1, 110); } }],
+      tick(G, e, dt) { e.dcd = (e.dcd ?? 4) - dt; },
+      hurt(G, e, d) { return e.chn && !(e.broken > 0) ? d * 1.4 : d; }
+    }
+  };
+  LTZ.on('wickEnd', (G, w, how) => {
+    if (how !== 'snuff' && how !== 'free') return;
+    for (const e of G.S.en) {
+      if (e.k !== 'boss' || e.gone || e.broken > 0) continue;
+      if (how === 'snuff' && e.rw === w && e.atk?.m?.id === 'reach') { e.atk = null; e.rw = null; e.rcd = 9; e.acd = 1.5; e.stun = G.S.t + 3; G.word(e.x, e.y - 90, 'burned', GC[w.g]); G.ring(e.x, e.y, 130, GC[w.g]); G.fx(e.x, e.y, GC[w.g], 34, 240); G.snd(300, .7, 'sawtooth', .06, 70); G.hurtEnemy(e, 60 * (1 + G.lv() * .1), 'lamp'); return; }
+      if (e.veilT > 0 && G.D(e, w) < 200 + e.r) { e.veilT = 0; e.openT = 5; G.word(e.x, e.y - 90, 'the ash blows away', '#d8cfe8'); G.ring(e.x, e.y, 190, '#d8cfe8'); G.fx(e.x, e.y, '#a79fa6', 40, 320); G.snd(240, .6, 'sine', .07, 700); }
+    }
+  });
+  function bossDraw(e, puffs, heat, t, U) {                               // the ash around the Abbot, the Snuffer's reaching smoke, the light from the kiln's door
+    const x = e.x / U, z = e.y / U;
+    if (e.veilT > 0) { const o = Math.min(1, e.veilT); for (let k = 0; k < 26; k++) { const a = k * 2.4 + t * 1.6, h = (k * .37 + t * .25) % 1; puffs.push({ x: x + Math.cos(a) * 1.35, z: z + .5 + Math.sin(a) * 1.35, y: .4 + h * 4, s: 2.6, o: o * Math.sin(h * Math.PI) }); } }
+    if (e.atk?.m?.id === 'reach' && e.rw) { const w = e.rw, q = 1 - e.atk.t / e.atk.T; for (let k = 0; k < 16; k++) { const f = Math.min(q * 1.6, 1) * k / 15; puffs.push({ x: x + (w.x / U - x) * f, z: z + (w.y / U - z) * f, y: 2.6 - f * 1.3, s: 1.2 + Math.sin(t * 9 + k) * .2, o: 1 }); } }
+    if (e.chn && e.da !== undefined && !(e.broken > 0)) { heat.push({ x: x + Math.cos(e.da) * 1.1, z: z + Math.sin(e.da) * 1.1 + .4, y: 1.7, s: 4.2 + Math.sin(t * 14) * .3, o: .95 }); for (let k = 0; k < 14; k++) { const q = (t * .9 + k / 14) % 1, a = e.da + Math.sin(k * 5) * .4; heat.push({ x: x + Math.cos(a) * (1.4 + q * 6), z: z + Math.sin(a) * (1.4 + q * 6), y: 1.2 - q * .7, s: 1.1 + q * 1.6, o: .7 * Math.sin(q * Math.PI) }); } }
+  }
+  /* the shared kinds and the bosses live in index.html, so they get their parts as soon as the game is there */
+  let dressed = 0;
+  LTZ.on('build', G => {
+    if (dressed || !G?.KINDS) return; dressed = 1; for (const k in SHARED) G.KINDS[k].wick = SHARED[k];
+    const Z = G.ZONES[0]; Object.assign(Z.boss, WARE.snuffer); Object.assign(Z.lairs[0], WARE.abbot); Object.assign(Z.lairs[1], WARE.kiln);
+  });
+
+  /* ---------------- the first lesson: a Shade by Wren's stone, and time enough to learn what to do with it ---------------- */
+  function lesson(G, dt) {
+    const S = G.S, L = S.zs.les, p = S.p; if (!L || S.night !== 1 || S.phase !== 'calm') return; const key = (a, b, c) => G.dev === 'pad' ? b : G.dev === 'touch' ? c : a;
+    if (!S.seen.les) {
+      if (S.seen.wk0 || S.seen.wk1 || S.seen.wk2) { S.seen.les = 1; L.t = 3.5; L.st = 1; return; }
+      const e = L.e; if (e && !e.gone && S.en.includes(e)) { if (e.broken > 0) { L.hold = (L.hold ?? 14) - dt; if (L.hold > 0) e.broken = Math.max(e.broken, 3.6); } return; }   // it waits for you, for a while
+      if (L.n > 3 || (L.t -= dt) > 0) return; const [x, y] = G.snap(P.note[0], P.note[1] + 70, 16), q = G.spawn('shade', { x, y }); if (!q) return; q.x = x; q.y = y; q.roam = 1; q.agro = 1; q.home = { x, y }; L.e = q; L.n++; L.t = 7; L.hold = 14; G.fx(x, y, '#8d868f', 14, 80); return;
+    }
+    if (!L.st) return; L.t -= dt;
+    if (L.st === 1 && L.t <= 0) { L.st = 2; L.t = 6; for (const s of [-1, 1]) { const a = Math.atan2(P.note[1] - p.y, P.note[0] - p.x) + s * .5, [x, y] = G.snap(p.x + Math.cos(a) * 290, p.y + Math.sin(a) * 290, 16), q = G.spawn('shade', { x, y }); if (q) { q.roam = 1; q.agro = 1; q.home = { x, y }; } } }   // something for it to do
+    else if (L.st === 2 && L.t <= 0 && S.lamps.length && S.msgT <= 0) { L.st = 3; L.t = 5; G.say(key('It melts as it fights. Hold E to snuff it for a burst, or let it burn down and go free.', 'It melts as it fights. Hold the left trigger to snuff it for a burst, or let it burn down and go free.', 'It melts as it fights. Hold the snuff button for a burst, or let it burn down and go free.'), 7); }
+    else if (L.st === 3 && L.t <= 0 && S.msgT <= 0) { if (!S.lamps.length) { L.st = 0; return; } if (S.lamps[0].fav < 60) { L.st = 0; G.say(key('F gives a Wick some of your light, and it lasts longer.', 'The altar button gives a Wick some of your light, and it lasts longer.', 'Tithe gives a Wick some of your light, and it lasts longer.'), 6); } }
+  }
+
+  /* ---------------- the vigil: three places around an urn. A Wick that sits down in its god's place burns out in peace ---------------- */
+  function seats(G) {
+    const V = P.vigil; if (!V) return; const S = G.S, k = 'vigil' + (S.cyc || 0), F = S.flags;
+    V.seats.forEach((q, i) => { if ((F[k] || []).includes(i) || S.zs.sit[i]) return; const g = G.GODS[i].n; G.spot({ id: 'seat' + i, x: q.x, y: q.y, r: 58, label: 'offer ' + g + "'s place to a Wick", name: '', h: 1.3, mark: i === 1, use(G) {
+      const S = G.S; let w = null, bd = 300; for (const l of S.lamps) if (l.g === i && l.seat === undefined) { const d = G.D(l, q); if (d < bd) { bd = d; w = l; } }
+      if (!w) return G.say(g + "'s place. Only a Wick with " + g + "'s flame will sit here.", 4);
+      w.seat = i; S.zs.sit[i] = { w, x: w.x, y: w.y }; G.unspot('seat' + i); G.snd(330, .8, 'sine', .05, 247); if (!S.seen.sit) { S.seen.sit = 1; G.say('It sits down, and lets go of the fight.', 4); }
+    } }); });
+  }
+  function vigil(G, dt) {
+    const V = P.vigil, S = G.S, z = S.zs, p = S.p; if (!V) return;
+    if (!S.seen.vigil && S.msgT <= 0 && Math.abs(V.x - p.x) < 300 && Math.abs(V.y - p.y) < 250) { S.seen.vigil = 1; if ((S.flags['vigil' + (S.cyc || 0)] || []).length < 3) G.say('Three places are laid around an urn, a color for each god. No one is sitting.', 6); }
+    for (let i = 0; i < 3; i++) { const s = z.sit[i]; if (!s) continue; const w = s.w, q = V.seats[i]; if (!S.lamps.includes(w)) { z.sit[i] = null; seats(G); continue; }   // lost some other way: the place is free again
+      const d = Math.hypot(q.x - s.x, q.y - s.y), v = Math.min(170, d / dt); if (d > 1) { s.x += (q.x - s.x) / d * v * dt; s.y += (q.y - s.y) / d * v * dt; } w.x = s.x; w.y = s.y; w.tg = null; w.tt = 1; w.cd = 1; w.jab = 0; w.fa = d > 6 ? Math.atan2(q.y - w.y, q.x - w.x) : Math.atan2(V.y - w.y, V.x - w.x); if (d < 6) w.fav = Math.max(.01, w.fav - 22 * dt); }
+  }
+  LTZ.on('wickEnd', (G, w, how) => {
+    const S = G.S, i = w.seat, z = S.zs; if (i === undefined || !z?.sit?.[i] || z.sit[i].w !== w) return; z.sit[i] = null; if (how !== 'free') return seats(G);
+    const V = P.vigil, q = V.seats[i], k = 'vigil' + (S.cyc || 0), L = S.flags[k] = S.flags[k] || []; if (L.includes(i)) return; L.push(i); G.ring(q.x, q.y, 90, GC[i]); G.fx(q.x, q.y, GC[i], 26, 140); G.snd(392 * 2 ** (L.length * 3 / 12), 1.4, 'sine', .07); G.drop(q.x, q.y, i, 8); G.ember(q.x, q.y + 30, 12);
+    if (L.length < 3) return G.say(L.length === 1 ? 'Its flame stays behind in the place it chose.' : 'One place is still empty.', 5);
+    G.shard(V); G.heal(40); G.ring(V.x, V.y, 240, '#ffd28a'); G.fx(V.x, V.y, '#ffd28a', 50, 240); G.snd(523, 1.8, 'sine', .08, 1046); G.say('Three flames, and no one alone. Under the lid of the urn there is a lantern shard.', 7);
   });
 
   /* ---------------- Sister Wren, the last urn, the censers, and the quiet places ---------------- */
@@ -209,7 +419,7 @@
     G.spot({
       id: 'wren1', x: NOTE[0], y: NOTE[1] + 14, r: 72, label: 'read the scratched stone', name: '', h: 1.8, use(G) {
         const F = G.S.flags, first = !F.note1; if (first) { F.note1 = 1; F.wrenNotes = (F.wrenNotes || 0) + 1; G.snd(660, .6, 'sine', .05, 990); }
-        G.ask('Scratched into the stone', '"Hello, whoever wakes next! It is not so bad. Plant a lamp, stay near it, and hum something. I am going down to find where the light goes. I will leave you notes, so you will not be the only one talking. Sister Wren." Under it she has drawn a small bird.',
+        G.ask('Scratched into the stone', '"Hello, whoever wakes next! It is not so bad. The dead here are only cold. When one stumbles, put your flame in it, and walk with it until it goes out. Hum something. I am going down to find where the light goes. I will leave you notes, so you will not be the only one talking. Sister Wren." Under it she has drawn a small bird.',
           [{ b: first ? 'Touch the bird' : 'Go on', t: first ? 'The scratches are still sharp. She was not here long ago.' : 'You know it by heart now.', fn(G) { if (first) { G.heal(15); G.fx(NOTE[0], NOTE[1], '#ffd28a', 18, 110); } } }]);
       }
     });
@@ -260,6 +470,7 @@
       const q = L[(i + 1) % L.length]; G.fx(p.x, p.y, '#8d868f', 20, 120);[p.x, p.y] = G.snap(q.x, q.y + 14, 16); G.push(p); p.inv = Math.max(p.inv, 1); G.fx(p.x, p.y, '#8d868f', 24, 140); G.snd(120, .7, 'sine', .07, 60); G.buzz(200, .4, .3);
       G.say(S.seen.flue ? 'You come out covered in ash.' : 'You come out of another oven, covered in ash. The flues join them all, one after the next.', S.seen.flue ? 2 : 6); S.seen.flue = 1;
     } }));
+    seats(G);
     /* the great kiln: stand beside the mouth, pull, and let the dead walk into it */
     if (P.kiln) G.spot({ id: 'kiln', x: P.kiln.px, y: P.kiln.py, r: 54, label: 'pull the damper', name: '', h: 2.2, mark: false, use(G) { const z = G.S.zs; if (z.kcd > 0) return G.say('The kiln is drawing breath. ' + Math.ceil(z.kcd) + ' more seconds.', 2); breathe(G); } });
   }
@@ -279,7 +490,7 @@
       sites: [{ id: 'walk', r: 325, far: 900, near: 4200 }, { id: 'saints', r: 335, far: 1100 }, { id: 'garden', r: 345, far: 900 }, { id: 'hall', n: 2, r: 250, far: 1300 }], arrange
     },
     decor: [{ m: 'z1drift', n: 40, h: [.28, .6], keep: 150, hug: true }, { m: 'z1drift', n: 12, h: [.2, .34], keep: 170 }, { m: 'z1shards', n: 30, h: [.22, .34], keep: 90 }],
-    enter(G) { const z = G.S.zs; z.br = {}; z.dirty = []; z.fly = []; z.hall = []; z.kcd = 3; z.kon = 0; z.cen = P.censers.map(() => ({ t: 0, cd: 0, k: 0 })); z.vent = P.vents.map((v, i) => ({ t: 2 + (i * 2.7) % 6, on: 0 })); people(G); },
+    enter(G) { const z = G.S.zs; z.br = {}; z.dirty = []; z.fly = []; z.hall = []; z.kcd = 3; z.kon = 0; z.sit = []; z.les = { n: 0, t: 3 }; z.cen = P.censers.map(() => ({ t: 0, cd: 0, k: 0 })); z.vent = P.vents.map((v, i) => ({ t: 2 + (i * 2.7) % 6, on: 0 })); people(G); },
     night(G, n) {                                                   // a few walk in from the dark; the first zone's own mix stays as it was
       const q = G.S.queue; if (n >= 4) for (let i = 0; i < (n >= 6 ? 2 : 1); i++) q.push({ k: 'urncrawler', t: 9 + i * 8 + Math.random() * 6 }); q.sort((a, b) => a.t - b.t);
     },
@@ -299,13 +510,14 @@
         });
         if (moved >= 0) { G.push(p); if (!z.lean) { z.lx = p.x; z.ly = p.y; } z.lean = (z.lean || 0) + dt; if (z.lean > .35) { z.lean = 0; if (hyp(p.x - z.lx, p.y - z.ly) < 16) smash(G, moved); } } else if (z.lean && (z.lean -= dt * .5) < .01) z.lean = 0;   // lean on an urn and it tips over: they never shut you in
         for (const s of S.shots) if (s.by === 'you' && s.t > 0) nearUrns(s.x, s.y, (i, u) => { if (s.t > 0 && Math.abs(s.x - u.x) < 15 && Math.abs(s.y - u.y) < 15) smash(G, i); });
-        if (n === 1 && !S.seen.warm && S.phase === 'calm' && S.msgT <= 0 && alive(z, 0) && hyp(L[0].x - p.x, L[0].y - p.y) < 330) { S.seen.warm = 1; G.say('One of the urns by the wall is glowing. Dash through it.', 6); }
+        if (n === 1 && !S.seen.warm && S.phase === 'calm' && S.msgT <= 0 && !(z.les.e?.broken > 0 && !z.les.e.gone) && alive(z, 0) && hyp(L[0].x - p.x, L[0].y - p.y) < 330) { S.seen.warm = 1; G.say('One of the urns by the wall is glowing. Dash through it.', 6); }
       }
       z.hall.forEach((h, i) => {                                     // a listening hall pays when its guards are beaten. Losing them any other way seals it again
         if (!h || h.done) return; const q = P.halls[i]; if (h.foes.some(e => !e.gone && !S.en.includes(e))) { z.hall[i] = null; people(G); return; }
         if (h.foes.some(e => !e.gone)) return; h.done = 1; S.flags['hall' + (S.cyc || 0) + i] = 1; for (let g = 0; g < 3; g++) G.drop(q.x, q.y + 50, g, 6); G.ember(q.x, q.y + 45, 25); G.ring(q.x, q.y, 170, '#ffd28a'); G.fx(q.x, q.y, '#ffd28a', 40, 220); G.snd(392, 1, 'sine', .08, 784); G.say('The seal opens by itself. It was full of offerings no one ever paid.', 6);
       });
-      for (const f of z.fly) f.t += dt; if (z.fly.length && z.fly[0].t >= z.fly[0].T) z.fly.shift();
+      for (const f of z.fly) f.t += dt; if (z.fly.some(f => f.t >= f.T)) z.fly = z.fly.filter(f => f.t < f.T);
+      lesson(G, dt); vigil(G, dt);
       /* the grates: they glow, then breathe out. From the third night they burn whoever stands on them, the dead too */
       P.vents.forEach(([x, y], i) => {
         if (Math.abs(x - p.x) > 560 || Math.abs(y - p.y) > 460) return; const v = z.vent[i]; v.t -= dt; v.on = Math.max(0, v.on - dt * .8);
@@ -339,11 +551,14 @@
       Q.warm = []; L.forEach((u, i) => { if (!u.warm) return; const s = G3.sprite('#ffb85c', 2, .85), f = G3.flat(add(), .05); s.position.set(u.x / U, 1.15, u.y / U + .35); f.position.x = u.x / U; f.position.z = u.y / U; f.material.color.set('#ffb04d'); f.material.opacity = u.warm === 2 ? .85 : .6; f.scale.set(u.warm === 2 ? 4.2 : 3.2, u.warm === 2 ? 4.2 : 3.2, 1); group.add(s, f); Q.warm.push([i, s, f]); });
       Q.saints = P.saints.map(s => { const g = new T.Group(), f = G3.flame3('#ffc46a', .28), h = G3.sprite('#ffb85c', 2.2, .6); f.position.y = 1.4; h.position.y = 1.4; g.add(f, h); g.position.set(s.x / U, 0, s.y / U); g.visible = false; group.add(g); return g; });
       if (P.halls.length) { group.add(G3.inst('z1urn', P.halls.map(h => ({ x: h.x, y: h.y, h: 1.75, ry: .4 })), true)); Q.seal = P.halls.map(h => { const s = G3.sprite('#ffb04d', 2.6, .5); s.position.set(h.x / U, 1.7, h.y / U); group.add(s); soot(h.x, h.y, 9, .5); return s; }); } else Q.seal = [];
+      Q.vig = []; if (P.vigil) { const V = P.vigil; soot(V.x, V.y, 11, .5); group.add(G3.inst('z1urn', [{ x: V.x, y: V.y, h: 1.5, ry: .4 }], true));
+        Q.vig = V.seats.map((k, i) => { const c = GC[i], g = new T.Group(), f = G3.flame3(c, .42), h = G3.sprite(c, 2.4, .6), a = add(), d = G3.flat(a, .05); a.color.set(c); f.position.y = .5; h.position.y = .5; d.scale.set(2.5, 2.5, 1); g.position.set(k.x / U, 0, k.y / U); d.position.set(k.x / U, .05, k.y / U); g.add(f, h); g.visible = false; const e = G3.sprite(c, 1.1, .7); e.position.set(k.x / U, .18, k.y / U); group.add(g, d, e); return { g, f, d }; }); }
       if (P.garden) soot(P.garden.x, P.garden.y, 15, .6);
       if (P.well) { const s = Q.well = G3.sprite('#8fc4ff', 1.7, .45); s.position.set(P.well.x / U, .75, P.well.y / U); group.add(s); }
       if (P.kiln) { const k = P.kiln, s = Q.kiln = G3.sprite('#ff7a26', 3, .6), f = Q.kfloor = G3.flat(add(), .05); s.position.set(k.mx / U, .85, k.my / U); f.position.x = (k.mx + Math.cos(k.a) * 50) / U; f.position.z = (k.my + Math.sin(k.a) * 50) / U; f.scale.set(7, 7, 1); group.add(s, f); soot(k.mx, k.my, 13, .7); } else Q.kiln = null;
       if (P.last) { const f = G3.flat(new T.MeshBasicMaterial({ map: G3.halo, color: '#8fc4ff', transparent: true, opacity: .32, depthWrite: false, blending: T.AdditiveBlending }), .05); f.position.x = P.last[0] / U; f.position.z = P.last[1] / U; f.scale.set(1.7, 1.7, 1); group.add(f); }
       Q.puff = Q.puff || G3.pool(() => new T.Sprite(new T.SpriteMaterial({ map: G3.halo, color: '#b9a7a0', transparent: true, opacity: .2, depthWrite: false })));
+      Q.heat = Q.heat || G3.pool(() => new T.Sprite(new T.SpriteMaterial({ map: G3.halo, color: '#ff8a2e', transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending })));
       Q.fly = Q.fly || G3.pool(() => G3.prop('z1urn', .85));
       const nt = G3.prop('z1note', 1.5); if (nt) { nt.position.set(P.note[0] / U, 0, P.note[1] / U); nt.rotation.y = -.2; const s = G3.sprite('#ffb85c', 1.3, .5); s.position.set(-.45, .42, .42); nt.add(s); group.add(nt); }
     },
@@ -353,7 +568,7 @@
       if (Q.of !== z) { Q.of = z; z.dirty.length = 0; Q.at.forEach((q, i) => show(i)); }     // a new visit: every urn stands again
       if (z.dirty.length) { z.dirty.forEach(show); z.dirty.length = 0; }                    // hide the broken, show their shards
       if (z.nest) for (const i of z.nest) { const u = Q.urns[i], q = Q.at[i]; if (!q.u || !by(u.x, u.y, 520, 420)) continue; Q.mt.copy(q.um).multiply(Q.rt.makeRotationZ(Math.sin(t * 1.7 + i) > .15 ? Math.sin(t * 46 + i) * .09 : 0)); q.u.setMatrixAt(q.ui, Q.mt); q.u.instanceMatrix.needsUpdate = true; }   // the tell: a listening urn shivers now and then
-      const puffs = [];
+      const puffs = [], heat = [];
       Q.vg.forEach((f, i) => {
         const [x, y] = P.vents[i], v = z.vent[i]; if (!(f.visible = by(x, y))) return; const on = Math.min(1, v.on), s = 1 + on * .7; f.material.opacity = .16 + .05 * Math.sin(t * 2 + i) + on * .75; f.scale.set(s, s, 1);
         if (v.on > .1) for (let k = 0; k < 3; k++) { const q = (t * .6 + k / 3) % 1; puffs.push({ x: x / U + Math.sin(k * 4 + t) * .2, z: y / U, y: .3 + q * 1.8, s: .7 + q * 1.3, o: Math.min(.3, v.on * .3) * Math.sin(q * Math.PI) }); }
@@ -366,10 +581,13 @@
       const F = S.flags, cyc = S.cyc || 0, got = F['warm' + cyc], lit = F['saints' + cyc];
       for (const [i, s, f] of Q.warm) if (s.visible = f.visible = !z.br[i] && !got?.includes(i)) s.scale.setScalar((i ? 2 : 2.8) + Math.sin(t * 2.2 + i) * .35);
       Q.saints.forEach((g, i) => { if (g.visible = !!lit?.includes(i)) g.children[0].scale.set(.28, .28 * (1 + Math.sin(t * 9 + i * 2) * .14), .28); });
+      const sat = F['vigil' + cyc] || []; Q.vig.forEach((v, i) => { v.g.visible = sat.includes(i); v.f.scale.set(.42, .42 * (1 + Math.sin(t * 9 + i * 2) * .14), .42); v.d.material.opacity = sat.includes(i) ? 1 : .8 + .2 * Math.sin(t * 2 + i * 2); });
+      for (const e of S.en) if (e.k === 'boss' && !e.gone) bossDraw(e, puffs, heat, t, U);
       Q.seal.forEach((s, i) => { s.visible = !F['hall' + cyc + i]; s.scale.setScalar(2.4 + Math.sin(t * 1.4 + i) * .35); });
       if (Q.well) Q.well.scale.setScalar((F['well' + cyc] ? 3 : 1.7) + Math.sin(t * 1.1) * .2);
       if (Q.kiln && P.kiln) { const k = P.kiln, on = Math.min(1, z.kon); Q.kiln.scale.setScalar(2.6 + Math.sin(t * 7) * .12 + on * 3); Q.kfloor.material.opacity = .4 + Math.sin(t * 5) * .04 + on * .5; if (on > .05 && by(k.x, k.y)) for (let i = 0; i < 9; i++) { const q = (t * 1.1 + i / 9) % 1; puffs.push({ x: (k.mx + Math.cos(k.a) * q * 380) / U, z: (k.my + Math.sin(k.a) * q * 380) / U, y: .8 + q * .5, s: 1 + q * 2.2, o: on * .35 * Math.sin(q * Math.PI) }); } }
       Q.puff(puffs, (m, q) => { m.position.set(q.x, q.y, q.z); m.scale.set(q.s, q.s, 1); m.material.opacity = q.o; });
+      Q.heat(heat, (m, q) => { m.position.set(q.x, q.y, q.z); m.scale.set(q.s, q.s, 1); m.material.opacity = q.o; });
       Q.fly(z.fly, (m, f) => { const k = Math.min(1, f.t / f.T); m.position.set((f.x0 + (f.x1 - f.x0) * k) / U, 2.9 * (1 - k) + Math.sin(k * Math.PI) * 2.6, (f.y0 + (f.y1 - f.y0) * k) / U); m.rotation.set(k * 7, 0, k * 3); });
     }
   });
@@ -386,7 +604,7 @@
   const BETS = [
     { k: 'spare', g: 1, n: 'Wager on mercy', t: q => 'Beat ' + q + ' of them tonight and let them walk away.', need: S => Math.min(8, 4 + (S.night > 3 ? 1 : 0) + (S.zone / 2 | 0)) },
     { k: 'kill', g: 0, n: 'Wager on slaughter', t: q => 'Kill ' + q + ' of them tonight.', need: S => Math.min(26, Math.round((6 + S.night * 5 + S.zone * 3) * .6)) },
-    { k: 'lamp', g: 2, n: 'Wager on your lamps', t: () => 'Hold at least two lamps, and lose none of them tonight.', need: () => 2 },
+    { k: 'free', g: 2, n: 'Wager on your Wicks', t: q => 'Let ' + q + ' of your Wicks burn all the way down tonight, and go free.', need: S => S.night > 4 || S.zone > 2 ? 3 : 2 },
     { k: 'hurt', g: 2, n: 'Wager on your skin', t: q => 'Be struck no more than ' + q + ' times tonight.', need: () => 4, shard: 1 }];
   let man = null, asked = 0;
   function roll(G) {                                                // the same run always finds him in the same places
@@ -396,7 +614,7 @@
     const Z = G.ZONES[S.zone], far = a => Math.hypot(a[0] - S.p.x, a[1] - S.p.y), A = [...Z.altars].sort((a, b) => far(a) - far(b)).slice(0, 3), a = A[hash(k, w, 9) * A.length | 0];
     for (let i = 0; i < 60; i++) {
       const an = .3 + i * .7, d = 175 + i * 3, x = a[0] + Math.cos(an) * d, y = a[1] + Math.sin(an) * d, off = (q, r) => Math.hypot(x - q[0], y - q[1]) < r;
-      if (G.clear(x, y) < 56 || G.clear(x, y + 60) < 20 || !G.M.canReach(x, y + 70, 1) || !G.sees({ x: a[0], y: a[1] }, { x, y }, 14) || G.COLS.some(c => off([c.x, c.y], c.r + 62)) || Z.chests.some(c => off(c, 130)) || Z.altars.some(c => off(c, 150)) || Z.lairs.some(l => off(l.at, 330)) || S.spots.some(s => off([s.x, s.y], 130)) || S.lamps.some(l => off([l.x, l.y], 70))) continue;
+      if (G.clear(x, y) < 56 || G.clear(x, y + 60) < 20 || !G.M.canReach(x, y + 70, 1) || !G.sees({ x: a[0], y: a[1] }, { x, y }, 14) || G.COLS.some(c => off([c.x, c.y], c.r + 62)) || Z.chests.some(c => off(c, 130)) || Z.altars.some(c => off(c, 150)) || Z.lairs.some(l => off(l.at, 330)) || S.spots.some(s => off([s.x, s.y], 130))) continue;
       const ns = a[1] < G.WH * .33 ? 'north' : a[1] > G.WH * .66 ? 'south' : '', ew = a[0] < G.WW * .33 ? 'west' : a[0] > G.WW * .66 ? 'east' : '';
       Object.assign(ty, { on: 1, x: Math.round(x), y: Math.round(y), new: 1, dir: ns + ew || 'center', by: Z.altNames?.[Z.altars.indexOf(a)] || '' }); F.tyMet = 1; return;
     }
@@ -415,23 +633,24 @@
   }
   function settle(G) {
     const S = G.S, F = S.flags, b = F.bet; if (!b || !b.on || b.key === key(S)) return; F.bet = null;
-    const ok = !b.fail && (b.k === 'lamp' ? b.peak >= b.need && b.len >= b.peak : b.k === 'hurt' ? b.c <= b.need : b.c >= b.need);
+    if (b.k === 'lamp') { S.cur[b.g] += Math.round(b.pay / 3); return; }   // a wager on planted lamps, from an older save: he hands the stake back
+    const ok = !b.fail && (b.k === 'hurt' ? b.c <= b.need : b.c >= b.need);
     if (!ok) return G.say('In the ledger, a line is ruled off. The Tallyman keeps your stake.', 7);
     if (b.shard) { F['tyShard' + b.z] = 1; window.__lt?.shard?.({ x: S.p.x, y: S.p.y }); G.say('The wager is paid. A lantern shard lies on the page where your name was.', 7); }
     else { S.cur[b.g] += b.pay; G.say('The wager is paid: ' + b.pay + ' ' + CUR[b.g] + ', counted twice.', 7); }
   }
   const bet = S => { const b = S.flags.bet; return b && b.on && b.key === key(S) && S.phase === 'night' ? b : null; };
   const met = (G, k) => { const b = bet(G.S); if (b?.k === k && ++b.c === b.need) G.say('Somewhere, a pen makes a small mark. The wager is met.', 4); };
-  LTZ.on('night', G => { const b = G.S.flags.bet; G.unspot('tally'); if (!b || b.key !== key(G.S)) return; if (b.on) b.fail = 1; b.on = 1; b.c = 0; b.peak = b.len = G.S.lamps.length; });
+  LTZ.on('night', G => { const b = G.S.flags.bet; G.unspot('tally'); if (!b || b.key !== key(G.S)) return; if (b.on) b.fail = 1; b.on = 1; b.c = 0; });
   LTZ.on('dawn', settle); LTZ.on('enter', settle);
-  LTZ.on('kill', G => met(G, 'kill')); LTZ.on('spare', G => met(G, 'spare'));
-  LTZ.on('hurt', G => { const b = bet(G.S); if (b?.k === 'hurt' && ++b.c === b.need + 1) G.say('Somewhere, a line is ruled off. The wager is lost.', 4); });
+  LTZ.on('kill', G => met(G, 'kill')); LTZ.on('spare', G => met(G, 'spare')); LTZ.on('wickEnd', (G, w, how) => { if (how === 'free' && G.mode === 'play') met(G, 'free'); });
+  LTZ.on('hurt', (G, d) => { const b = d > 0 && bet(G.S); if (b?.k === 'hurt' && ++b.c === b.need + 1) G.say('Somewhere, a line is ruled off. The wager is lost.', 4); });
   LTZ.mod('maxLight', (G, v) => G?.S?.flags?.lien === undefined || G.S.flags.lien !== key(G.S) ? v : Math.max(40, v - 20));
   const pardon = G => { const S = G.S, p = S.p; S.flags.pardon = 0; p.light = G.maxL() * .5; p.inv = 2; G.ring(p.x, p.y, 200, '#ffd28a'); G.fx(p.x, p.y, '#ffd28a', 40, 260); G.snd(196, 1.2, 'sine', .1, 784); G.say('Your light goes out. In the ledger, the line says it did not.', 6); };
   LTZ.mod('taken', (G, d) => { if (G.S.flags.pardon && d >= G.S.p.light) { pardon(G); return 0; } });
   LTZ.mod('drain', (G, v) => { if (G.S.flags.pardon && G.S.p.light < 1) { pardon(G); return 0; } });
   LTZ.on('step', (G, dt) => {
-    const S = G.S, F = S.flags, b = bet(S); if (b) { b.len = S.lamps.length; b.peak = Math.max(b.peak || 0, b.len); }
+    const S = G.S, F = S.flags;
     if (S.phase !== 'calm') return; if (F.ty?.k !== key(S)) roll(G);
     const y = F.ty; if (!y.on) return;
     if (!window.MODELS?.z1tally && !asked) { asked = 1; const s = document.createElement('script'); s.src = 'models/z1/z1tally.js'; s.async = true; document.head.append(s); }

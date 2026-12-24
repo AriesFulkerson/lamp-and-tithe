@@ -79,7 +79,7 @@ function foeKit(T){
   /* a hit flashes the body white, a broken foe goes pale */
   const hit=e.hit>0?1:0;w.fl=Math.max(hit,(w.fl||0)-dt*8);
   for(const m of w.mats){if(m.userData.glow){m.color.copy(br?pale:white);const q=1+w.fl*5;m.emissive.setRGB(q,q,q);continue}if(!m.map){m.emissiveIntensity=1+w.fl*2;continue}m.color.copy(br?pale:white);tmp.copy(dim);if(w.shield){w.wx=(w.wx||0)+((w.shield.visible&&!br?1:0)-(w.wx||0))*Math.min(1,dt*4);tmp.lerp(wax,w.wx*(.8+.2*Math.sin((o.t||0)*3)))}m.emissive.copy(tmp.lerp(white,w.fl*.85+(br?.12:0)))}
-  const x=v.position.x,z=v.position.z,sp=w.px==null?0:Math.hypot(x-w.px,z-w.pz)/Math.max(dt,1e-3);w.px=x;w.pz=z;w.spd=(w.spd||0)+(sp-(w.spd||0))*Math.min(1,dt*6);
+  const x=e.wk?e.x/40:v.position.x,z=e.wk?e.y/40:v.position.z,sp=w.px==null?0:Math.hypot(x-w.px,z-w.pz)/Math.max(dt,1e-3);w.px=x;w.pz=z;w.spd=(w.spd||0)+(sp-(w.spd||0))*Math.min(1,dt*6);
   if(w.S){const S=w.S;S.u.uT.value=o.t+(e.ph||0);if(w.df){const d=w.df;w.body.position.y=(d.hover||0)+o.bob*(d.hover?.12:.03);w.body.rotation.z=o.bob*.05;S.u.uF.value=Math.sin(e.ph*3.2)*.75+.15;if(d.pose)try{d.pose(v,e,o,w)}catch(x){}return}
    if(e.k==='moth'){w.body.position.y=1.1+o.bob*.16;S.u.uF.value=Math.sin(e.ph*3.2)*.75+.15;w.body.rotation.x=.12}
    else if(e.k==='wick'){/* floats; each gulp from a lamp swells the belly and tips the mouth down */

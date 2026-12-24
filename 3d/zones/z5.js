@@ -1,7 +1,8 @@
 /* Zone 5: The Penitent Forge (index 4). Korr's prison-forge: iron, chains, anvils, slow channels of molten metal, gold light on black stone.
    Its own things: metal channels that burn whoever steps in them, a wind when the forge breathes (gone once The Bellows is beaten),
    anvils to strike, cages to open, a blind smith, Wren's note, and a count of the blows you take. Also vaults behind a ring of metal
-   with a wheel to cool it, quenching troughs, walls of tally strokes, circles of people who count, and heaps to search.
+   with a wheel to cool it, quenching troughs, walls of tally strokes, circles of people who count, heaps to search,
+   and the weighing plate, which only sinks under someone who burns.
    The map, and with it the way the metal runs, is new in every run: see arrange. */
 (() => {
   const Z = 4, U = 40, TAU = Math.PI * 2, WW = 9200, WH = 6300, hyp = Math.hypot, ang = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
@@ -11,7 +12,7 @@
   const HW = 21, GS = 10, GW = Math.ceil(WW / GS), GH = Math.ceil(WH / GS); // HW: half width of the metal in px. GS: cell size of the "where is the metal" picture
   const grid = new Uint8Array(GW * GH); // 0 none, 1 metal, 2 metal under a grate, 4+i the moat of vault i
   const POT = { x: 0, y: 0 }, SMITH = [0, 0], WREN = [0, 0];
-  let CH = [], GR = [], RING = [], DOTS = [], ALT = [], LAIR = [], ANV = [], CAGE = [], TALLY = [], CIRC = [], TROUGH = [], HEAP = [], VAULT = [], CAPT = [], DEC = {}, SOL = [];
+  let CH = [], GR = [], RING = [], DOTS = [], ALT = [], LAIR = [], ANV = [], CAGE = [], TALLY = [], CIRC = [], TROUGH = [], HEAP = [], VAULT = [], CAPT = [], WEI = [], DEC = {}, SOL = [];
   const cellAt = (x, y) => x > 0 && y > 0 && x < WW && y < WH ? grid[(y / GS | 0) * GW + (x / GS | 0)] : 0;
   const inMetal = (x, y) => { const v = cellAt(x, y); if (v < 4) return v === 1; const z = LTZ.api?.S?.zs; return !(z?.cool?.[v - 4] > z?.t); };
   const each = (x, y, r, f) => { for (let gy = Math.max(0, (y - r) / GS | 0); gy <= Math.min(GH - 1, (y + r) / GS | 0); gy++) for (let gx = Math.max(0, (x - r) / GS | 0); gx <= Math.min(GW - 1, (x + r) / GS | 0); gx++) f(gy * GW + gx, (gx + .5) * GS, (gy + .5) * GS); };
@@ -85,7 +86,7 @@
   }
 
   function arrange(M) {
-    CH = []; GR = []; RING = []; DOTS = []; ANV = []; CAGE = []; TALLY = []; CIRC = []; TROUGH = []; HEAP = []; VAULT = []; CAPT = []; DEC = { z5chains: [], z5ingots: [], z5nails: [] }; grid.fill(0);
+    CH = []; GR = []; RING = []; DOTS = []; ANV = []; CAGE = []; TALLY = []; CIRC = []; TROUGH = []; HEAP = []; VAULT = []; CAPT = []; WEI = []; DEC = { z5chains: [], z5ingots: [], z5nails: [] }; grid.fill(0);
     ALT = M.altars; LAIR = M.lairs; SOL = M.solids; const r = M.r, rr = M.rr, rooms = M.nodes.filter(q => q.kind === 'room'), pot = M.sites.pot[0], sm = M.sites.smith[0], wr = M.sites.wren[0];
     for (let i = rooms.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0;[rooms[i], rooms[j]] = [rooms[j], rooms[i]]; }
     Object.assign(POT, { x: Math.round(pot.x), y: Math.round(pot.y) }); SMITH[0] = Math.round(sm.x); SMITH[1] = Math.round(sm.y - 50);
@@ -142,16 +143,19 @@
       tally(q) { corners(q, 2.3); some(q, 60, (x, y) => { if (![-32, 0, 32].every(u => fits(x + u, y, 20, 46))) return false; for (const u of [-32, 0, 32]) S({ x: x + u, y, r: 20, hide: true }); S({ x, y, r: 20, m: 'z5wall', h: 2.5, ry: 0 }); TALLY.push([x, y]); mark(x, y + 54, 'tally'); M.keep.push([x, y, 100]); for (let k = 0; k < 5; k++) dec('z5nails', x + rr(-90, 90), y + rr(10, 60), .5 + r() * .4); return true; }, 60); },
       circle(q) { corners(q); some(q, 150, (x, y) => { if (!dry(x, y, 170) || !clearOfGrates(x, y, 230) || !M.free(x, y, 130, 10)) return false; for (let k = 0; k < 7; k++) { if (k === 2) continue; const a = k / 7 * TAU - .22, X = x + Math.cos(a) * 104, Y = y + Math.sin(a) * 92; S({ x: X, y: Y, r: 19, hide: true }); CAPT.push({ x: X, y: Y, h: 1.2, ry: face(a + Math.PI) }); } CIRC.push([x, y]); mark(x, y, 'circle'); M.keep.push([x, y, 135]); return true; }, 60, .5); },
       quench(q) { some(q, 80, trough, 60); stack(q, 2); corners(q, 2.4); some(q, 40, anvil); },
+      /* an iron plate, a post beside it, and a cage hanging from the same chain */
+      weigh(q, late) { if (WEI.length) return; if (!some(q, 120, (x, y) => { if (!dry(x, y, 150) || !clearOfGrates(x, y, 200) || !M.free(x, y, 120, 20) || !fits(x + 62, y - 92, 25, 20) || !fits(x + 140, y - 62, 33, 14)) return false; S({ x: x + 62, y: y - 92, r: 25, m: 'z5pillar', h: 4.4, ry: 0 }); S({ x: x + 140, y: y - 62, r: 33, hide: true }); WEI.push({ x, y, cx: x + 140, cy: y - 62, px: x + 62, py: y - 92 }); mark(x, y, 'weigh'); M.keep.push([x, y, 135]); return true; }, 70, .55)) return late || THEME.row(q); corners(q); for (let k = 0; k < 4; k++) dec('z5chains', q.x + rr(-160, 160), q.y + rr(-130, 130), .36); },
       stock(q) { for (const u of [-1, 0, 1]) for (const v of [-1, 1]) put(q.x + u * 150, q.y + v * 95, 40, 'z5ingots', .9 + r() * .3, r() < .5 ? 0 : Math.PI / 2, 40); corners(q); stack(q, 3); },
       cells(q) { corners(q); const a = r() * TAU; for (let k = 0; k < 6; k++) { const [x, y] = edge(q, a + k * TAU / 6, 34); if (put(x, y, 33, 'z5cage', 2.2 + r() * .5, face(inward(x, y)) + rr(-.2, .2))) dec('z5chains', x + Math.cos(inward(x, y)) * 60, y + Math.sin(inward(x, y)) * 60, .34); } },
       pillars(q) { for (const u of [-1.5, -.5, .5, 1.5]) for (const v of [-1, 1]) put(q.x + u * 150, q.y + v * 110, 25, 'z5pillar', 2.6 + r() * .9); for (let k = 0; k < 5; k++) dec('z5chains', q.x + rr(-180, 180), q.y + rr(-150, 150), .38); some(q, 40, anvil); }
     };
-    const PLAN = ['tally', 'circle', 'quench', 'row', 'cells', 'tally', 'circle', 'quench', 'stock', 'row', 'pillars', 'quench', 'tally', 'cells', 'row', 'stock', 'quench', 'pillars', 'cells', 'row'];
+    const PLAN = ['tally', 'circle', 'quench', 'weigh', 'cells', 'tally', 'circle', 'quench', 'stock', 'row', 'pillars', 'quench', 'tally', 'cells', 'row', 'stock', 'quench', 'pillars', 'cells', 'row'];
     rooms.forEach((q, i) => { THEME[PLAN[i % PLAN.length]](q); });
     M.nodes.filter(q => q.kind === 'altar').forEach((q, i) => { corners(q, 2.8); if (i && i % 2 === 0) stack(q, 2); });
     for (const q of M.nodes) if (q.kind === 'chest') { const [x, y] = edge(q, q.a + Math.PI * .6, 40); put(x, y, 33, 'z5cage', 2.3, face(q.a), 20); for (let k = 0; k < 3; k++) dec('z5chains', q.x + rr(-110, 110), q.y + rr(-100, 100), .34); }
     /* what the halls were too full for goes somewhere else */
     for (const q of [...rooms].sort((a, b) => b.r - a.r)) if (CIRC.length < 2) THEME.circle(q);
+    for (const q of [...rooms].sort((a, b) => b.r - a.r)) if (!WEI.length) THEME.weigh(q, 1);
     for (let i = 0; i < 40 && TROUGH.length < 5; i++) { const p = M.pick(70, { gap: 40 }); if (p) trough(Math.round(p[0]), Math.round(p[1])); }
     for (let i = 0; i < 80 && ANV.length < 11; i++) { const p = M.pick(40, { gap: 60, away: 500 }); if (p && !ANV.some(a => hyp(a[0] - p[0], a[1] - p[1]) < 800)) anvil(Math.round(p[0]), Math.round(p[1])); }
     /* ---- heaps of scrap along the ways, worth a look ---- */
@@ -173,8 +177,8 @@
   };
 
   /* ---------- chains: thrown, pulling, or holding something ---------- */
-  let pull = null, thr = [], tether = null, linkM = null, wind = null, streaks = [], cageFx = null;
-  const clearAll = () => { pull = null; thr = []; wind = null; streaks = []; cageFx = null; };
+  let pull = null, thr = [], drag = [], lock = null, tether = null, linkM = null, wind = null, streaks = [], cageFx = null;
+  const clearAll = () => { pull = null; thr = []; drag = []; lock = null; wind = null; streaks = []; cageFx = null; };
   LTZ.on('enter', () => { clearAll(); }); LTZ.on('night', clearAll);
   const safe = G => { const p = G.S.p; return p.dash > 0 || p.inv > 0 || G.S.ward > 0; };
   const scale = G => 1 + G.lv() * .03;
@@ -193,6 +197,9 @@
 
   LTZ.on('step', (G, dt) => {
     if (thr.length) { for (const c of thr) c.t -= dt; thr = thr.filter(c => c.t > 0); }
+    for (const w of G.S.lamps) if (w.temp > 0) { w.temp -= dt; if (Math.random() < dt * 12) G.fx(w.x + G.rnd(-12, 12), w.y + G.rnd(-10, 6), '#ffd87a', 1, 60); }
+    /* what a Chained Wick has on its hook comes to it, through whatever lies between */
+    if (drag.length) { for (const q of drag) { const { e, w } = q, d = G.D(e, w); q.t -= dt; if (e.gone || w.gone || q.t <= 0 || d < e.r + w.r + 8) { q.t = 0; continue; } e.stun = Math.max(e.stun || 0, G.S.t + .7); e.z5k = .8; shove(G, e, ang(e, w), Math.min(d - e.r - w.r - 6, 430 * dt)); } drag = drag.filter(q => q.t > 0); }
     if (!pull) return;
     const p = G.S.p, e = pull.e, d = G.D(p, e); pull.t -= dt;
     if (p.dash > 0) { G.word(p.x, p.y - 30, 'broke free', '#ffe0a0'); G.snd(900, .15, 'square', .03, 300); G.fx((p.x + e.x) / 2, (p.y + e.y) / 2, '#cdb5ac', 10, 140); pull = null; }
@@ -209,6 +216,10 @@
   LTZ.on('draw', (G, G3, t) => {
     const segs = [], S = G.S, p = S.p;
     for (const e of S.en) if (e.cw > 0) segs.push([e.x, e.y, 1.5, e.x + Math.cos(t * 13) * 46, e.y + Math.sin(t * 13) * 46, 1.7, 0]);
+    for (const w of S.lamps) { if (w.cw > 0) segs.push([w.x, w.y, 1.5, w.x + Math.cos(t * 13) * 46, w.y + Math.sin(t * 13) * 46, 1.7, 0]); if (w.k === 'penitent' && w.ps === 'pray') segs.push([w.x, w.y, 1.5, p.x, p.y, .9, .25]); }
+    for (const q of drag) segs.push([q.w.x, q.w.y, 1.2, q.e.x, q.e.y, .9, .03]);
+    for (const e of S.en) if (e.k === 'boss' && !e.gone && e.chn?.m.id === 'take') for (const w of e.chn.A.L || []) segs.push([e.x, e.y, 2.6, w.x, w.y, 1, .3]);
+    if (S.zone === Z) for (const v of WEI) if (hyp(v.x - p.x, v.y - p.y) < 1000) { const h = hang(S); segs.push([v.px, v.py, 4.5, v.cx, v.cy, 4.7, .1], [v.cx, v.cy, 4.7, v.cx, v.cy, h + 2.3, 0], [v.px, v.py, 4.5, v.x + 34, v.y - 20, .2, .05]); }
     for (const c of thr) { const q = 1 - c.t / c.T, k = q < .3 ? q / .3 : 1 - (q - .3) / .7 * .9, L = c.L * k; segs.push([c.x, c.y, c.h, c.x + Math.cos(c.a) * L, c.y + Math.sin(c.a) * L, .5, .1]); }
     if (pull) segs.push([pull.e.x, pull.e.y, 1.3, p.x, p.y, .9, .05]);
     if (tether && S.zone === Z) { const e = S.en.find(q => q.k === 'boss' && q.b?.n === 'The Bellows' && !q.gone); if (e) for (const q of tether) segs.push([q.x, q.y, 2.5, e.x, e.y, 2.3, Math.max(.1, 1.7 - hyp(q.x - e.x, q.y - e.y) / 300)]); }
@@ -224,6 +235,13 @@
   /* ---------- who lives here ---------- */
   /* our own motions on top of the walking the game plays: v.u.force names one that wins */
   function forceable(v) { const w = v.u; if (!w.play || w.z5) return; w.z5 = 1; const p0 = w.play; w.play = (n, f, once) => w.force && w.R.act[w.force] ? p0(w.force, f, w.once) : p0(n, f, once); }
+
+  /* what a blow of this Wick is worth: the same sum the game uses for a plain one */
+  const wdmg = (G, w, e, base) => G.wickHit(w, e, LTZ.val('wickDmg', base * (1 + G.lv() * .11) * [1.35, .7, .8][w.g] * (G.tier(w) > 0 ? 1.35 : 1) * G.power(w) * (w.el ? 1.35 : 1), w, e));
+  const strikeBy = (G, w, e, d) => { if (w.g === 0) e.burnT = Math.max(e.burnT || 0, G.S.t + 1.5); const q = wdmg(G, w, e, d); if (q > 0) G.hurtEnemy(e, q, 'lamp'); };
+  const foeOk = (G, e) => !e.gone && !e.hid && !(e.broken > 0) && !(e.safe > 0) && e.born > .4 && !(e.roam && !e.agro);
+  const temper = (G, w, t) => { w.temp = Math.max(w.temp || 0, t); w.grit = Math.min(100, (w.grit || 0) + 25); G.ring(w.x, w.y, 60, GOLD); G.fx(w.x, w.y, '#ffd87a', 14, 150); };
+  LTZ.mod('wickDmg', (G, v, w) => w.temp > 0 ? v * 1.35 : v);
 
   LTZ.kind('chained', {
     name: 'Chained', hp: 58, sp: 84, dmg: 10, r: 16, em: 8, model: 'z5chained', h: 2.15, walk: 1.5, near: 26,
@@ -241,6 +259,26 @@
       } });
       return true;
     },
+    /* its Wick throws the same hook, at whoever stands farthest off, and drags them in */
+    wick: {
+      hint: 'A Chained Wick hooks whoever stands farthest off and drags them to it. Through molten metal, if there is any in the way.', flame: 2.15,
+      start(G, w) { w.cw = 0; w.rest = 0; w.hk = .6; },
+      step(G, w, dt) {
+        const p = G.S.p; w.hk = (w.hk ?? 1) - dt;
+        if (w.cw > 0) {
+          const e = w.he; if (!e || !foeOk(G, e)) { w.cw = 0; w.he = null; w.hk = .5; return; }
+          w.fa = ang(w, e); w.cw -= dt; if (w.cw > 0) return true;
+          w.cw = 0; w.he = null; w.rest = .35; w.hk = 3.4; w.jab = .25; const d = G.D(w, e); if (d > 400 || !G.sees(w, e, 2)) return true;
+          chainFx(w.x, w.y, w.fa, d, 1.3); G.snd(260, .2, 'square', .03, 520); G.fx(e.x, e.y, G.GODS[w.g].c, 10, 140);
+          strikeBy(G, w, e, 15); if (e.gone || e.k === 'boss' || G.mode !== 'play') return true;
+          drag.push({ e, w, t: e.r > 22 ? .4 : .85 }); return true;
+        }
+        if (w.rest > 0) { w.rest -= dt; return true; }
+        if (w.hk > 0) return;
+        let b = null, bs = 0; for (const e of G.S.en) { if (!foeOk(G, e) || G.D(e, p) > 430 + e.r) continue; const d = G.D(e, w); if (d > 340 + e.r || d < 90 + e.r || drag.some(q => q.e === e)) continue; const s = e.k === 'boss' ? 1 : d + (e.k === 'spit' ? 150 : 0); if (s > bs && G.sees(w, e, 2)) { bs = s; b = e; } }
+        if (!b) { w.hk = .3; return; } w.he = b; w.cw = .5; G.snd(420, .4, 'triangle', .02, 700); return true;
+      }
+    },
     look(G3, v) { forceable(v); },
     pose(v, e, o, w) { w.force = !(e.broken > 0) && (e.cw > 0 || e.rest > .15) ? 'Punch' : null; }
   });
@@ -249,13 +287,28 @@
     name: 'Cast Hand', hp: 32, sp: 118, dmg: 8, r: 14, em: 6, model: 'z5hand', h: .95, walk: 1.7, near: 20,
     hint: 'Cast Hands crawl out of the metal. Kill one and it bursts, and the burst hurts everyone.',
     die(G, e, how) { if (how === 'kill') G.area({ x: e.x, y: e.y, r: 72, t: .75, dmg: 9, en: 34 + 4 * G.lv(), c: HOT }); else G.fx(e.x, e.y, '#8a8088', 10, 60); },
+    /* its Wick grabs hold of an ankle and does not let go */
+    wick: {
+      hint: 'A Cast Hand Wick grabs hold of one enemy and will not let go. Snuff it and it bursts wider than the others.', flame: 1, blast: 1.35, blastR: 1.25,
+      start(G, w) { w.ho = null; w.hc = 0; w.no = null; },
+      step(G, w, dt, e) {
+        w.hc = (w.hc || 0) - dt; const h = w.ho;
+        if (h) {
+          w.ht -= dt; if (w.ht <= 0 || h.gone || h.broken > 0) { w.ho = null; w.no = h; w.hc = 1.1; return; }
+          const a = w.ha, r = h.r + 6; w.x = h.x + Math.cos(a) * r; w.y = h.y + Math.sin(a) * r; w.fa = a + Math.PI; w.jab = .1; if (h.k !== 'boss') h.stun = Math.max(h.stun || 0, G.S.t + .12);
+          w.hk = (w.hk || 0) - dt; if (w.hk <= 0) { w.hk = .5; G.fx(h.x, h.y, HOT, 5, 90); strikeBy(G, w, h, 7); } return true;
+        }
+        if (w.hc > 0 || !e || e === w.no && w.hc > -2 || !foeOk(G, e) || G.D(w, e) > w.r + e.r + 14 || G.S.lamps.some(q => q !== w && q.ho === e)) return;
+        w.ho = e; w.ha = ang(e, w); w.ht = e.k === 'boss' ? 4 : e.r > 22 ? 1.4 : 2.8; w.hk = .2; G.ring(e.x, e.y, 34, G.GODS[w.g].c); G.word(e.x, e.y - 34, 'held', G.GODS[w.g].c); G.snd(210, .2, 'square', .035, 90); return true;
+      }
+    },
     look(G3, v) { v.u.bpose = (v, e, o, w) => { if (e.broken > 0) return; const m = w.R.mat, q = 2 + .7 * Math.sin(o.t * 5 + e.ph) + (w.fl || 0) * 5; m.color.setRGB(.34, .29, .3); m.emissive.setRGB(q, q, q); }; } // black iron, breathing cracks
   });
 
   /* walk, then: warm (nails heat, .9 s), pray (3 s, blows hurt you too), spent (sags, takes more) */
   LTZ.kind('penitent', {
     hp: 250, sp: 50, dmg: 16, r: 25, em: 18, elite: 'Penitent', sz: 1.1, model: 'z5penitent', h: 2.75, walk: 1, near: 30,
-    hint: 'A Penitent. While it prays and its nails burn gold, every blow you land hurts you too. Wait, then strike when it sags.',
+    hint: 'A Penitent. While it prays and its nails burn gold, every blow you land hurts you too. Wait, then strike when it sags. A Wick can strike it for you.',
     ai(G, e, dt) {
       if (e.roam && !e.agro) return; const p = G.S.p; e.pt = (e.pt ?? 2) - dt; e.ps = e.ps || 'walk';
       if (e.ps === 'walk') { if (e.pt <= 0 && G.D(e, p) < 330) { e.ps = 'warm'; e.pt = .9; G.snd(180, .9, 'sine', .06, 360); } return; }
@@ -271,6 +324,19 @@
       if (e.ps === 'pray') { if (by === 'you' && G.S.p.cd > pcd + .05 && G.D(e, G.S.p) < e.r + 40) sting(G); return d * .55; }
       if (e.ps === 'spent') return d * 1.6;
     },
+    /* its Wick prays for you: the blow lands on it instead, and then it gives it back */
+    wick: {
+      hint: 'A Penitent Wick kneels and chains your pain to itself. While it prays, most of each blow lands on it. Then it gives the pain back.', flame: 2.75, style: 'guard', dmg: 20,
+      start(G, w) { w.ps = 'walk'; w.pt = .8; w.pain = 0; w.owe = 0; },
+      step(G, w, dt, e) {
+        w.ps = w.ps || 'walk'; w.pt = (w.pt ?? 1) - dt; if (w.owe > 0) { const o = w.owe; w.owe = 0; G.hurtWick(w, o); if (w.gone || G.mode !== 'play') return true; }
+        if (w.ps === 'walk') { if (w.pt > 0 || !e || G.D(w, G.S.p) > 200) return; w.ps = 'warm'; w.pt = .5; w.pain = 0; G.snd(180, .5, 'sine', .05, 360); return true; }
+        if (w.pt > 0) return true;
+        if (w.ps === 'warm') { w.ps = 'pray'; w.pt = 3.2; G.ring(w.x, w.y, 90, GOLD); return true; }
+        w.ps = 'walk'; w.pt = 3.6; const n = Math.min(60, w.pain || 0); w.pain = 0; G.ring(w.x, w.y, 170, G.GODS[w.g].c); G.ring(w.x, w.y, 110, GOLD); G.fx(w.x, w.y, '#ffd87a', 26, 300); G.snd(320, .4, 'square', .05, 120); G.shake(.15); if (n > 0) G.word(w.x, w.y - 50, 'given back', '#ffd87a');
+        for (const q of [...G.S.en]) { if (!foeOk(G, q) || G.D(q, w) > 170 + q.r) continue; if (w.g === 2 && q.k !== 'boss') q.stun = G.S.t + .9; strikeBy(G, w, q, 16 + n * 1.1); if (G.mode !== 'play') return true; } return true;
+      }
+    },
     look(G3, v) {
       forceable(v); aura(G3, v, 1.5, 2.1); const c = v.u.R?.clips.Kneel, tr = c?.tracks.find(x => x.name === 'Hips.position');
       if (tr) { let lo = 1e9; for (let i = 0; i < tr.times.length; i++) if (tr.values[i * 3 + 1] < lo) { lo = tr.values[i * 3 + 1]; v.u.kAt = tr.times[i]; } }
@@ -281,9 +347,10 @@
       auraSet(w, e.broken > 0 ? 0 : e.ps === 'pray' ? 1 : e.ps === 'warm' ? 1 - Math.max(0, e.pt) / .9 : 0, o.t);
     }
   });
+  LTZ.mod('taken', (G, v, quiet) => { if (quiet || !(v > 0)) return v; const p = G.S.p, w = G.S.lamps.find(q => q.k === 'penitent' && q.ps === 'pray' && G.D(q, p) < 260); if (!w) return v; w.pain = (w.pain || 0) + v * .65; w.owe = (w.owe || 0) + v * .4; G.word(w.x, w.y - 60, 'it takes the blow', GOLD); return v * .35; });
   let pcd = 0; LTZ.on('step', G => { pcd = G.S.p.cd; });
   function sting(G) { G.hurt(6); if (!G.S.zs.stung) { G.S.zs.stung = 1; G.say('Its pain is yours while it prays.', 3); } }
-  /* shots from your own staff hurt you when they hit something that is praying (wisps and lamps do not) */
+  /* shots from your own staff hurt you when they hit something that is praying (wisps and Wicks do not) */
   LTZ.on('hit', (G, s, e) => { if (s.by !== 'you' || s.c !== '255,240,200' || e.broken > 0) return; if (e.k === 'penitent' && e.ps === 'pray' || e.k === 'boss' && e.pray > 0) sting(G); });
   /* a gold burning circle under it and a glow around it */
   function aura(G3, v, h, s) {
@@ -300,17 +367,29 @@
     const sh = cone(e, A.a, L, h), p = G.S.p;
     if (!(p.dash > 0) && G.inShape(sh, p, 0) && (v > 0 || G.D(e, p) > e.r + p.r + 8)) shove(G, p, ang(e, p) + (v < 0 ? Math.PI : 0), Math.abs(v) * dt);
     for (const q of G.S.en) if (q !== e && !q.gone && G.inShape(sh, q, 0)) { shove(G, q, ang(e, q) + (v < 0 ? Math.PI : 0), Math.abs(v) * .8 * dt); q.z5k = .8; }
+    /* Wicks are light, all but Korr's */
+    for (const w of G.S.lamps) if (w.g !== 2 && G.inShape(sh, w, 0) && (v > 0 || G.D(e, w) > e.r + w.r + 10)) shove(G, w, ang(e, w) + (v < 0 ? Math.PI : 0), Math.abs(v) * .5 * dt);
     for (let i = 0; i < 2; i++) { const a = A.a + G.rnd(-h, h), d = v > 0 ? G.rnd(40, L * .5) : G.rnd(L * .5, L); streaks.push({ x: e.x + Math.cos(a) * d, y: e.y + Math.sin(a) * d, a, v: v * 1.7, t: .5, T: .5, h: G.rnd(.4, 2) }); }
   }
+  /* The Bellows drinks flame with its breath. A Wick that ends inside that breath goes down the wrong way */
+  const inhaling = e => e.k === 'boss' && !e.gone && !(e.broken > 0) && e.b?.n === 'The Bellows' && e.chn?.m.id === 'inhale';
+  function choke(G, e, w) {
+    e.chn = null; e.atk = null; e.br = 0; const t = w.g === 0 ? 4 : 2.8; e.stun = G.S.t + t; e.chk = t; e.acd = .8; G.ring(e.x, e.y, 150, G.GODS[w.g].c); G.fx(e.x, e.y, '#ff8a2a', 40, 260); G.shake(.4); G.snd(90, .8, 'square', .08, 40); G.word(e.x, e.y - 90, 'choking', '#ffd87a');
+    G.say('The flame goes down the wrong way. The Bellows chokes on it. Now.', 4);
+  }
+  LTZ.on('wickEnd', (G, w) => { for (const e of G.S.en) if (inhaling(e) && G.inShape(cone(e, e.chn.A.a, 600, .5), w, 14)) return choke(G, e, w); });
+  LTZ.on('step', (G, dt) => { for (const e of G.S.en) if (e.chk > 0) { e.chk -= dt; if (Math.random() < dt * 14) G.fx(e.x + G.rnd(-40, 40), e.y - 20, '#8a8088', 2, 90); } });
   const bellows = {
     n: 'The Bellows', model: 'z5bellows', h: 5.3, sz: 1.05, hp: 12000, walk: 1.1, sum: 'casthand', n2: 2, every: 12, ring: 0, c: '255,160,60', at: [0, 0], col: '#ff9a3c', drop: 'z5hide',
     found: 'Something breathes in, and the fires lean toward it.', falls: 'One long breath out. All over the forge, the wind stops.', kneel: 'The Bellows kneels, and for once it does not breathe. Strike, or let it rest.',
     base: ['slam'],
     moves: [
-      { id: 'inhale', min: 190, max: 1000, wind: 1.1, cd: [.5, 1], w: 3, anim: 'Roar', aim: true, tele: (e, A) => [cone(e, A.a, 600, .5)], run(G) { G.snd(90, 1.8, 'sawtooth', .05, 240); }, dur: 1.9, chan(G, e, dt, A) { e.br = -1; blowWind(G, e, A, 600, .5, -265, dt); } },
+      { id: 'inhale', min: 190, max: 1000, wind: 1.1, cd: [.5, 1], w: 3, anim: 'Roar', aim: true, tele: (e, A) => [cone(e, A.a, 600, .5)], run(G) { G.snd(90, 1.8, 'sawtooth', .05, 240); }, dur: 1.9, chan(G, e, dt, A) { e.br = -1; blowWind(G, e, A, 600, .5, -265, dt);
+          for (const w of [...G.S.lamps]) { if (!G.inShape(cone(e, A.a, 600, .5), w, 0)) continue; if (Math.random() < dt * 26) { const a = ang(w, e); streaks.push({ x: w.x, y: w.y, a, v: 640, t: .5, T: .5, h: 1.3 }); G.fx(w.x, w.y, G.GODS[w.g].c, 2, 130); } if (!A.said && !G.S.seen.z5breath) { G.S.seen.z5breath = 1; A.said = 1; G.say('It drinks the flame from your Wicks. Snuff one inside its breath, and it will choke.', 5); } G.hurtWick(w, 15 * dt); if (e.chn == null || G.mode !== 'play') return; } } },
       { id: 'exhale', min: 0, max: 480, wind: 1, cd: [1.6, 2.6], w: 3, anim: 'Cast', aim: true, tele: (e, A) => [cone(e, A.a, 460, .52)], run(G, e) { e.bt = .15; G.snd(240, 1.3, 'sawtooth', .07, 70); G.shake(.3); }, dur: 1.3,
         chan(G, e, dt, A) { e.br = 1; blowWind(G, e, A, 460, .52, 380, dt); e.bt -= dt; if (e.bt > 0) return; e.bt = .5; blow(G, cone(e, A.a, 460, .52), 13); const a = A.a + G.rnd(-.4, .4), d = Math.min(G.rnd(220, 430), G.reach(e.x, e.y, a, 440) - 20); if (d > 60) G.fire(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d, 4); } },
       { id: 'coals', min: 0, max: 1000, wind: .8, cd: [2, 3], w: 2, anim: 'Cast', run(G, e) { const p = G.S.p; G.snd(160, .5, 'square', .05, 60); for (let i = 0; i < (e.p2 ? 9 : 6); i++) { const a = G.rnd(0, TAU), d = i ? G.rnd(50, 230) : 0; const [x, y] = G.snap(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, 20); G.area({ x, y, r: 62, t: 1 + i * .14, dmg: 13, sky: true, c: HOT }); } } }],
+    hurt(G, e, d) { if (e.chk > 0) return d * 1.3; },
     tick(G, e) {
       /* four chains hold it: it can't go far from its lair */
       if (e.home && !e.ret) { const d = hyp(e.x - e.home.x, e.y - e.home.y); if (d > 330) { const k = 330 / d; e.x = e.home.x + (e.x - e.home.x) * k; e.y = e.home.y + (e.y - e.home.y) * k; G.push(e); } }
@@ -321,6 +400,13 @@
     end(G) { G.S.flags.forgeStill = 1; }
   };
 
+  /* the Chain-Warden locks up whichever Wick burns best. Korr's break the lock, and the lock was part of him */
+  const pickWick = (G, e, r) => G.S.lamps.filter(w => w !== lock?.w && G.D(w, e) < r && !(w.g === 2 && e.kb > 0)).sort((a, b) => (b.zeal || 0) + b.fav - (a.zeal || 0) - a.fav)[0];
+  const lockAt = (e, A) => { if (!A.w && A.w0 === undefined) { A.w0 = 1; A.w = pickWick(LTZ.api, e, 620); if (A.w) { A.x4 = A.w.x; A.y4 = A.w.y; } } if (A.w && !A.w.gone && A.t > .45) { A.x4 = A.w.x; A.y4 = A.w.y; } return A; };
+  function unlock(G, how) {
+    const w = lock.w, e = lock.e; lock = null; if (w.gone) return; w.cd = .2; G.ring(w.x, w.y, 90, '#ffd87a'); G.fx(w.x, w.y, '#ffd87a', 26, 220); G.snd(500, .4, 'square', .06, 1200);
+    if (how === 'you') { temper(G, w, 8); G.favor(w, 14, 'loose'); } if (how === 'korr') { temper(G, w, 8); G.word(w.x, w.y - 40, 'the lock breaks', '#ffd87a'); if (e && !e.gone && !(e.broken > 0)) { e.stun = G.S.t + 2.4; e.kb = 22; e.atk = null; e.chn = null; G.fx(e.x, e.y, '#ffd87a', 30, 240); G.shake(.3); } }
+  }
   const warden = {
     n: 'The Chain-Warden', model: 'z5warden', h: 5, sz: .92, hp: 10500, walk: 1.5, sum: 'chained', n2: 1, every: 13, ring: 8, c: '255,205,110', at: [0, 0], col: '#5fd0c0', drop: 'z5fists',
     found: 'Keys, somewhere close. Many of them, all turning at once.', falls: 'The lock falls open. There is nothing inside, and there never was.', kneel: 'The Chain-Warden kneels and holds out his keys. None of them fit. Strike, or let him go.',
@@ -330,15 +416,24 @@
         run(G, e, A) { const L = reach(G, e.x, e.y, A.a, 520); chainFx(e.x, e.y, A.a, L, 2); G.snd(300, .3, 'square', .06, 900); if (blow(G, { line: [e.x, e.y, A.a, L, 22] }, 13)) grab(G, e, .9); } },
       { id: 'lock', min: 0, max: 560, wind: 1, cd: [1.4, 2.2], w: 2, anim: 'Cast', aim: true, tele: (e, A) => [{ circle: [A.x, A.y, 92] }],
         run(G, e, A) { G.ring(A.x, A.y, 92, '#ffd87a'); G.snd(1100, .2, 'square', .05, 300); cageFx = { x: A.x, y: A.y, t: .9 }; if (blow(G, { circle: [A.x, A.y, 92] }, 12)) { G.S.p.dcd = 3.2; G.word(G.S.p.x, G.S.p.y - 34, 'your dash is locked', '#ffd87a'); } } },
+      { id: 'shackle', min: 0, max: 700, wind: 1.2, cd: [1.4, 2.2], w: 2.2, anim: 'Cast', if: (G, e) => !lock && !(e.skc > 0) && !!pickWick(G, e, 620), tele: (e, A) => { lockAt(e, A); return A.x4 == null ? [] : [{ circle: [A.x4, A.y4, 58] }]; },
+        run(G, e, A) {
+          e.skc = 10; lockAt(e, A); const w = A.w; if (A.x4 == null) return; G.ring(A.x4, A.y4, 58, '#ffd87a'); G.snd(1100, .2, 'square', .05, 300); if (!w || w.gone || hyp(w.x - A.x4, w.y - A.y4) > 74) return;
+          lock = { w, e, x: w.x, y: w.y, t: 9, f: 0, a: 0 }; if (w.ho) w.ho = null; w.cw = 0; if (w.g === 2) lock.t = .6; else if (!G.S.seen.z5lock) { G.S.seen.z5lock = 1; G.say('He locked up your Wick. Go and stand by it to break it loose. Korr\'s Wicks do not stay locked.', 5); }
+        } },
       { id: 'keys', min: 0, max: 650, wind: .75, cd: [1.6, 2.4], w: 2, anim: 'Cast', aim: true, tele: (e, A) => [cone(e, A.a, 240, .62)], run(G, e, A) { A.v = 0; }, dur: .7,
         chan(G, e, dt, A) { A.v -= dt; if (A.v > 0) return; A.v = .34; A.n = (A.n || 0) + 1; G.snd(1300, .12, 'triangle', .04, 700); const n = 6 + A.n % 2; for (let i = 0; i < n; i++) G.bolt(e.x, e.y, A.a + (i / (n - 1) - .5) * 1.25, 235, 9, '255,215,120', 2.6); } },
       { id: 'sweep', min: 0, max: 330, wind: 1.05, cd: [1.6, 2.6], w: 2.5, anim: 'Roar', tele: e => [{ ring: [e.x, e.y, 105, 300] }],
         run(G, e) { for (let i = 0; i < 6; i++) chainFx(e.x, e.y, i / 6 * TAU, 300, 1.6); G.ring(e.x, e.y, 300, '#ffd87a'); G.shake(.3); G.snd(200, .5, 'sawtooth', .06, 600); if (blow(G, { ring: [e.x, e.y, 105, 300] }, 18)) shove(G, G.S.p, ang(e, G.S.p), 80); } }],
+    tick(G, e, dt) { e.kb = (e.kb || 0) - dt; e.skc = (e.skc || 0) - dt; },
     phase2(G) { G.say('Every key on the ring begins to turn.', 4); }
   };
 
   const fan = (e, a) => (e.p2 ? [-.8, -.4, 0, .4, .8] : [-.45, 0, .45]).map(q => ({ line: [e.x, e.y, a + q, 470, 26] }));
   function cross(A) { if (!A.x4) { const o = Math.random() * TAU; A.x4 = [0, 1, 2].map(k => { const a = o + k * TAU / 6; return { line: [A.x - Math.cos(a) * 420, A.y - Math.sin(a) * 420, a, 840, 17] }; }); } return A.x4; }
+  /* the King takes pain, your Wicks' too. A dash through a chain breaks it */
+  const near5 = (G, e) => G.S.lamps.filter(w => G.D(w, e) < 460);
+  const cutBy = (p, e, w) => { const dx = w.x - e.x, dy = w.y - e.y, L = dx * dx + dy * dy || 1, k = Math.max(0, Math.min(1, ((p.x - e.x) * dx + (p.y - e.y) * dy) / L)); return hyp(e.x + dx * k - p.x, e.y + dy * k - p.y) < 34; };
   const king = {
     n: 'The Penitent King', model: 'z5king', h: 5.8, sz: 1, hp: 18500, walk: 1.2, sum: 'chained', n2: 2, every: 13, ring: 12, c: '255,180,70',
     arrive: 'The hammering stops. The Penitent King has come to give you his gift.', kneel: 'The King kneels and offers you the hammer, handle first. Take his pain, or leave it with him.',
@@ -352,8 +447,22 @@
         chan(G, e, dt, A) { A.v -= dt; if (A.v > 0) return; A.v = .16; A.r += .3 * A.s; const n = e.p2 ? 4 : 3; for (let i = 0; i < n; i++) G.bolt(e.x, e.y, A.r + i * TAU / n, 175, 9, '255,170,60', 3.4); G.snd(500, .05, 'triangle', .02, 300); } },
       { id: 'chains', min: 0, max: 800, wind: 1.15, cd: [1.4, 2.2], w: 2, anim: 'Cast', tele: (e, A) => cross(A),
         run(G, e, A) { G.snd(300, .4, 'square', .06, 900); G.shake(.25); let got = false; for (const s of cross(A)) { const [x, y, a, L] = s.line; chainFx(x, y, a, L, 1); if (!got) got = blow(G, s, 15); } } },
+      { id: 'take', min: 0, max: 700, wind: 1.1, cd: [1.4, 2.2], w: 2.2, anim: 'Cast', if: (G, e) => near5(G, e).length > 0, tele: e => near5(LTZ.api, e).map(w => ({ line: [e.x, e.y, ang(e, w), LTZ.api.D(e, w), 9] })),
+        run(G, e, A) { A.L = near5(G, e); A.n = A.L.length; for (const w of A.L) { chainFx(e.x, e.y, ang(e, w), G.D(e, w), 2); G.word(w.x, w.y - 40, 'taken from', GOLD); } if (A.n) { G.snd(260, .5, 'sawtooth', .05, 700); if (!G.S.seen.z5take) { G.S.seen.z5take = 1; G.say('He takes the fire out of your Wicks, and calls it mercy. Dash through his chains to break them.', 5); } } }, dur: 3.2,
+        chan(G, e, dt, A) {
+          const p = G.S.p; if (!A.L?.length) { e.chn = null; return; }
+          for (const w of [...A.L]) {
+            if (w.gone || G.D(w, e) > 540) { A.L.splice(A.L.indexOf(w), 1); continue; }
+            if (p.dash > 0 && cutBy(p, e, w)) { A.L.splice(A.L.indexOf(w), 1); A.cut = (A.cut || 0) + 1; G.word(w.x, w.y - 40, 'broke free', '#ffe0a0'); G.snd(900, .2, 'square', .05, 300); G.fx((w.x + e.x) / 2, (w.y + e.y) / 2, '#cdb5ac', 16, 200); G.favor(w, 10, 'loose'); G.hurtEnemy(e, e.max * .008); if (e.broken > 0 || G.mode !== 'play') { e.chn = null; return; } continue; }
+            e.hp = Math.min(Math.max(e.hp, e.max * (e.p2 ? .6 : 1)), e.hp + e.max * .0022 * dt); if (Math.random() < dt * 14) G.fx(w.x, w.y, G.GODS[w.g].c, 2, 110); G.hurtWick(w, 11 * dt); if (G.mode !== 'play' || e.broken > 0) { e.chn = null; return; }
+          }
+          if (!A.L.length && A.cut) { e.chn = null; e.stun = G.S.t + 1.8; G.word(e.x, e.y - 100, 'empty hands', '#ffd87a'); }
+        } },
       { id: 'pray', p2: true, min: 0, max: 700, wind: .9, cd: [1, 1.6], w: 1.6, anim: 'Kneel', tele: e => [{ circle: [e.x, e.y, 100] }], run(G, e, A) { A.el = 0; G.say('He prays. Hold your hand.', 2.5); }, dur: 3,
-        chan(G, e, dt, A) { A.el += dt; e.pray = .15; e.hp = Math.min(Math.max(e.hp, e.max * .6), e.hp + e.max * .008 * dt); if (A.el > 2.2 && !A.b) { A.b = 1; G.area({ x: e.x, y: e.y, r: 235, t: .85, dmg: 20, c: GOLD }); } } }],
+        chan(G, e, dt, A) {
+          /* someone of Ysme's, close by, and he can't finish it */
+          const y = A.el > .7 && G.S.lamps.find(w => w.g === 1 && G.D(w, e) < 280); if (y) { e.chn = null; e.pray = 0; e.stun = G.S.t + 3; G.ring(e.x, e.y, 130, G.GODS[1].c); G.ring(y.x, y.y, 90, G.GODS[1].c); G.snd(660, .8, 'sine', .05, 440); G.say('He sees one of Ysme\'s beside him, and loses his place in the prayer.', 4); return; }
+          A.el += dt; e.pray = .15; e.hp = Math.min(Math.max(e.hp, e.max * .6), e.hp + e.max * .008 * dt); if (A.el > 2.2 && !A.b) { A.b = 1; G.area({ x: e.x, y: e.y, r: 235, t: .85, dmg: 20, c: GOLD }); } } }],
     hurt(G, e, d, by) { if (e.pray > 0) { if (by === 'you' && G.S.p.cd > pcd + .05 && G.D(e, G.S.p) < e.r + 45) sting(G); return d * .5; } },
     tick(G, e, dt) { e.pray = Math.max(0, (e.pray || 0) - dt); },
     /* whoever you let out of the cages holds him still for a moment */
@@ -365,7 +474,7 @@
   };
 
   /* ---------- gear ---------- */
-  LTZ.set('penit', ["Penitent's", 'Korr counts your pain 15% higher per piece', 'All three: Korr counts every blow double, and each blow leaves you daring.']);
+  LTZ.set('penit', ["Penitent's", 'Korr\'s Wicks gain 15% more from him per piece', 'All three: they gain double. Each blow you take leaves you daring, and tempers all your Wicks: for 5 seconds they hit a third harder.']);
   LTZ.set('forgeh', ['Forgehand', 'your shots push enemies back, farther with each piece', 'All three: enemies driven into stone, iron or molten metal are hurt.']);
   LTZ.item('z5cagehood', { n: 'Counting Cage', slot: 'hood', set: 'penit', z: Z, col: '#6f6a70', d: 'You can see out of it well enough. That is not what it is for.' });
   LTZ.item('z5shroud', { n: "Penitent's Shroud", slot: 'cloak', set: 'penit', z: Z, col: '#7a3a22', d: 'Sackcloth, stiff with old wax and older apologies.' });
@@ -374,7 +483,7 @@
   LTZ.item('z5hide', { n: 'Bellows Hide', slot: 'cloak', set: 'forgeh', z: Z, col: '#a0522a', d: 'It still swells a little when you breathe in.' });
   LTZ.item('z5mitts', { n: 'Forgehand Mitts', slot: 'gloves', set: 'forgeh', z: Z, col: '#4a3a34', d: 'Burned through at the palm, where a hand would want to let go.' });
   LTZ.mod('favor', (G, v, l) => { const n = v > 0 && l && l.g === 2 ? G.setN('penit') : 0; return n ? v * (n > 2 ? 2 : 1 + .15 * n) : v; });
-  LTZ.on('hurt', G => { if (G.setN('penit') > 2) G.drop(G.S.p.x, G.S.p.y, 2, 1); });
+  LTZ.on('hurt', G => { if (G.setN('penit') > 2) { G.drop(G.S.p.x, G.S.p.y, 2, 1); for (const w of G.S.lamps) temper(G, w, 5); } });
   LTZ.mod('knock', (G, v) => { const n = G.setN('forgeh'); return v + n * 4 + (n > 2 ? 6 : 0) + (tempered(G) ? 8 : 0); });
   LTZ.on('hit', (G, s, e) => {
     if (s.by !== 'you' || e.k === 'boss' || e.gone || G.setN('forgeh') < 3) return;
@@ -396,6 +505,8 @@
     setTimeout(() => G.say('Thirty. The count is kept. Something in you has hardened.', 7), 300);
   }
 
+  /* a blow you gave yourself: Korr's Wicks near you feel it as they feel the others */
+  const asBlow = G => { for (const w of [...G.S.lamps]) if (w.g === 2 && G.D(w, G.S.p) < G.glow(w)) G.favor(w, 16, 'pain'); count(G); };
   const PEOPLE = [
     { t: 'She watches your lantern the way people used to watch the sky.', go: 'She walks out without a word. After a while you hear her break another lock.' },
     { t: 'The lock is on the inside. The man in the cage shakes his head at you.', stay: 1 },
@@ -424,6 +535,7 @@
     CIRC.forEach(([x, y], i) => { if (!has5(F, 'ring5', i)) G.spot({ id: 'circle' + i, x, y, r: 74, h: 1.7, label: 'stand in the gap', use: G => circle(G, i) }); });
     HEAP.forEach(([x, y], i) => { if (!has5(F, 'heap5', i)) G.spot({ id: 'heap' + i, x, y, r: 84, h: 1.6, label: 'search the heap', mark: false, use: G => heap(G, i) }); });
     VAULT.forEach((v, i) => { if (has5(F, 'vault5', i)) return; if (v.wh) G.spot({ id: 'wheel' + i, x: v.wh[0], y: v.wh[1], r: 76, h: 2.3, label: 'turn the wheel', use: G => wheel(G, i) }); G.spot({ id: 'vault' + i, x: v.x, y: v.y, r: 62, h: 1.7, label: 'take what was kept', use: G => vault(G, i) }); });
+    if (WEI[0] && !F.weigh5) G.spot({ id: 'weigh', x: WEI[0].x, y: WEI[0].y, r: 78, h: 1.5, label: 'read the plate', use: plate });
   }
   /* cold water: for a while the metal does not burn you */
   function quench(G, i) {
@@ -439,16 +551,35 @@
     const F = G.S.flags, v = VAULT[i]; if (has5(F, 'vault5', i)) return; set5(F, 'vault5', i); G.unspot('vault' + i); G.unspot('wheel' + i); G.fx(v.x, v.y, '#ffd87a', 34, 220); G.ring(v.x, v.y, 80, GOLD); G.snd(900, .5, 'triangle', .07, 1500);
     if (i === 0) { G.shard(); G.say('A shard of a lantern, kept where nobody would ever have to look at it.', 6); } else { G.drop(v.x, v.y, 2, 10); G.drop(v.x, v.y, 1, 8); G.say('Wages. Nobody here ever came to collect them.', 5); }
   }
+  /* The weighing plate. The cage hangs from the same chain: it takes two weights to bring it down. Every Wick weighs one, but Korr's and
+     the great ones weigh two. You weigh nothing here. If nobody is about, the chain can be pulled, and someone comes */
+  const weight = (G, v) => G.S.lamps.reduce((s, w) => s + (hyp(w.x - v.x, w.y - v.y) < 96 ? w.g === 2 || w.el ? 2 : 1 : 0), 0);
+  const hang = S => S.flags.weigh5 ? 0 : 2.1 * (1 - (S.zs.wei || 0)); // how high the cage hangs
+  function weighing(G, dt) {
+    const zs = G.S.zs, v = WEI[0], p = G.S.p; if (!v || G.S.flags.weigh5) return; const on = hyp(p.x - v.x, p.y - v.y) < 900 ? weight(G, v) : 0, goal = on > 1 ? 1 : on * .45;
+    zs.wei = zs.wei || 0; if (on !== zs.won) { if (on > (zs.won || 0)) { G.snd(120, .4, 'square', .05, 70); G.fx(v.x, v.y, '#ffd87a', 10, 90); G.word(v.x, v.y - 44, on > 1 ? 'it sinks' : 'not enough', '#ffd87a'); } zs.won = on; }
+    zs.wei = zs.wei < goal ? Math.min(goal, zs.wei + dt * .34) : Math.max(goal, zs.wei - dt * .25); if (zs.wei < 1) return;
+    const F = G.S.flags; F.weigh5 = 1; F.freed = (F.freed || 0) + 1; G.unspot('weigh'); G.shake(.35); G.snd(500, .4, 'square', .06, 1200); G.fx(v.cx, v.cy, '#ffd87a', 34, 220); G.ring(v.x, v.y, 130, GOLD);
+    G.drop(v.cx - 30, v.cy + 60, 2, 10); G.drop(v.cx - 30, v.cy + 60, 1, 8); for (const w of [...G.S.lamps]) if (hyp(w.x - v.x, w.y - v.y) < 130) { temper(G, w, 20); G.favor(w, 40, 'weighed'); }
+    G.say('The cage comes down as gently as a hand. A woman steps out, and bows to the ones who burn. Not to you.', 7);
+  }
+  function plate(G) {
+    const S = G.S, called = S.zs.rung === S.night;
+    G.ask('A weighing plate', 'A cage hangs over the hall, and its chain runs down to an iron plate worn smooth by feet. You stand on it. Nothing moves. "Not you," says the one in the cage. "You weigh nothing. Bring somebody who burns."', [
+      { b: 'Bring your Wicks', t: 'Two Wicks are heavy enough. One is, if it is Korr\'s, or was something great. They must stand on the plate until the cage is down.' },
+      { b: 'Pull the chain', t: called ? 'Nobody else will come tonight.' : 'It is loud. Two of the Chained will come to see who it is.', off: called, fn(G) { S.zs.rung = S.night; G.snd(420, .9, 'triangle', .07, 200); G.shake(.2); for (const s of [-1, 1]) { const [x, y] = G.snap(WEI[0].x + s * 170, WEI[0].y + 90, 20), e = G.spawn('chained', { x, y }); if (e) { e.agro = 1; e.cd = 2; } } } },
+      { b: 'Step off', t: '' }]);
+  }
   function tallies(G, i) {
     const S = G.S, F = S.flags, n = F.count5 || 0, cut = F.tally5b === S.night;
     G.ask('A wall of strokes', n ? 'Thousands of them, cut in fives. One row is fresh, and you know the hand. It has ' + say(n) + (n > 30 ? ' strokes, and more beside it.' : n === 1 ? ' stroke. The other rows all stop at thirty.' : ' strokes. The other rows all stop at thirty.') : 'Thousands of them, cut in fives. Every row stops at thirty. One row has not been started.', [
-      { b: 'Cut one more', t: cut ? 'Not twice in one night.' : 'It costs 8 light and counts as a blow. Korr leaves daring.', off: cut || S.p.light < 14, fn(G) { F.tally5b = S.night; S.p.light -= 8; G.snd(1900, .15, 'square', .04, 900); G.fx(TALLY[i][0], TALLY[i][1] + 30, '#ffd87a', 14, 140); G.drop(S.p.x, S.p.y, 2, 5); count(G); } },
+      { b: 'Cut one more', t: cut ? 'Not twice in one night.' : 'It costs 8 light and counts as a blow. Korr leaves daring.', off: cut || S.p.light < 14, fn(G) { F.tally5b = S.night; S.p.light -= 8; G.snd(1900, .15, 'square', .04, 900); G.fx(TALLY[i][0], TALLY[i][1] + 30, '#ffd87a', 14, 140); G.drop(S.p.x, S.p.y, 2, 5); asBlow(G); } },
       { b: 'Leave it', t: '' }]);
   }
   function circle(G, i) {
     const S = G.S, F = S.flags, [x, y] = CIRC[i], over = G => { set5(F, 'ring5', i); G.unspot('circle' + i); };
     G.ask('Six of them, in a circle', '"Four," says one. "Five," says the next. "Six." Then nobody speaks. They are waiting for the place where you stand.', [
-      { b: 'Say "seven"', t: 'Take the place. It costs 12 light and counts as a blow.', off: S.p.light < 18, fn(G) { over(G); S.p.light -= 12; count(G); G.drop(x, y, 2, 12); G.ring(x, y, 130, GOLD); G.snd(200, .6, 'triangle', .07, 400); G.say('"Seven," and you feel it land. All six of them breathe out.', 6); } },
+      { b: 'Say "seven"', t: 'Take the place. It costs 12 light and counts as a blow.', off: S.p.light < 18, fn(G) { over(G); S.p.light -= 12; asBlow(G); G.drop(x, y, 2, 12); G.ring(x, y, 130, GOLD); G.snd(200, .6, 'triangle', .07, 400); G.say('"Seven," and you feel it land. All six of them breathe out.', 6); } },
       { b: 'Say "enough"', t: 'Nobody has said that here before.', fn(G) { over(G); G.drop(x, y, 1, 12); G.snd(500, 1.2, 'sine', .05, 250); G.say('One of them tries to laugh. After that the counting does not start again.', 6); } },
       { b: 'Step back out', t: '' }]);
   }
@@ -463,13 +594,14 @@
     G.ask('The Smith', '"I cannot see what you carry," he says. "I can hear that it rattles. What will you give the fire?"', [
       { b: 'Harder: ' + a + ' daring', t: 'Your attacks and abilities deal 6% more damage.', off: S.cur[2] < a, fn(G) { G.pay(2, a); F.sm0 = (F.sm0 || 0) + 1; S.boons.push('r_dmg'); forged(G, 'He strikes the lantern once. It holds.'); } },
       { b: 'Deeper: ' + b + ' tears', t: 'Your maximum light rises by 5.', off: S.cur[1] < b, fn(G) { G.pay(1, b); F.sm1 = (F.sm1 || 0) + 1; S.boons.push('r_max'); forged(G, 'He quenches it in what you gave him. It drinks.'); } },
-      { b: 'Your hand on the anvil', t: hand ? 'Lose half your light. Gain 10 daring and the ear of Korr. Once a night.' : 'Not twice in one night.', off: !hand || S.p.light < 20, fn(G) { F.smHand = S.night; S.p.light *= .5; S.gp[2] += 25; G.drop(S.p.x, S.p.y, 2, 10); for (const l of S.lamps) if (l.g === 2) G.favor(l, 20, 'pain'); forged(G, 'There is already a print worn in the iron. Your hand fits it.'); } },
+      { b: 'Your hand on the anvil', t: hand ? 'Lose half your light. Gain 10 daring. Korr hears it: his Wicks burn bright, and all your Wicks are tempered. Once a night.' : 'Not twice in one night.', off: !hand || S.p.light < 20, fn(G) { F.smHand = S.night; S.p.light *= .5; S.gp[2] += 25; G.drop(S.p.x, S.p.y, 2, 10); for (const l of [...S.lamps]) { temper(G, l, 30); if (l.g === 2) G.favor(l, 40, 'pain'); } forged(G, 'There is already a print worn in the iron. Your hand fits it.'); } },
       { b: 'Nothing today', t: '' }]);
   }
   function strike(G, i) {
     const zs = G.S.zs, [x, y] = ANV[i]; if (zs.anv[i] > zs.t) return G.say('The iron is still ringing. Give it a moment.', 2);
     zs.anv[i] = zs.t + 45; zs.temper = zs.t + 12; G.fx(x, y, '#ffd87a', 34, 260); G.ring(x, y, 130, GOLD); G.shake(.3); G.buzz(200, .8, .3); G.snd(1700, .6, 'triangle', .09, 1100);
-    G.say('Tempered. For a little while your blows land a third harder and push them back.', 4); for (const e of G.near(170)) if (e.k !== 'boss') { shove(G, e, ang(G.S.p, e), 60); e.z5k = .8; }
+    const W = G.S.lamps.filter(w => G.D(w, G.S.p) < 220); for (const w of W) temper(G, w, 12);
+    G.say(W.length ? 'Tempered, you and the ones who burn beside you. For a little while your blows land a third harder.' : 'Tempered. For a little while your blows land a third harder and push them back.', 4); for (const e of G.near(170)) if (e.k !== 'boss') { shove(G, e, ang(G.S.p, e), 60); e.z5k = .8; }
   }
 
   LTZ.zone(Z, {
@@ -494,7 +626,7 @@
     cols: { n: 0 }, tiles: false, wall: 'z5wall', wallLen: 2.6, wallH: 2.1,
     ground: paintGround,
     enter(G) {
-      clearAll(); const zs = G.S.zs; zs.t = 0; zs.anv = ANV.map(() => 0); zs.wt = 18; zs.temper = 0; zs.quench = 0; zs.cool = []; zs.wat = TROUGH.map(() => 0); tether = SOL.filter(s => s.post && s.li === 0);
+      clearAll(); const zs = G.S.zs; zs.t = 0; zs.anv = ANV.map(() => 0); zs.wt = 18; zs.temper = 0; zs.quench = 0; zs.cool = []; zs.wei = 0; zs.wat = TROUGH.map(() => 0); tether = SOL.filter(s => s.post && s.li === 0);
       ANV.forEach(([x, y], i) => G.spot({ id: 'anvil' + i, x, y, r: 74, h: 1.9, label: 'strike the anvil', mark: false, use: G => strike(G, i) }));
       CAGE.forEach(([x, y], i) => { if (!opened(G.S.flags, i)) G.spot({ id: 'cage' + i, x, y, r: 84, h: 2.9, label: 'look into the cage', use: G => cage(G, i) }); });
       G.spot({ id: 'smith', x: SMITH[0], y: SMITH[1] + 40, r: 96, h: 3.4, label: 'talk to the smith', name: 'The Smith', use: smith });
@@ -524,11 +656,17 @@
   }
   function work(G, dt) {
     const S = G.S, zs = S.zs, p = S.p; zs.t = (zs.t || 0) + dt;
+    weighing(G, dt);
+    /* a Wick the Warden has locked up stays where it is until you stand by it */
+    if (lock) {
+      const L = lock, w = L.w; L.t -= dt; L.a += dt; if (w.gone || !S.lamps.includes(w)) lock = null; else if (hyp(p.x - L.x, p.y - L.y) > 740) lock = null;
+      else { w.x = L.x; w.y = L.y; w.tg = null; w.tt = .2; w.cd = .5; w.cw = 0; w.ho = null; if (G.D(p, L) < p.r + w.r + 42) L.f += dt; if (L.f > .45) unlock(G, 'you'); else if (L.t <= 0) unlock(G, w.g === 2 ? 'korr' : ''); else if (L.e?.gone || L.e?.broken > 0) unlock(G, ''); }
+    }
     /* molten metal: everyone who stands in it burns. Enemies that are thrown in burn much worse than those who wade */
     zs.mt = (zs.mt || 0) - dt;
     if (inMetal(p.x, p.y) && !(p.dash > 0) && !(zs.quench > zs.t)) {
       zs.in = (zs.in || 0) + dt;
-      if (zs.in > .09 && zs.mt <= 0) { zs.mt = .6; G.fx(p.x, p.y, '#ffb03a', 16, 170); G.snd(120, .3, 'sawtooth', .05, 60); G.hurt(7 * scale(G)); if (G.mode !== 'play') return; if (!S.seen.metal) { S.seen.metal = 1; G.say('Molten metal. Cross on the iron grates, or dash over it. It burns them too.', 5); } }
+      if (zs.in > .09 && zs.mt <= 0) { zs.mt = .6; G.fx(p.x, p.y, '#ffb03a', 16, 170); G.snd(120, .3, 'sawtooth', .05, 60); G.hurt(7 * scale(G)); if (G.mode !== 'play') return; if (!S.seen.metal) { S.seen.metal = 1; G.say('Molten metal. Cross on the iron grates, or dash over it. It burns them too, but not your Wicks.', 5); } }
     } else zs.in = 0;
     for (const e of S.en) {
       if (e.gone || e.k === 'boss') continue; const mv = e.z5x == null ? 0 : hyp(e.x - e.z5x, e.y - e.z5y); if (mv > .2 && mv < 9 && !(e.z5k > 0) && e.k !== 'casthand') toGrate(e, mv, dt); e.z5x = e.x; e.z5y = e.y; if (mv > 9) e.z5k = .9; e.z5k = (e.z5k || 0) - dt;
@@ -541,7 +679,7 @@
     }
     if (wind) {
       wind.t -= dt; const on = wind.t < 3.2;
-      if (on) { const v = 105 * Math.min(1, (3.2 - wind.t) * 2, wind.t * 2 + .1); if (!wind.b) { wind.b = 1; G.snd(200, 2.6, 'sawtooth', .045, 80); G.shake(.15); } if (!(p.dash > 0)) shove(G, p, wind.a, v * dt); for (const e of S.en) if (e.k !== 'boss' && !e.gone) { shove(G, e, wind.a, v * 1.15 * dt); e.z5k = Math.max(e.z5k || 0, .3); } }
+      if (on) { const v = 105 * Math.min(1, (3.2 - wind.t) * 2, wind.t * 2 + .1); if (!wind.b) { wind.b = 1; G.snd(200, 2.6, 'sawtooth', .045, 80); G.shake(.15); } if (!(p.dash > 0)) shove(G, p, wind.a, v * dt); for (const e of S.en) if (e.k !== 'boss' && !e.gone) { shove(G, e, wind.a, v * 1.15 * dt); e.z5k = Math.max(e.z5k || 0, .3); } for (const w of S.lamps) if (w.g !== 2 && w !== lock?.w) shove(G, w, wind.a, v * .8 * dt); }
       for (let i = 0; i < (on ? 2 : 1); i++) streaks.push({ x: p.x + G.rnd(-620, 620), y: p.y + G.rnd(-420, 420), a: wind.a, v: on ? 620 : -160, t: .6, T: .6, h: G.rnd(.2, 2.6) });
       if (wind.t <= 0) wind = null;
     }
@@ -589,6 +727,7 @@
     for (const [x, y] of CIRC) { soot(x, y, 190, .5); f.strokeStyle = 'rgba(255,205,130,.5)'; f.lineWidth = 5; f.beginPath(); f.ellipse(x, y, 70, 60, 0, 0, TAU); f.stroke(); f.lineWidth = 3; for (let k = 0; k < 7; k++) { const a = k / 7 * TAU - .22; f.beginPath(); f.moveTo(x + Math.cos(a) * 70, y + Math.sin(a) * 60); f.lineTo(x + Math.cos(a) * 92, y + Math.sin(a) * 80); f.stroke(); } }
     for (const [x, y] of TROUGH) { f.fillStyle = 'rgba(14,20,28,.55)'; for (let k = 0; k < 9; k++) { f.beginPath(); f.ellipse(x + (r() - .5) * 170, y + (r() - .5) * 110, 20 + r() * 40, 14 + r() * 24, r() * 3, 0, TAU); f.fill(); } }
     for (const v of VAULT) { soot(v.x, v.y, 260, .6); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; plate(v.x + Math.cos(a) * 52, v.y + Math.sin(a) * 52, 38, 44, a); } }
+    for (const v of WEI) { soot(v.x, v.y, 210, .55); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; plate(v.x + Math.cos(a) * 88, v.y + Math.sin(a) * 88, 42, 30, a + Math.PI / 2); } }
     for (const [x, y] of TALLY) { f.strokeStyle = 'rgba(255,200,120,.45)'; f.lineWidth = 3; for (let k = 0; k < 9; k++) for (let j = 0; j < 5; j++) { const a = x - 118 + k * 27, b = y + 34 + (k * 7 % 3) * 6; f.beginPath(); if (j < 4) { f.moveTo(a + j * 5, b); f.lineTo(a + j * 5 + 1, b + 17); } else { f.moveTo(a - 3, b + 14); f.lineTo(a + 19, b + 3); } f.stroke(); } }
     for (let i = 0; i < 150; i++) { f.save(); f.translate(r() * W, r() * H); f.rotate(r() * 3); f.strokeStyle = 'rgba(255,190,100,.38)'; f.lineWidth = 3; for (let k = 0; k < 4; k++) { f.beginPath(); f.moveTo(k * 9, 0); f.lineTo(k * 9 + 2, 26); f.stroke(); } f.beginPath(); f.moveTo(-6, 20); f.lineTo(36, 6); f.stroke(); f.restore(); }
     // the bed of each channel: burnt black, then a hot lip
@@ -655,7 +794,7 @@
     /* streaks of wind */
     const sg = new T.PlaneGeometry(1, 1); sg.rotateX(-Math.PI / 2); V.im = new T.InstancedMesh(sg, new T.MeshBasicMaterial({ color: '#ffcf8a', opacity: .4, side: T.DoubleSide, ...add }), 70); V.im.frustumCulled = false; V.im.count = 0; V.o = new T.Object3D(); g.add(V.im);
     /* the cage the Warden drops on you */
-    const bm = new T.MeshBasicMaterial({ color: '#ffd87a', opacity: .8, ...add }); V.bars = new T.Group(); for (let i = 0; i < 12; i++) { const b = new T.Mesh(new T.CylinderGeometry(.035, .035, 2.4, 5), bm); b.position.set(Math.cos(i / 12 * TAU) * 2.2, 1.2, Math.sin(i / 12 * TAU) * 2.2); V.bars.add(b); } V.bars.visible = false; g.add(V.bars);
+    const bm = new T.MeshBasicMaterial({ color: '#ffd87a', opacity: .8, ...add }); V.bars = new T.Group(); for (let i = 0; i < 12; i++) { const b = new T.Mesh(new T.CylinderGeometry(.035, .035, 2.4, 5), bm); b.position.set(Math.cos(i / 12 * TAU) * 2.2, 1.2, Math.sin(i / 12 * TAU) * 2.2); V.bars.add(b); } V.bars.visible = false; g.add(V.bars); V.bars2 = V.bars.clone(); V.bars2.scale.set(.42, .95, .42); g.add(V.bars2);
   }
   /* troughs, wheels, and small lights over the places that still have something to give */
   function dress(G3, g) {
@@ -674,6 +813,11 @@
       } else V.wheel.push(new T.Object3D());
       const L = new T.Group(), p = G3.prop('z5ingots', .75); if (p) L.add(p); const s = G3.sprite(i ? '#ffd87a' : '#fff0c9', 2.4, .7); s.position.y = 1; L.add(s); L.i = i; at(L, v.x, v.y); V.loot.push(L);
     });
+    V.wei = null; if (WEI[0]) {
+      const v = WEI[0], P = [[cyl(1.75, 1.9, .16, 28), I, [0, .08, 0]], [cyl(1.5, 1.5, .06, 28), I2, [0, .19, 0]], [cyl(.5, .5, .08, 20), B, [0, .21, 0]]]; for (let k = 0; k < 10; k++) { const a = k / 10 * TAU; P.push([cyl(.09, .09, .1, 7), '#d9a441', [Math.cos(a) * 1.62, .19, Math.sin(a) * 1.62]]); }
+      const pl = at(G3.mesh(G3.merge(P)), v.x, v.y), c = new T.Group(), k = G3.prop('z5cage', 2.3), q = G3.prop('z5captive', 1.05); pl.receiveShadow = true; if (k) c.add(k); if (q) { q.position.y = .12; c.add(q); } at(c, v.cx, v.cy); const s = glow('#ffc46a', 2.2, .45, v.cx, v.cy, 1.2), r = G3.flat(new T.MeshBasicMaterial({ map: G3.halo, color: '#ffc46a', transparent: true, opacity: .4, blending: T.AdditiveBlending, depthWrite: false }), .24); r.scale.set(4.4, 4.4, 1); r.position.x = v.x / U; r.position.z = v.y / U; g.add(r);
+      V.wei = { pl, c, q, s, r };
+    }
     for (const [x, y] of TALLY) glow('#ffb860', 2.6, .4, x, y + 26, 1.1);
     CIRC.forEach(([x, y], i) => { const q = glow('#ffcf80', 2.2, .4, x, y, .5); q.f = 'ring5'; q.i = i; V.mk.push(q); });
     V.heap = HEAP.map(([x, y]) => glow('#ffb860', 1.6, .22, x, y, 1));
@@ -689,6 +833,8 @@
     V.ring.forEach((m, i) => { const left = (zs.cool?.[i] || 0) - (zs.t || 0), k = left > 0 ? left < 2 ? .35 + .3 * Math.sin(t * 16) : .05 : 1; m.k = (m.k ?? 1) + (k - (m.k ?? 1)) * .12; m.color.setRGB(m.k, .745 * m.k * (.45 + .55 * m.k), .43 * m.k); m.sm.opacity = Math.max(0, m.k - .15); });
     V.wheel.forEach((w, i) => { w.a = (w.a || 0) + ((zs.cool?.[i] > zs.t ? 5 : 0) - (w.a || 0)) * .04; w.rotation.z = w.a; });
     for (const q of V.loot) q.visible = !opened({ cages: S.flags.vault5 }, q.i); V.heap.forEach((q, i) => q.visible = !(S.flags.heap5 >> i & 1)); V.mk.forEach(q => q.visible = !(S.flags[q.f] >> q.i & 1));
+    if (V.wei) { const k = V.wei, h = hang(S), on = zs.won || 0; k.c.position.y = h; k.c.rotation.y = h > .02 ? Math.sin(t * .7) * .12 * Math.min(1, h) : 0; k.s.position.y = h + 1.1; k.pl.position.y = -.09 * (S.flags.weigh5 ? 1 : zs.wei || 0); if (k.q) k.q.visible = !S.flags.weigh5; k.s.visible = !S.flags.weigh5; k.r.material.opacity = S.flags.weigh5 ? 0 : on ? .75 + .2 * Math.sin(t * 7) : .28 + .08 * Math.sin(t * 2); }
+    if (V.bars2) { V.bars2.visible = !!lock; if (lock) { V.bars2.position.set(lock.x / U, -2.4 * (1 - Math.min(1, lock.a * 8)), lock.y / U); V.bars2.rotation.y = lock.f > 0 ? Math.sin(t * 40) * .15 : 0; } }
     V.bars.visible = !!cageFx; if (cageFx) { V.bars.position.set(cageFx.x / U, -2.4 * (1 - Math.min(1, (.9 - cageFx.t) * 8)) - Math.max(0, .25 - cageFx.t) * 9, cageFx.y / U); V.bars.rotation.y = t * .6; }
   }
 })();

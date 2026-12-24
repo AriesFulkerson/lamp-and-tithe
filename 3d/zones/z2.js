@@ -9,12 +9,12 @@
   const BELLS = [[0, 0, 2.1, 784], [0, 0, 2.35, 659], [0, 0, 2.6, 523], [0, 0, 2.85, 440], [0, 0, 3.3, 294]];
   const REACH = 350, NCAND = 9;
   let MM = null, ALT = [], CHEST = [], LAIR = [], LANTERN = [0, 0], STONE = [0, 0], WALL = [0, 0], WHEEL = [0, 0], FONT = [0, 0], LECT = [0, 0], HB = [], TOLL = [0, 0];
-  let ROOMS = [], SEATS = [], POOLS = [], TOMBS = [], CANDLES = [], SLABS = [], RACKS = [], ROSES = [];
+  let ROOMS = [], SEATS = [], POOLS = [], TOMBS = [], CANDLES = [], SLABS = [], RACKS = [], ROSES = [], TRIO = null;
 
   /* ---------------------------------------------------------------- the plan: naves, side chapels, crypts, drowned cloisters */
   const THEMES = ['nave', 'pit', 'tombs', 'stalls', 'cloister', 'pipes'];
   function arrange(M) {
-    MM = M; hf = null; mm = null; ALT = M.altars; CHEST = M.chests; LAIR = M.lairs; HB = []; ROOMS = []; SEATS = []; POOLS = []; TOMBS = []; CANDLES = []; SLABS = []; RACKS = []; ROSES = [];
+    MM = M; hf = null; mm = null; ALT = M.altars; CHEST = M.chests; LAIR = M.lairs; HB = []; ROOMS = []; SEATS = []; POOLS = []; TOMBS = []; CANDLES = []; SLABS = []; RACKS = []; ROSES = []; TRIO = null;
     const R = M.rr, s = M.sites, at = q => [Math.round(q.x), Math.round(q.y)];
     /* the hymn walks from bell to bell: each voice is the nearest one to the voice before it */
     const left = s.bell.slice(); let c = ALT[0]; for (const B of BELLS) { left.sort((a, b) => hyp(a.x - c[0], a.y - c[1]) - hyp(b.x - c[0], b.y - c[1])); const q = left.shift(); [B[0], B[1]] = c = at(q); }
@@ -34,6 +34,10 @@
     /* is there really a wall on that side of the room, or does a way come in there? */
     const back = (q, dx) => M.clear(q.x + dx, q.y - q.h - 34) < -4 && M.clear(q.x + dx, q.y - q.h + 45) > 30, side = (q, sg, dy) => M.clear(q.x + sg * (q.w + 34), q.y + dy) < -4 && M.clear(q.x + sg * (q.w - 45), q.y + dy) > 30;
     for (const q of M.nodes) if (!q.w) q.w = q.h = q.r * .8;
+
+    /* the three stones: a plain room, roomy, a fair walk from the start. A stone for each god in an arc, and someone kneeling before them */
+    const rooms = M.nodes.filter(q => q.kind === 'room'), tq = rooms.filter(q => Math.min(q.w, q.h) >= 185).sort((a, b) => Math.abs(hyp(a.x - ALT[0][0], a.y - ALT[0][1]) - 1700) - Math.abs(hyp(b.x - ALT[0][0], b.y - ALT[0][1]) - 1700))[0] || rooms.sort((a, b) => Math.min(b.w, b.h) - Math.min(a.w, a.h))[0];
+    if (tq) { const x = Math.round(tq.x), y = Math.round(tq.y); TRIO = { q: tq, x, y, s: [[x - 105, y - 25], [x, y - 70], [x + 105, y - 25]], k: [x, y + 85] }; M.keep.push([x, y, 165]); }
 
     /* bells and hand bells stand on real posts */
     for (const b of BELLS) { const w = b[2] * .43 * U; for (const o of [-w, w]) M.solid({ x: b[0] + o, y: b[1], r: 13, hide: true }); M.solid({ x: b[0], y: b[1], r: b[2] * 9.5, hide: true }); }
@@ -67,6 +71,10 @@
 
     /* plain rooms: each gets a theme */
     let k = M.r() * THEMES.length | 0; for (const q of M.nodes) if (q.kind === 'room') {
+      if (TRIO && q === TRIO.q) {
+        ROOMS.push({ x: q.x, y: q.y, w: q.w, h: q.h, t: 'trio' }); for (let i = -152; i <= 152; i += 76) if (back(q, i)) put('z2pipes', q.x + i, q.y - q.h + 38, 30, 4.4 - Math.abs(i) / 152 * 1.5, 0, 4, 1);
+        for (const g of [-1, 1]) put('z2pillar', q.x + g * (q.w - 44), q.y + q.h - 44, 27, 1.3, undefined, 20, 1); continue;
+      }
       const t = THEMES[k++ % THEMES.length], { x, y, w, h } = q; ROOMS.push({ x, y, w, h, t });
       if (t === 'nave') {
         const X = w > 285 ? [-222, -92, 92, 222] : [-92, 92]; let first = null; for (let j = -h + 125; j < h - 50; j += 128) for (const i of X) if (M.r() > .13 && pew(x + i, y + j, 0, first) && !first) first = [x + i, y + j];
@@ -94,6 +102,7 @@
     ROSES = [...POOLS, ...ROOMS.filter(q => q.t === 'cloister').map(q => [q.x, q.y]), LANTERN, ...ALT.slice(1)].slice(0, 6).map(a => [a[0], a[1], 230]);
     BELLS.forEach((b, i) => M.marks.push([b[0], b[1] + 85, 'bell ' + i])); HB.forEach((b, i) => M.marks.push([b[0], b[1] + 45, 'hand bell ' + i]));
     M.marks.push([LANTERN[0], LANTERN[1], 'lantern'], [WALL[0], WALL[1] + 60, 'hymn wall'], [WHEEL[0], WHEEL[1] + 70, 'wheel'], [FONT[0], FONT[1] + 85, 'font'], [LECT[0], LECT[1] + 50, 'songbook'], [STONE[0], STONE[1] + 45, 'stone']);
+    if (TRIO) M.marks.push([...TRIO.k, 'kneeler'], ...TRIO.s.map((p, i) => [p[0], p[1], 'god stone ' + i]));
     for (const [n, L] of [['seat', SEATS], ['pool', POOLS]]) for (const p of L) M.marks.push([p[0], p[1], n]); for (const p of [...TOMBS, ...CANDLES]) M.marks.push([p[0], p[1] + 45, 'wall spot']);
   }
 
@@ -114,6 +123,7 @@
     for (const b of BELLS) up(b[0], b[1], 90, 100, .74);
     for (const l of LAIR) up(l[0], l[1], 130, 170, .66);
     for (const a of [STONE, WALL, WHEEL, FONT, [HB[1][0], HB[1][1]]]) up(a[0], a[1], 90, 100, .86);
+    if (TRIO) up(TRIO.x, TRIO.y, 150, 110, .9);
     dig(LANTERN[0], LANTERN[1], 90, 170, .2);
     /* inside the walls there is no water, but it laps right up to them */
     for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i; F[k] = M.clear(i * CELL, j * CELL) < -20 ? 1 : clamp(F[k], .03, 1); }
@@ -123,12 +133,14 @@
     const f = heights(), a = clamp(x / CELL, 0, NX - 1.001), b = clamp(y / CELL, 0, NY - 1.001), i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * NX + i;
     return (f[k] * (1 - u) + f[k + 1] * u) * (1 - v) + (f[k + NX] * (1 - u) + f[k + NX + 1] * u) * v;
   }
-  const LAMPR = 135, CANDR = 150, LOW = .12, HIGH = .62;
+  const CANDR = 150, LOW = .12, HIGH = .62;
+  /* a Wick pushes the water back; the less wax it has left, the closer the water comes */
+  const dryR = l => 60 + .75 * clamp(l.fav || 0, 0, 100), under = (S, x, y) => S.zs.lv !== undefined && S.zs.lv > h01(x, y);
   function wet(S, x, y) {
     const z = S.zs; if (z.lv === undefined) return false;
-    for (const p of z.pud) if (hyp(x - p.x, y - p.y) < p.r) return true;
+    for (const p of z.pud) if (hyp(x - p.x, y - p.y) < p.r) return p.g === undefined;                 // spilled water, or a Wick's warm wax
     if (z.lv <= h01(x, y)) return false;
-    for (const l of S.lamps) if (hyp(x - l.x, y - l.y) < LAMPR) return false;
+    for (const l of S.lamps) if (hyp(x - l.x, y - l.y) < dryR(l)) return false;
     for (const c of z.lit) if (hyp(x - c[0], y - c[1]) < CANDR) return false;
     return true;
   }
@@ -183,7 +195,20 @@
     }
     return any;
   }
+  /* a chorister Wick: it draws breath, and its ring strikes everyone it passes. Every other Wick close by joins in */
+  const mayHit = (S, w, e) => !e.gone && !(e.safe > 0) && !(e.broken > 0 && (w.g !== 0 || e.k === 'boss' || e.broken > 2.4)) && !(e.roam && !e.agro && hyp(e.x - S.p.x, e.y - S.p.y) > 230);
+  const ringHit = (G, w, e, d) => { const q = G.wickHit(w, e, d); if (e.k !== 'boss') e.slow = G.S.t + 1.4; if (e.k === 'chorister') { e.sing = 0; e.stun = Math.max(e.stun || 0, G.S.t + .7); } if (w.g === 0) e.burnT = Math.max(e.burnT || 0, G.S.t + 1.5); if (q > 0) G.hurtEnemy(e, q, 'lamp'); };
+  function wickSong(G, w) {
+    const S = G.S, z = S.zs, n = Math.min(4, S.lamps.filter(l => hyp(l.x - w.x, l.y - w.y) < 200).length), d = (w.sd || 12) * (1 + .15 * (n - 1)), R0 = 120 + 26 * n, f = [392, 466, 587][w.g];
+    G.snd(f, 1.1, 'sine', .05, f * 1.01); if (n > 1) G.snd(f * 1.5, 1, 'sine', .03, f * 1.5); if (n > 2 && !(z.unT > S.t && z.unT < S.t + 9)) { z.unT = S.t + 9; G.word(w.x, w.y - 40, n + ' in unison', G.GODS[w.g].c); }
+    if (z.waves) z.waves.push({ x: w.x, y: w.y, r: 8, R: R0, v: 330, kind: 'wick', g: w.g, w, d, done: new Set() });
+    else { G.ring(w.x, w.y, R0, G.GODS[w.g].c); for (const e of [...S.en]) if (mayHit(S, w, e) && hyp(e.x - w.x, e.y - w.y) < R0 + e.r) { ringHit(G, w, e, d); if (G.mode !== 'play') return; } }
+  }
   LTZ.kind('chorister', {
+    wick: { hint: 'Its song is yours now. Each Wick that stands close to it makes the ring wider and stronger.', flame: 1.75, dmg: 14, cd: 2.5, range: 62,
+      start(G, w) { w.sing = 0; w.sd = 0; },
+      atk(G, w, e, d) { w.sing = .7; w.sd = d; G.fx(w.x, w.y, G.GODS[w.g].c, 6, 60); },
+      step(G, w, dt) { if (!(w.sing > 0)) return; w.sing -= dt; if (w.sing <= 0) { w.sing = 0; wickSong(G, w); } return true; } },
     name: 'Drowned Chorister', hp: 40, sp: 66, dmg: 7, r: 15, em: 6, model: 'z2chorister', h: 1.75, walk: 1.5, near: 22,
     ai(G, e, dt, o) {
       const S = G.S, p = S.p, d = hyp(p.x - e.x, p.y - e.y); e.sing = Math.max(0, (e.sing || 0) - dt);
@@ -207,9 +232,9 @@
       w.q = (w.q || 0) + ((e.sing > 0 ? 1 : 0) - (w.q || 0)) * Math.min(1, o.dt * 6); const B = w.R.bone;
       if (B.Head) { B.Head.rotation.x = .12 - w.q * .5; B.Head.rotation.z = Math.sin(o.t * 1.7 + e.ph) * .07 * (1 - w.q); }
       w.R.root.rotation.x = -w.q * .12; const s = w.sc || (w.sc = w.R.root.scale.x); w.R.root.scale.y = s * (1 + w.q * .07);
-      if (w.gl) { w.gl.visible = w.q > .05; w.gl.scale.setScalar((.5 + w.q * (1.2 + .15 * Math.sin(o.t * 23 + e.ph))) / s); }
+      if (w.gl) { if (e.wk && !w.gw) { w.gw = 1; w.gl.material = LTZ.api && w.G3 ? w.G3.haloMat(LTZ.api.GODS[e.g].c, .8) : w.gl.material; } w.gl.visible = w.q > .05; w.gl.scale.setScalar((.5 + w.q * (1.2 + .15 * Math.sin(o.t * 23 + e.ph))) / s); }
     },
-    look(G3, v) { const w = v.u, B = w.R && w.R.bone.Head; if (!B) return; const g = G3.sprite('#58e8d8', 1, .8); g.position.set(0, .2, .16); g.visible = false; B.add(g); w.gl = g; }
+    look(G3, v) { const w = v.u, B = w.R && w.R.bone.Head; if (!B) return; const g = G3.sprite('#58e8d8', 1, .8); g.position.set(0, .2, .16); g.visible = false; B.add(g); w.gl = g; w.G3 = G3; }
   });
 
   /* ---------------------------------------------------------------- the Font-Bearer */
@@ -221,7 +246,24 @@
     const S = G.S; if (e.gone || e.broken > 0) return; e.full = 0; e.fill = 0; e.rest = 1.3; e.cd = 2.2; G.snd(320, .8, 'sawtooth', .05, 60); G.shake(.2);
     S.zs.floods?.push({ x: e.x, y: e.y, a: e.pa, s: 20, L: e.pl || 430, w: 46, v: 520, n: 0, dmg: 15 * (1 + G.lv() * .03) });
   }
+  /* a Font-Bearer Wick: its font is full of melted wax. It pours a wave that carries enemies off, and the warm pools mend your other Wicks */
+  function pourWax(G, w) {
+    const S = G.S, z = S.zs; w.full = 0; w.fill = 0; w.rest = .9; G.snd(300, .7, 'sawtooth', .04, 80); G.shake(.12);
+    const f = { x: w.x, y: w.y, a: w.pa || 0, s: 20, L: w.pl || 330, w: 50, v: 520, n: 0, g: w.g, by: w, d: w.sd || 30, hit: new Set() };
+    if (z.floods) z.floods.push(f); else for (const e of [...S.en]) if (mayHit(S, w, e) && G.inShape({ line: [f.x, f.y, f.a, f.L, f.w] }, e, e.r)) { const q = G.wickHit(w, e, f.d); if (q > 0) G.hurtEnemy(e, q, 'lamp'); if (G.mode !== 'play') return; }
+  }
   LTZ.kind('fontbearer', {
+    wick: { hint: 'It pours hot wax now. The wave carries enemies off, and the pools it leaves mend your other Wicks. Black water fills it sooner.', flame: 2.75, style: 'guard', dmg: 34, cd: .4, range: 185,
+      start(G, w) { w.full = 1; w.fill = 0; w.pr = 0; w.rest = 0; },
+      atk(G, w, e, d) {
+        if (w.full === 0 || w.pr > 0) return; w.pr = .8; w.sd = d; w.pa = Math.atan2(e.y - w.y, e.x - w.x); w.pl = Math.max(80, G.reach(w.x, w.y, w.pa, 340)); G.snd(150, .8, 'sine', .04, 100);
+        G.area({ shape: { line: [w.x, w.y, w.pa, w.pl, 50] }, t: .8, dmg: 0, quiet: 1, mine: 1, c: '#ffe2a0' });
+      },
+      step(G, w, dt) {
+        if (w.pr > 0) { w.pr -= dt; w.fa = w.pa; if (w.pr <= 0) pourWax(G, w); return true; }
+        if (w.rest > 0) { w.rest -= dt; return true; }
+        if (w.full === 0) { w.fill = (w.fill || 0) + dt * (under(G.S, w.x, w.y) ? 1.8 : 1); if (w.fill > 2.4) { w.full = 1; G.word(w.x, w.y - 60, 'full', G.GODS[w.g].c); } }
+      } },
     name: 'Font-Bearer', hp: 250, sp: 44, dmg: 17, r: 27, em: 16, model: 'z2font', h: 2.75, walk: .95, near: 14, elite: 'Font-Bearer', sz: 1,
     hint: 'A Font-Bearer. While its font is full it shrugs off most blows. Let it pour, or ring a bell, and strike while the font is dry. Standing water fills it again.',
     ai(G, e, dt) {
@@ -289,6 +331,81 @@
   const TOMB = ['"Buried under the floor, so the hymn would come up through them." There are more names than stones.', '"Here lies the second voice. Leave room for the first." The slab beside it is blank.', '"We did not drown. We held the note." The letters are cut from below.', 'One slab has no name, only a small lamp, carved with great care.'];
   const dryAt = (S, a) => S.zs.lv < .22 || !wet(S, a[0], a[1]);
 
+  /* the three stones: a Wick of each god has to stand on its own stone for a moment. Whoever kneels there can always be kindled */
+  const HEARD = ['Vael\'s stone hums. Something under the floor sings one hard, high note back.', 'Ysme\'s stone hums. The water in the walls goes quiet to listen.', 'Korr\'s stone hums, so low that you feel it in your teeth.'];
+  function kneeler(G) {
+    const S = G.S, z = S.zs; if (z.kn > 0) return G.say('Only wet stone. It will come back to kneel here in a little while.', 3);
+    const e = G.spawn('chorister', { x: TRIO.k[0], y: TRIO.k[1] }); if (!e) return;
+    Object.assign(e, { x: TRIO.k[0], y: TRIO.k[1], bx: TRIO.k[0], by: TRIO.k[1], roam: 1, home: { x: TRIO.k[0], y: TRIO.k[1] }, broken: 12, born: 1, safe: 11, hp: Math.max(1, e.max * .2) }); z.kn = 26;
+    G.snd(294, 1.4, 'sine', .05, 330); G.fx(e.x, e.y, '#6fd8d8', 12, 90); G.say('It lifts its head, and waits. Put a flame in it.', 5);
+  }
+  function trio(G, dt) {
+    const S = G.S, z = S.zs, F = S.flags, p = S.p; z.kn = Math.max(0, (z.kn || 0) - dt); if (!TRIO || F.trio2 === 7) return; const d = hyp(p.x - TRIO.x, p.y - TRIO.y); if (d > 420) return;
+    if (d < 260 && !S.seen.trio2) { S.seen.trio2 = 1; G.say('Three stones in the floor, worn hollow by feet: red, blue and gold. Bring each one a Wick of its own god.', 7); }
+    for (let g = 0; g < 3; g++) {
+      if ((F.trio2 || 0) >> g & 1) continue; const s = TRIO.s[g]; let b = null, bd = 185; for (const l of S.lamps) if (l.g === g && !l.tg && !(l.zz > 0)) { const q = hyp(l.x - s[0], l.y - s[1]); if (q < bd) { bd = q; b = l; } }
+      if (!b) { z.st[g] = 0; continue; }
+      const k = Math.min(1, 170 * dt / (hyp(b.qx - s[0], b.qy - s[1]) || 1)); b.x = b.qx + (s[0] - b.qx) * k; b.y = b.qy + (s[1] - b.qy) * k; b.fa = Math.PI / 2;
+      if (hyp(b.x - s[0], b.y - s[1]) > 10) continue; z.st[g] += dt; if (z.st[g] < 1.5) continue;
+      F.trio2 = (F.trio2 || 0) | 1 << g; const c = G.GODS[g].c, f = [587, 440, 294][g]; G.favor(b, 25, 'heard'); G.ring(s[0], s[1], 150, c); G.fx(s[0], s[1], c, 26, 170); G.snd(f, 2.6, 'sine', .08, f); G.drop(s[0], s[1] + 40, g, 8);
+      if (F.trio2 !== 7) { G.say(HEARD[g] + (F.trio2 & F.trio2 - 1 ? ' One stone left.' : ' Two stones left.'), 6); continue; }
+      G.unspot('kneel2'); for (const q of [294, 440, 587]) G.snd(q, 4, 'sine', .05, q); G.shake(.3); G.heal(40); G.shard({ x: TRIO.x, y: TRIO.y }); G.say('Three voices. Then a fourth, thin and far down, that nobody asked for. It leaves you a piece of a lantern.', 8);
+    }
+  }
+
+  /* ---------------------------------------------------------------- what the bosses do to your Wicks */
+  const dist = (a, b) => hyp(a.x - b.x, a.y - b.y), HUSH = 330, KEYR = 250;
+  const his = S => S.en.find(e => e.k === 'boss' && !e.gone && /Bellringer/.test(e.b?.n || ''));
+  function hisBell(G) {
+    const S = G.S, z = S.zs, e = his(S); if (S.done['L' + Zi + '-0']) { if (!(z.tcd > 0)) { z.tcd = 6; z.tsw = 1; G.snd(147, 3, 'sine', .08, 145); G.say('It rings once, for nobody. The rope hangs loose.', 4); } return; }
+    if (!e || e.broken > 0) return G.say('The rope is pulled tight from the other end. It will not move for you.', 3); if (z.tcd > 0) return G.say('His bell is still humming.', 2);
+    z.tcd = 13; z.tsw = 1; G.snd(147, 3, 'sine', .1, 145); G.snd(406, 1.4, 'sine', .04, 400); G.shake(.3); z.waves.push({ x: TOLL[0], y: TOLL[1], r: 20, R: 620, v: 700, kind: 'wake', done: new Set() });
+    for (const l of S.lamps) if (l.zz > 0) { l.zz = 0; G.word(l.x, l.y - 30, 'awake', G.GODS[l.g].c); } e.atk = null; e.ch = 0; e.stun = S.t + 1.6; G.word(e.x, e.y - 90, 'he lost count', '#e0c070');
+  }
+  const BOSS = {
+    /* the Bellringer: his toll puts Wicks to sleep. What their god loves wakes them, and so does his own bell */
+    ringer: { hush: 0, moves: [{ id: 'toll', min: 0, max: 620, wind: 1.5, cd: [3.5, 5], w: 2, anim: 'Slam', if: (G, e) => e.hushT === undefined || G.S.t > e.hushT ? G.S.lamps.some(l => !(l.zz > 0) && dist(l, e) < HUSH) : false, tele: e => [{ circle: [e.x, e.y, HUSH] }],
+      run(G, e) {
+        const S = G.S; e.hushT = S.t + 8; S.zs.waves?.push({ x: e.x, y: e.y, r: 20, R: HUSH, v: 640, kind: 'wake', done: new Set() }); G.snd(147, 3, 'sine', .11, 144); G.snd(405, 1.4, 'sine', .04, 396); G.shake(.4); let n = 0;
+        for (const l of [...S.lamps]) if (dist(l, e) < HUSH) { n++; l.zz = 5; G.favor(l, -10, 'asleep'); } if (n && !S.seen.toll2) { S.seen.toll2 = 1; G.say('His bell puts your Wicks to sleep. Give one light, or please its god, and it wakes. His own bell hangs behind him: ring it, and he loses count.', 8); }
+      } }] },
+    /* the Hollow Organist: his pipes are tuned to one god at a time */
+    organ: { moves: [{ id: 'chord', min: 0, max: 330, wind: 1.2, cd: [3.5, 5], w: 1.3, anim: 'Cast', tele: e => [{ circle: [e.x, e.y, 215] }],
+      run(G, e) {
+        const S = G.S; G.ring(e.x, e.y, 215, G.GODS[e.key || 0].c); for (const f of [98, 147, 196]) G.snd(f, 1.6, 'sawtooth', .025, f * .98); G.shake(.3);
+        for (const l of [...S.lamps]) if (l.g !== e.key && dist(l, e) < 215) G.favor(l, -14, 'out of tune'); if (dist(S.p, e) < 215 + S.p.r * .5) G.hurt(15 * (1 + G.lv() * .05));
+      } }],
+      tick(G, e, dt) {
+        const S = G.S; if (e.key === undefined) { e.key = G.rnd(0, 3) | 0; e.kt = 15; } e.kt -= dt; if (e.kt <= 0) { e.kt = 15; e.key = (e.key + 1 + (Math.random() * 2 | 0)) % 3; e.kw = 0; }
+        const on = S.lamps.some(l => l.g === e.key && !(l.zz > 0) && dist(l, e) < KEYR); if (!e.kw) { e.kw = 1; const c = G.GODS[e.key]; G.word(e.x, e.y - 100, 'tuned to ' + c.n, c.c); G.snd([392, 294, 196][e.key], 1.6, 'triangle', .05); if (!S.seen.key2) { S.seen.key2 = 1; G.say('The pipes are tuned to ' + c.n + '. Keep a Wick of that god close to him: he plays no more bolts, and every blow goes deeper. The tuning changes.', 8); } }
+        if (on && !e.on) { G.word(e.x, e.y - 80, 'in tune', G.GODS[e.key].c); G.snd(587, 1, 'sine', .05, 587); } e.on = on; e.b.ring = on ? 0 : 6;
+      },
+      hurt: (G, e, d) => e.on && !(e.broken > 0) ? d * 1.35 : d },
+    /* the Drowned Cantor calls the light home. A Wick snuffed at his mouth chokes him */
+    cantor: { moves: [{ id: 'call', min: 0, max: 700, wind: 1.1, cd: [4, 6], w: 2.4, anim: 'Cast', dur: 2.6, if: (G, e) => G.S.lamps.some(l => dist(l, e) < 620) && !(G.S.t < e.callT), tele: e => [{ circle: [e.x, e.y, e.r + 95] }],
+      run(G, e) { const S = G.S; e.callT = S.t + 9; G.snd(294, 2.6, 'sine', .08, 392); G.snd(441, 2.6, 'sine', .04, 588); G.word(e.x, e.y - 100, 'come home', '#7fe8dc'); if (!S.seen.call2) { S.seen.call2 = 1; G.say('The Cantor calls the light home, and your Wicks go to him. Snuff one while it stands at his mouth, and he chokes on it.', 8); } },
+      chan(G, e, dt) {
+        const S = G.S; e.bite = (e.bite ?? .5) - dt; const b = e.bite <= 0; if (b) e.bite = .45;
+        for (const l of [...S.lamps]) { const d = dist(l, e); if (d > 620) continue; l.pull = S.t + .08; l.to = e; if (b && d < e.r + 60) G.hurtWick(l, 8, l.sung === e.callT ? '' : 'sung out'), l.sung = e.callT; }
+      } }] }
+  };
+  LTZ.on('wickEnd', (G, l, how, quiet) => {
+    if (G.S.zone !== Zi || how === 'eaten' || how === 'gift' || quiet) return; const S = G.S, e = S.en.find(e => e.k === 'boss' && !e.gone && !(e.broken > 0) && e.chn?.m.id === 'call'); if (!e || dist(l, e) > e.r + 125) return;
+    e.chn = null; e.stun = S.t + 2.6; G.word(e.x, e.y - 100, 'it chokes on the light', '#ffe2a0'); G.fx(e.x, e.y, G.GODS[l.g].c, 40, 260); G.shake(.5); G.hurtEnemy(e, G.wickHit(l, e, 55 * (1 + G.lv() * .1)), 'lamp');
+  });
+  /* a sleeping Wick wakes when its god is pleased */
+  LTZ.mod('favor', (G, v, l) => { if (v > 0 && l.zz > 0) { l.zz = 0; G.word(l.x, l.y - 30, 'awake', G.GODS[l.g].c); } return v; });
+  /* black water cools them (not Ysme's, and not those who drowned in it), lit racks keep them warm, sleep saves wax */
+  LTZ.mod('burn', (G, v, l) => { const S = G.S, z = S.zs; if (S.zone !== Zi || z.lv === undefined) return v; if (l.zz > 0) v *= .5; for (const c of z.lit) if (hyp(l.x - c[0], l.y - c[1]) < CANDR) return v * .6; return l.g !== 1 && l.k !== 'chorister' && under(S, l.x, l.y) ? v * 1.2 : v; });
+  /* Wicks that something else is moving: asleep, called, or standing on a stone. Runs after they have moved themselves */
+  function held(G, dt) {
+    const S = G.S, p = S.p; for (const l of S.lamps) {
+      if (l.qx === undefined || hyp(l.x - l.qx, l.y - l.qy) > 200) { l.qx = l.x; l.qy = l.y; }
+      if (l.zz > 0) { l.zz -= dt; if (hyp(l.x - p.x, l.y - p.y) > 700) l.zz = 0; l.x = l.qx; l.y = l.qy; l.cd = Math.max(l.cd, .4); l.tg = null; l.sing = 0; l.pr = 0; }
+      else if (l.pull > S.t && l.to?.chn && !l.to.gone && S.en.includes(l.to)) { const e = l.to, a = Math.atan2(e.y - l.qy, e.x - l.qx), d = hyp(e.x - l.qx, e.y - l.qy), m = Math.min(210 * dt, Math.max(0, d - e.r - l.r - 6)); l.x = l.qx + Math.cos(a) * m; l.y = l.qy + Math.sin(a) * m; l.fa = a; G.push(l); }
+    }
+  }
+
   /* ---------------------------------------------------------------- every frame */
   const FLOAT = { moth: 1, chorister: 1, fontbearer: 1, wick: 1, boss: 1 };
   function step(G, dt) {
@@ -297,7 +414,7 @@
     const cantor = S.en.some(e => e.k === 'boss' && e.lair == null && !(e.broken > 0)); z.tt += dt * (cantor ? 2 : 1);
     z.drain = Math.max(0, z.drain - dt); z.wcd = Math.max(0, z.wcd - dt);
     const was = z.lv, to = z.drain > 0 ? LOW : LOW + (HIGH - LOW) * sm((.5 - .5 * Math.cos(z.tt / 80 * TAU) - .22) / .56); z.lv += clamp(to - z.lv, -.24 * dt, .24 * dt); const up = z.lv > was + 1e-6;
-    if (up && !z.up) { G.snd(70, 2.5, 'sine', .05, 110); if (!S.seen.tide) { S.seen.tide = 1; G.say('The tide is coming in. Black water slows whoever wades in it, and your lamps push it back.', 7); } } z.up = up;
+    if (up && !z.up) { G.snd(70, 2.5, 'sine', .05, 110); if (!S.seen.tide) { S.seen.tide = 1; G.say('The tide is coming in. Black water slows whoever wades in it. Your Wicks push it back, but it cools them, and they burn down faster there. Only Ysme likes it.', 8); } } z.up = up;
     p.wet = wet(S, p.x, p.y);
     if (z.f % 14 === 0) { if (p.wet && Math.abs(p.x - z.px) + Math.abs(p.y - z.py) > 6) z.rip.push({ x: p.x, y: p.y, t: 1 }); z.px = p.x; z.py = p.y; }
     for (const L of [z.rip, z.pud]) { for (const r of L) r.t -= dt; for (let i = L.length - 1; i >= 0; i--) if (L[i].t <= 0) L.splice(i, 1); }
@@ -320,6 +437,7 @@
     /* friends with nobody left to sing over: they go */
     if (S.flags.hymn2 && S.phase === 'night' && !S.queue.length && !S.en.some(e => !e.roam && !e.gone && e.k !== 'chorister')) for (const e of S.en) if (e.k === 'chorister' && !(e.broken > 0)) { e.broken = .05; e.bx = e.x; e.by = e.y; }
     if (z.guard) guard(G);
+    z.tcd = Math.max(0, (z.tcd || 0) - dt); held(G, dt); trio(G, dt); for (const l of S.lamps) { l.qx = l.x; l.qy = l.y; }
     if (z.sim?.show >= 0) { const m = z.sim; m.t -= dt; if (m.t <= 0) { if (m.show < 4) { hand(G, m.q[m.show++]); m.t = .75; } else { m.show = -1; if (hyp(p.x - LECT[0], p.y - LECT[1]) < 500) G.word(LECT[0], LECT[1] - 60, 'your turn', '#ffe2a0'); } } }
     BELLS.forEach((B, i) => {
       const b = z.bells[i]; b.cd -= dt; b.hold = Math.max(0, b.hold - dt); if (b.hold <= 0) b.hits = 0;
@@ -333,6 +451,9 @@
     for (const w of z.waves) {
       const r0 = w.r, pd = hyp(p.x - w.x, p.y - w.y); w.r += w.v * dt;
       if (w.kind === 'song') { if (!w.hitP && pd <= w.r + 8 && pd > r0 - 8 && w.r < w.R + 8 && G.sees(w, p, 2)) { w.hitP = 1; G.hurt(w.dmg); if (G.mode !== 'play') return; } continue; }
+      if (w.kind === 'wake') continue;
+      if (w.kind === 'wick') { for (const e of [...S.en]) { const d = hyp(e.x - w.x, e.y - w.y); if (w.done.has(e) || d > w.r + e.r || !mayHit(S, w, e)) continue; w.done.add(e); ringHit(G, w, e, w.d); if (G.mode !== 'play') return; } continue; }
+      if (w.kind === 'good') for (const l of S.lamps) if (!w.done.has(l) && hyp(l.x - w.x, l.y - w.y) < w.r) { w.done.add(l); l.fav = Math.min(100, l.fav + 6); G.fx(l.x, l.y, G.GODS[l.g].c, 4, 60); }
       if (w.kind === 'good' && !w.hitP && pd < w.r) { w.hitP = 1; G.heal(Math.min(6, 1 + w.n)); }
       if (w.kind === 'bell') S.bolts = S.bolts.filter(b => { const d = hyp(b.x - w.x, b.y - w.y); if (d > w.r || d < r0 - 30) return true; G.fx(b.x, b.y, '#e0c070', 3, 60); return false; });
       for (const e of [...S.en]) {
@@ -349,10 +470,17 @@
     /* poured water rolls down its line, carries you along and leaves pools */
     for (const f of z.floods) {
       f.s += f.v * dt; const c = Math.cos(f.a), s = Math.sin(f.a), dx = p.x - f.x, dy = p.y - f.y, al = dx * c + dy * s, ac = Math.abs(-dx * s + dy * c);
+      const inIt = o => { const x = o.x - f.x, y = o.y - f.y, q = x * c + y * s; return q > f.s - 75 && q < f.s + 14 + o.r && Math.abs(-x * s + y * c) < f.w + o.r * .7; };
+      if (f.by) {                                                                              // your Font-Bearer's wax: only enemies feel it
+        for (const e of [...S.en]) if (mayHit(S, f.by, e) && inIt(e)) { if (e.k !== 'boss') { e.x += c * 330 * dt; e.y += s * 330 * dt; G.push(e); e._x = undefined; e.slow = S.t + 1.5; } if (!f.hit.has(e)) { f.hit.add(e); if (f.g === 0) e.burnT = S.t + 2; const q = G.wickHit(f.by, e, f.d); if (q > 0) G.hurtEnemy(e, q, 'lamp'); if (G.mode !== 'play') return; } }
+        const n = Math.floor(f.s / 82); if (n > f.n && f.s < f.L) { f.n = n; z.pud.push({ x: f.x + c * f.s, y: f.y + s * f.s, r: 50, t: 6, T: 6, g: f.g }); G.fx(f.x + c * f.s, f.y + s * f.s, G.GODS[f.g].c, 5, 110); } continue;
+      }
+      for (const l of [...S.lamps]) if (inIt(l)) { l.x += c * 260 * dt; l.y += s * 260 * dt; G.push(l); if (!(f.lw = f.lw || new Set()).has(l)) { f.lw.add(l); G.hurtWick(l, 9, 'doused'); } }
       if (al > f.s - 75 && al < f.s + 14 && ac < f.w + 8 && !(p.dash > 0)) { if (!f.hit) { f.hit = 1; G.hurt(f.dmg); if (G.mode !== 'play') return; } p.x += c * 330 * dt; p.y += s * 330 * dt; G.push(p); }
       const n = Math.floor(f.s / 82); if (n > f.n && f.s < f.L) { f.n = n; z.pud.push({ x: f.x + c * f.s, y: f.y + s * f.s, r: 44, t: 6, T: 6 }); G.fx(f.x + c * f.s, f.y + s * f.s, '#6fd8d8', 5, 130); }
     }
     z.floods = z.floods.filter(f => f.s < f.L);
+    for (const q of z.pud) if (q.g !== undefined) for (const l of S.lamps) if (l.k !== 'fontbearer' && hyp(l.x - q.x, l.y - q.y) < q.r + 10 && l.mt !== z.f) { l.mt = z.f; l.fav = Math.min(100, l.fav + 6 * dt); if (Math.random() < dt * 4) G.fx(l.x, l.y, G.GODS[q.g].c, 1, 40); }
     /* the light under the water */
     if (!S.flags.lantern2 && !S.seen.lan2 && hyp(p.x - LANTERN[0], p.y - LANTERN[1]) < 230) { S.seen.lan2 = 1; G.say(z.lv > .2 ? 'A light is burning under the water. Perhaps when the tide goes out.' : 'A lantern lies in the empty pool, still lit.', 5); }
     /* what swims under the floor: once each high tide */
@@ -373,7 +501,7 @@
 
   function enter(G) {
     const S = G.S, F = S.flags; S.p.wet = false;
-    S.zs = { lv: LOW, tt: 14, f: 0, px: 0, py: 0, bt: 3, pud: [], rip: [], waves: [], floods: [], fish: null, trail: [], drain: 0, wcd: 0, hb: [0, 0, 0], sim: null, guard: null, lit: CANDLES.filter((c, i) => (F.vot2 || 0) >> i & 1), bells: BELLS.map(() => ({ cd: 0, hits: 0, hold: 0, swing: 0 })) };
+    S.zs = { lv: LOW, tt: 14, f: 0, px: 0, py: 0, bt: 3, pud: [], rip: [], waves: [], floods: [], fish: null, trail: [], drain: 0, wcd: 0, hb: [0, 0, 0], sim: null, guard: null, st: [0, 0, 0], kn: 0, tcd: 0, tsw: 0, lit: CANDLES.filter((c, i) => (F.vot2 || 0) >> i & 1), bells: BELLS.map(() => ({ cd: 0, hits: 0, hold: 0, swing: 0 })) };
     BELLS.forEach((b, i) => G.spot({ id: 'bell' + i, x: b[0], y: b[1], r: 105, h: b[2] + .3, label: 'ring the bell', mark: false, use: G => ringBell(G, i, true) }));
     if (F.hymnN > 0 && !F.hymn2) { const b = BELLS[F.hymnN - 1]; lead(G, b[0], b[1] + 85); } else if (F.wall2 && !F.hymn2) lead(G, WALL[0], WALL[1] + 70);
     G.spot({ id: 'hymn2', x: WALL[0], y: WALL[1], r: 85, h: 2.4, label: 'read the hymn', use(G) {
@@ -392,16 +520,19 @@
       const S = G.S, F = S.flags; if (S.p.light < 10) return G.say('Your ember is too low to share.', 2); S.p.light -= 3; F.vot2 = (F.vot2 || 0) | 1 << i; S.zs.lit.push(c); G.unspot('vot' + i);
       G.fx(c[0], c[1], '#ffb45a', 18, 120); G.ring(c[0], c[1], CANDR, '#ffb45a'); G.snd(392, 1, 'sine', .07, 588); G.drop(c[0], c[1] + 40, 1, 4); let n = 0; for (let b = F.vot2; b; b >>= 1) n += b & 1;
       if (n === CANDLES.length) { G.heal(60); for (let g = 0; g < 3; g++) G.drop(c[0], c[1] + 40, g, 8); G.say('Every rack in the cathedral is burning. For the first time since it sank, it looks like a place people came to.', 7); }
-      else G.say(n === 1 ? 'Candles for nobody in particular. The black water draws back from them, and stays back.' : n + ' of ' + CANDLES.length + ' racks lit.', n === 1 ? 5 : 3);
+      else G.say(n === 1 ? 'Candles for nobody in particular. The black water draws back from them, and stays back. Near them, your Wicks burn slower.' : n + ' of ' + CANDLES.length + ' racks lit.', n === 1 ? 5 : 3);
     } }); });
     SEATS.forEach((c, i) => { if (!((F.seat2 || 0) >> i & 1)) G.spot({ id: 'seat' + i, x: c[0], y: c[1], r: 60, h: 1.5, label: 'sit a while', mark: false, use(G) { const F = G.S.flags; F.seat2 = (F.seat2 || 0) | 1 << i; G.unspot('seat' + i); G.heal(30); G.snd(294, 1.4, 'sine', .05, 392); G.say(PEW[i % PEW.length], 6); } }); });
     TOMBS.forEach((c, i) => G.spot({ id: 'tomb' + i, x: c[0], y: c[1], r: 70, h: 1.6, label: 'read the slab', mark: false, use(G) { const F = G.S.flags; if (!((F.tomb2 || 0) >> i & 1)) { F.tomb2 = (F.tomb2 || 0) | 1 << i; G.drop(c[0], c[1] + 40, 1, 3); } G.say(TOMB[i % TOMB.length], 6); } }));
     POOLS.forEach((c, i) => { if (!((F.pool2 || 0) >> i & 1)) G.spot({ id: 'pool' + i, x: c[0], y: c[1], r: 80, h: 1, label: 'reach into the pool', mark: false, use(G) {
-      const S = G.S, F = S.flags; if (!dryAt(S, c)) return G.say('Something glints at the bottom, out of reach. Low water would do it, or a lamp set down beside it.', 5);
+      const S = G.S, F = S.flags; if (!dryAt(S, c)) return G.say('Something glints at the bottom, out of reach. Low water would do it, or a Wick standing close to it.', 5);
       F.pool2 = (F.pool2 || 0) | 1 << i; G.unspot('pool' + i); G.drop(c[0], c[1], 0, 6); G.drop(c[0], c[1], 1, 6); G.drop(c[0], c[1], 2, 6); G.fx(c[0], c[1], '#ffe2a0', 16, 140); G.snd(660, .7, 'sine', .06, 990); G.say('Wishing coins. None of them were ever spent.', 4);
     } }); });
+    { const Z = G.ZONES[Zi]; Object.assign(Z.lairs[0], BOSS.ringer); Object.assign(Z.lairs[1], BOSS.organ); Object.assign(Z.boss, BOSS.cantor); }
+    G.spot({ id: 'toll2', x: TOLL[0], y: TOLL[1], r: 125, h: 3.2, label: 'ring his bell', mark: false, use: hisBell });
+    if (TRIO && F.trio2 !== 7) G.spot({ id: 'kneel2', x: TRIO.k[0], y: TRIO.k[1], r: 65, h: 1.5, label: 'wake the one who kneels', mark: false, use: kneeler });
     if (!F.lantern2) G.spot({ id: 'lan2', x: LANTERN[0], y: LANTERN[1], r: 80, h: 1.2, label: 'reach for the lantern', mark: false, use(G) {
-      const S = G.S; if (!dryAt(S, LANTERN)) return G.say('Three feet of black water. Your hand does not come near it. The tide has to be out.', 4);
+      const S = G.S; if (!dryAt(S, LANTERN)) return G.say('Three feet of black water. Your hand does not come near it. The tide has to be out, or a Wick has to stand beside it.', 4);
       G.ask("A Lamplighter's lantern, still lit", 'The one who carried it is not here. The flame leans toward yours.', [
         { b: 'Take the flame', t: 'Your maximum light rises by 8, for good. The pool goes dark.', fn(G) { G.S.flags.lantern2 = 'taken'; G.unspot('lan2'); G.heal(60); G.fx(LANTERN[0], LANTERN[1], '#ffb04d', 40, 200); G.ring(LANTERN[0], LANTERN[1], 160, '#ffb04d'); G.snd(392, 1.2, 'sine', .08, 784); G.say('It is very light. It weighs about as much as a name.', 5); } },
         { b: 'Leave it burning', t: 'The water here will no longer slow you. Ysme leaves you 20 tears.', fn(G) { G.S.flags.lantern2 = 'left'; G.unspot('lan2'); G.drop(LANTERN[0], LANTERN[1], 1, 20); G.ring(LANTERN[0], LANTERN[1], 160, '#8fd0ff'); G.snd(330, 1.4, 'sine', .07, 495); G.say('The black water parts around your feet, as if it had been told about you.', 5); } },
@@ -473,6 +604,8 @@
     tx.rose = cv(256, 256, x => { x.fillStyle = '#000'; x.fillRect(0, 0, 256, 256); x.translate(128, 128); const g = ['#ff5a48', '#ffc45a', '#4fd0e8', '#e8f0d8', '#a070ff']; for (const [n, a, b, k] of [[12, 70, 120, 0], [12, 38, 66, 2], [6, 8, 34, 1]]) for (let i = 0; i < n; i++) { const m = i / n * TAU + (k === 2 ? TAU / 24 : 0), hw = Math.PI / n * .8; x.fillStyle = g[(k + (i % 2) * 2) % 5]; x.beginPath(); x.arc(0, 0, b, m - hw, m + hw); x.arc(0, 0, a, m + hw * .75, m - hw * .75, true); x.fill(); } });
     tx.ring = cv(512, 512, x => { for (let r = 150; r < 255; r++) { const q = (r - 150) / 105, a = r > 247 ? (255 - r) / 8 : q ** 5 + .42 * Math.max(0, Math.sin(q * 19)) * q * q; x.strokeStyle = `rgba(255,255,255,${Math.min(1, a)})`; x.lineWidth = 1.6; x.beginPath(); x.arc(256, 256, r, 0, TAU); x.stroke(); } });
     tx.rip = cv(128, 128, x => { for (const [r, a] of [[58, .5], [54, .9], [40, .35], [27, .2]]) { x.strokeStyle = `rgba(255,255,255,${a})`; x.lineWidth = 3; x.beginPath(); x.arc(64, 64, r, 0, TAU); x.stroke(); } });
+    /* a pool of melted wax: thick, with a paler skin */
+    tx.wax = cv(128, 128, x => { const blob = (k, c) => { x.fillStyle = c; x.beginPath(); for (let i = 0; i <= 48; i++) { const a = i / 48 * TAU, r = k * (50 + 5 * Math.sin(a * 3 + 1) + 4 * Math.sin(a * 5) + 2 * Math.sin(a * 9)); x.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } x.fill(); }; blob(1.08, 'rgba(120,100,80,.55)'); blob(1, '#c9bda8'); blob(.86, '#fff'); blob(.6, '#e6dccb'); });
     tx.flood = cv(256, 128, x => { const g = x.createLinearGradient(0, 0, 256, 0); g.addColorStop(0, 'rgba(120,220,220,0)'); g.addColorStop(.75, 'rgba(120,225,225,.55)'); g.addColorStop(.93, 'rgba(240,255,250,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(0, 30); x.lineTo(200, 4); x.quadraticCurveTo(268, 64, 200, 124); x.lineTo(0, 98); x.fill(); x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 26; i++) { x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(Math.random() * 190, Math.random() * 128, 26, 2.5, 0, 0, TAU); x.fill(); } });
     /* the thing under the floor: only its lights show */
     tx.fish = cv(1024, 256, x => {
@@ -483,7 +616,7 @@
       }
       gl(905, y0(1) - 26, 26, .95, '255,226,150'); gl(905, y0(1) + 26, 26, .95, '255,226,150');
     });
-    for (const k of ['rose', 'fish', 'flood', 'ring', 'rip']) tx[k].encoding = T.sRGBEncoding; return tx;
+    for (const k of ['rose', 'fish', 'flood', 'wax', 'ring', 'rip']) tx[k].encoding = T.sRGBEncoding; return tx;
   }
   /* the floor's height as a picture, for the water. A new one for every map */
   function floorPic(T) { const c = document.createElement('canvas'); c.width = NX; c.height = NY; const x = c.getContext('2d'), im = x.createImageData(NX, NY), F = heights(); for (let i = 0; i < NX * NY; i++) im.data.set([F[i] * 255, 0, 0, 255], i * 4); x.putImageData(im, 0, 0); const h = new T.CanvasTexture(c); h.generateMipmaps = false; h.minFilter = T.LinearFilter; h.flipY = false; return h; }
@@ -500,7 +633,7 @@ void main(){vec2 p=vP.xz;vec2 hw=vec2(${NX.toFixed(1)},${NY.toFixed(1)}),hp=p*${
  vec3 v=normalize(cameraPosition-vP);vec3 c=mix(vec3(.012,.05,.055),vec3(.002,.014,.022),dep);
  /* a cold sky that is not there, broken up by the ripples */
  float fr=pow(1.-max(dot(n,v),0.),3.);c+=vec3(.05,.15,.17)*fr*1.6+vec3(.02,.062,.066)*pow(1.-abs(2.*sw(p*.8+3.)-1.),9.)+vec3(.008,.024,.028)*smoothstep(.45,.8,a);
- /* the flames you carry and plant, mirrored in the water */
+ /* your flame and your Wicks, mirrored in the water */
  for(int i=0;i<11;i++){if(uA[i].y<=0.)continue;vec3 L=uA[i].xyz-vP;float ld=length(L);L/=ld;vec3 hv=normalize(L+v);float s=max(dot(n,hv),0.);float at=1./(1.+ld*ld*.035);c+=uC[i]*(pow(s,190.)*2.2+pow(s,26.)*.17+.018)*at;}
  /* the rose window hangs in the water, though the wall it was in is gone */
  for(int i=0;i<6;i++){vec2 q=(p-uW[i].xy)/uW[i].z+vec2(bx,bz)*.32;if(abs(q.x)<1.&&abs(q.y)<1.)c+=pow(texture2D(uR,q*.5+.5).rgb,vec3(1.4))*(.02+.1*a*a)*smoothstep(1.,.75,length(q))*dep;}
@@ -515,15 +648,17 @@ void main(){vec2 p=vP.xz;vec2 hw=vec2(${NX.toFixed(1)},${NY.toFixed(1)}),hp=p*${
     if (!V) {
       const many = f => ({ value: Array.from({ length: 11 }, f) });
       V = { m: new T.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, uniforms: { uH: { value: null }, uR: { value: X.rose }, uT: { value: 0 }, uL: { value: LOW }, uA: many(() => new T.Vector4()), uC: many(() => new T.Vector3()), uW: { value: Array.from({ length: 6 }, () => new T.Vector3(-99, -99, 1)) } } }) };
-      V.g = new T.PlaneGeometry(W / U, H / U); V.fishM = add(X.fish, '#9fe8e0', 0); V.C = { song: col('#57e0d2'), good: col('#ffd890'), bell: col('#ffcf70') };
+      V.g = new T.PlaneGeometry(W / U, H / U); V.fishM = add(X.fish, '#9fe8e0', 0); V.C = { song: col('#57e0d2'), good: col('#ffd890'), bell: col('#ffcf70'), wake: col('#ffe2a0') }; V.G = LTZ.api.GODS.map(g => col(g.c)); V.P = LTZ.api.GODS.map(g => col(g.c).lerp(col('#fff0dc'), .5)); V.FC = col('#bff4ee');
       const decal = (m, y, o) => () => { const q = G3.flat(m(), y); q.renderOrder = o; return q; };
       V.wave = G3.pool(decal(() => add(X.ring, '#fff', 1), .2, 3)); V.rip = G3.pool(decal(() => add(X.rip, '#7fc8c8', .3), .19, 2));
       V.pud = G3.pool(decal(() => new T.MeshBasicMaterial({ map: G3.halo, color: '#0c4a52', transparent: true, depthWrite: false }), .05, 1));
       V.fl = G3.pool(() => { const o = new T.Mesh(new T.PlaneGeometry(1, 1), add(X.flood, '#bff4ee', .95)); o.rotation.order = 'YXZ'; o.rotation.x = -Math.PI / 2; o.renderOrder = 3; return o; });
+      V.sl = G3.pool(decal(() => add(X.ring, '#fff', .5), .22, 3)); V.key = G3.pool(decal(() => add(X.ring, '#fff', .6), .23, 3));
+      V.wp = G3.pool(decal(() => new T.MeshBasicMaterial({ map: X.wax, transparent: true, depthWrite: false }), .21, 1)); V.call = G3.pool(decal(() => add(X.ring, '#57e0d2', .5), .23, 3));
       V.tr = G3.pool(() => G3.sprite('#ffae3a', .5, 1)); V.near = []; V.drops = Array.from({ length: 40 }, () => ({}));
     }
     /* a new map has a new floor */
-    if (V.key !== MM) { V.key = MM; tx.h?.dispose(); tx.h = floorPic(T); V.m.uniforms.uH.value = tx.h; for (let i = 0; i < 6; i++) { const r = ROSES[i]; V.m.uniforms.uW.value[i].set(...(r ? [r[0] / U, r[1] / U, r[2] / U] : [-99, -99, 1])); } }
+    if (V.mapK !== MM) { V.mapK = MM; tx.h?.dispose(); tx.h = floorPic(T); V.m.uniforms.uH.value = tx.h; for (let i = 0; i < 6; i++) { const r = ROSES[i]; V.m.uniforms.uW.value[i].set(...(r ? [r[0] / U, r[1] / U, r[2] / U] : [-99, -99, 1])); } }
     const w = V.w = new T.Mesh(V.g, V.m); w.rotation.x = -Math.PI / 2; w.position.set(W / 2 / U, .1, H / 2 / U); w.renderOrder = -1; group.add(w);
     V.fish = new T.Mesh(new T.PlaneGeometry(21, 5.2), V.fishM); V.fish.rotation.order = 'YXZ'; V.fish.rotation.x = -Math.PI / 2; V.fish.position.y = .17; V.fish.renderOrder = 1; V.fish.visible = false; group.add(V.fish);
     const bell = (x, y, h, glow = .3) => { const g = new T.Group(), fr = G3.prop('z2frame', h), bl = G3.prop('z2bell', h * .63), pv = new T.Group(); if (fr) g.add(fr); if (bl) { bl.position.y = -h * .63; pv.add(bl); } pv.position.y = h * .91; g.add(pv); const gl = G3.sprite('#ffc860', h * 1.5, glow); gl.position.y = h * .5; g.add(gl); g.position.set(x / U, 0, y / U); group.add(g); return { pv, gl, a: 0, v: 0 }; };
@@ -541,25 +676,41 @@ void main(){vec2 p=vP.xz;vec2 hw=vec2(${NX.toFixed(1)},${NY.toFixed(1)}),hp=p*${
     /* the font: eight sides, a foot and a heap of offerings */
     { const g = new T.Group(), P = [[G3.cyl(1.25, 1.35, .18, 8), '#55666a', [0, .09, 0]], [G3.cyl(1, 1.1, .16, 8), '#6b7b7a', [0, .26, 0]], [G3.cyl(.42, .62, .62, 8), '#5f6f70', [0, .64, 0]], [G3.cyl(1.02, .5, .42, 8), '#76867f', [0, 1.12, 0]], [G3.cyl(1.08, 1.08, .1, 8), '#93a095', [0, 1.36, 0]], [G3.cyl(.9, .9, .02, 8), '#1c2a2c', [0, 1.415, 0]]]; g.add(G3.mesh(G3.merge(P))); put(g, FONT, 0, Math.PI / 8);
       const c = new T.Group(), Q = [], h = i => { const v = Math.sin(i * 91.7) * 9973; return v - Math.floor(v); }; for (let i = 0; i < 46; i++) { const a = h(i) * TAU, d = Math.sqrt(h(i + 99)) * .72, y = 1.44 + (1 - d / .72) * .2 * h(i + 7); Q.push(i % 6 ? [G3.cyl(.085, .085, .025, 8), ['#d2a24a', '#b98a3a', '#e6c878'][i % 3], [Math.cos(a) * d, y, Math.sin(a) * d], [h(i + 3) * .8, 0, h(i + 5) * .8]] : [G3.box(.1, .16, .1), '#7fc8c0', [Math.cos(a) * d, y + .05, Math.sin(a) * d], [h(i) * 2, h(i + 1) * 3, 0]]); } c.add(G3.mesh(G3.merge(Q))); const s = G3.sprite('#ffd28a', 2.2, .5); s.position.y = 1.7; c.add(s); put(c, FONT); V.heap = c; }
+    /* the three stones: worn footstones with a god's color in the hollow, a flame once they have been heard, and the mound where someone kneels */
+    V.trio = null; if (TRIO) {
+      V.trio = TRIO.s.map((p, g) => { const c = LTZ.api.GODS[g].c, q = new T.Group(); q.add(G3.mesh(G3.merge([[G3.cyl(.95, 1.05, .16, 10), '#56666a', [0, .08, 0]], [G3.cyl(.8, .8, .04, 10), '#8d9a8f', [0, .17, 0]], [G3.box(.2, .03, .44), '#3a4a4c', [-.18, .2, .02], [0, .12, 0]], [G3.box(.2, .03, .44), '#3a4a4c', [.18, .2, .02], [0, -.12, 0]]])));
+        const d = G3.flat(add(G3.halo, c, .4), .24), r = new T.Mesh(new T.TorusGeometry(.74, .035, 6, 32), G3.basic(c)); d.scale.set(3.6, 3.6, 1); d.renderOrder = 2; r.rotation.x = Math.PI / 2; r.position.y = .2; const f = new T.Group(); for (const x of [-.72, .72]) { const o = G3.flame3(c, .5); o.position.set(x, .22, -.3); f.add(o); } f.visible = false; q.add(d, r, f); put(q, p); return { d, f }; });
+      const k = new T.Group(), a = G3.prop('z2silt', .55), b = G3.prop('z2weed', .8), g = G3.sprite('#58e8d8', 1.5, .6); if (a) k.add(a); if (b) { b.position.set(.25, .1, -.15); k.add(b); } g.position.y = .55; k.add(g); put(k, TRIO.k); V.kn = k;
+    }
     V.lan = new T.Group(); const la = G3.prop('z2lantern', .95); if (la) { la.rotation.set(0, .4, .5); V.lan.add(la); } V.lg = G3.sprite('#ff9a3c', 4.2, .8); V.lg.position.y = .45; V.ld = G3.flat(add(G3.halo, '#ff8a2c', .5), .16); V.ld.scale.set(3, 3, 1); V.ld.renderOrder = 1; V.lan.add(V.lg, V.ld); V.lan.position.set(LANTERN[0] / U, 0, LANTERN[1] / U); group.add(V.lan);
   }
+  const CALL = [0, 1, 2], NONE = [];
   const GC = [[1, .32, .16], [.3, .65, 1], [1, .78, .15]];
   function draw(G3, t, dt) {
     const S = G3.S, z = S.zs, u = V && V.m.uniforms, p = S.p, F = S.flags; if (!u || !z || z.lv === undefined) return; u.uT.value = t % 1000; u.uL.value = z.lv; const wy = V.w.position.y = .03 + z.lv * .26;
     u.uA.value[0].set(p.x / U, 2.2, p.y / U, 0); u.uC.value[0].set(1.1, .78, .42).multiplyScalar(.5 + .5 * clamp(p.light / 100, 0, 1));
-    for (let i = 1; i < 9; i++) { const l = S.lamps[i - 1], A = u.uA.value[i]; if (l) { A.set(l.x / U, 1.8, l.y / U, LAMPR / U); u.uC.value[i].set(...GC[l.g]); } else A.set(0, 0, 0, 0); }
+    for (let i = 1; i < 9; i++) { const l = S.lamps[i - 1], A = u.uA.value[i]; if (l) { A.set(l.x / U, 1.8, l.y / U, dryR(l) / U); u.uC.value[i].set(...GC[l.g]); } else A.set(0, 0, 0, 0); }
+    /* places left over: pools of warm wax hold the water off too */
+    { let i = Math.min(8, S.lamps.length) + 1; for (let n = z.pud.length - 1; n >= 0 && i < 9; n--) { const q = z.pud[n]; if (q.g === undefined) continue; u.uA.value[i].set(q.x / U, .3, q.y / U, q.r / U); u.uC.value[i++].set(...GC[q.g]).multiplyScalar(.35 * Math.min(1, q.t)); } }
     /* the two lit racks nearest to you. They stand far apart, so more are never in view */
     { let a = null, b = null, da = 1.7e6, db = 1.7e6; for (const c of z.lit) { const d = (c[0] - p.x) ** 2 + (c[1] - p.y) ** 2; if (d < da) { b = a; db = da; a = c; da = d; } else if (d < db) { b = c; db = d; } } for (const [i, c] of [[9, a], [10, b]]) { const A = u.uA.value[i]; if (c) { A.set(c[0] / U, 1.3, c[1] / U, CANDR / U); u.uC.value[i].set(1, .62, .25); } else A.set(0, 0, 0, 0); } }
-    V.wave(z.waves, (m, w) => { const s = w.r / U; m.position.x = w.x / U; m.position.z = w.y / U; m.scale.set(s, s, 1); m.material.color.copy(V.C[w.kind]); m.material.opacity = clamp((w.R - w.r) / (w.R * .3), 0, 1) * (w.kind === 'song' ? 1 : .8); });
+    V.wave(z.waves, (m, w) => { const s = w.r / U; m.position.x = w.x / U; m.position.z = w.y / U; m.scale.set(s, s, 1); m.material.color.copy(w.kind === 'wick' ? V.G[w.g] : V.C[w.kind]); m.material.opacity = clamp((w.R - w.r) / (w.R * .3), 0, 1) * (w.kind === 'song' ? 1 : .8); });
     V.rip(z.rip, (m, r) => { const s = .25 + (1 - r.t) * 1.1; m.position.set(r.x / U, wy + .015, r.y / U); m.scale.set(s, s, 1); m.material.opacity = r.t * .4; });
-    V.pud(z.pud, (m, q) => { const s = q.r / U * 1.5 * Math.min(1, (q.T - q.t) * 5 + .3); m.position.set(q.x / U, .05, q.y / U); m.scale.set(s, s, 1); m.material.opacity = Math.min(.95, q.t * .7); });
-    V.fl(z.floods, (m, f) => { const L = 105; m.position.set((f.x + Math.cos(f.a) * (f.s - L / 2)) / U, .32, (f.y + Math.sin(f.a) * (f.s - L / 2)) / U); m.rotation.y = -f.a; m.scale.set(L / U, f.w * 2.3 / U, 1); });
+    V.wp(z.pud.filter(q => q.g !== undefined), (m, q) => { const s = q.r / U * 2.2 * Math.min(1, (q.T - q.t) * 5 + .3); m.position.x = q.x / U; m.position.z = q.y / U; m.scale.set(s, s, 1); m.material.color.copy(V.P[q.g]); m.rotation.z = q.x; m.material.opacity = Math.min(.45, q.t * .3); });
+    /* the Cantor's call: rings that close in on him */
+    V.call(S.en.some(e => e.chn?.m.id === 'call') ? CALL : NONE, (m, i) => { const e = S.en.find(e => e.chn?.m.id === 'call'), q = (t * .8 + i / 3) % 1, s = (90 + 530 * (1 - q)) / U; m.position.x = e.x / U; m.position.z = e.y / U; m.scale.set(s, s, 1); m.material.opacity = .55 * Math.sin(q * Math.PI); });
+    V.pud(z.pud.filter(q => q.g === undefined), (m, q) => { const s = q.r / U * 1.5 * Math.min(1, (q.T - q.t) * 5 + .3); m.position.set(q.x / U, .05, q.y / U); m.scale.set(s, s, 1); m.material.opacity = Math.min(.95, q.t * .7); });
+    V.fl(z.floods, (m, f) => { const L = 105; m.position.set((f.x + Math.cos(f.a) * (f.s - L / 2)) / U, .32, (f.y + Math.sin(f.a) * (f.s - L / 2)) / U); m.rotation.y = -f.a; m.scale.set(L / U, f.w * 2.3 / U, 1); m.material.color.copy(f.g === undefined ? V.FC : V.G[f.g]); });
+    /* a slow ring round a Wick that sleeps, and the color the organ is tuned to */
+    V.sl(S.lamps.filter(l => l.zz > 0), (m, l) => { const q = (t * .6) % 1, s = .5 + q * 1.1; m.position.x = l.x / U; m.position.z = l.y / U; m.scale.set(s, s, 1); m.material.color.copy(V.C.wake); m.material.opacity = .8 * (1 - q); });
+    V.key(S.en.filter(e => e.k === 'boss' && e.key !== undefined && !e.gone && !(e.broken > 0)), (m, e) => { const s = KEYR / U * 1.02; m.position.x = e.x / U; m.position.z = e.y / U; m.scale.set(s, s, 1); m.material.color.copy(V.G[e.key]); m.material.opacity = (e.on ? .75 : .32) * (e.kt < 2 ? .5 + .5 * Math.sin(t * 12) : 1); });
+    if (V.trio) { V.trio.forEach((o, g) => { const on = (F.trio2 || 0) >> g & 1, k = on ? 1 : Math.min(1, z.st[g] / 1.5); o.f.visible = !!on; o.d.material.opacity = .3 + .5 * k + .06 * Math.sin(t * 2 + g * 2); }); V.kn.visible = F.trio2 !== 7 && !(z.kn > 0); }
     { const N = V.near; N.length = 0; for (const q of z.trail) if (Math.abs(q[0] - p.x) < 900 && Math.abs(q[1] - p.y) < 800) N.push(q); V.tr(N, (m, q) => { const k = Math.max(0, Math.sin(q[2] * .55 - t * 4)), s = .5 + .85 * k * k; m.position.set(q[0] / U + Math.sin(q[2] * 2.4) * .16, .4 + .12 * Math.sin(t * 1.6 + q[2]), q[1] / U); m.scale.set(s, s, 1); }); }
     const f = z.fish; V.fish.visible = !!f; if (f) { V.fish.position.set(f.x / U, wy + .01, f.y / U); V.fish.rotation.y = -f.a + Math.sin(f.t * .7) * .05; V.fishM.opacity = clamp(Math.min(f.t / 2, (16 - f.t) / 2), 0, 1) * .8 * clamp((z.lv - .35) * 5, 0, 1) * clamp((z.lv - h01(f.x, f.y)) * 6 + .35, .1, 1); }
     const swing = b => { b.v += (-b.a * 22 - b.v * .55) * dt; b.a = clamp(b.a + b.v * dt, -.42, .42); b.pv.rotation.z = b.a; b.pv.rotation.x = b.a * .25; }, lum = q => Math.round(clamp(q, 0, .9) * 20) / 20, next = !F.hymn2 && (F.hymnN || F.wall2) ? F.hymnN || 0 : -1;
     V.b.forEach((b, i) => { const q = z.bells[i]; if (q.swing > 0) { b.v += q.swing * 2.3; q.swing = 0; } swing(b); b.gl.material = G3.haloMat('#ffc860', lum(q.cd > 0 ? .06 : (i === next ? .55 : .3) + .07 * Math.sin(t * 2 + i) + q.hits * .15)); });
     V.hb.forEach((b, i) => { if (z.hb[i] === 1) { b.v = 2.4; z.hb[i] = .99; } z.hb[i] = Math.max(0, z.hb[i] - dt * 1.4); swing(b); b.gl.material = G3.haloMat('#ffc860', lum(.12 + z.hb[i] * .75)); });
-    V.toll.v += Math.sin(t * .9) * .25 * dt; swing(V.toll); V.book.visible = !F.school2; V.heap.visible = !F.font2 && !z.guard;
+    if (z.tsw > 0) { V.toll.v += 2.4; z.tsw = 0; } V.toll.gl.material = G3.haloMat('#ffc860', lum(his(S) && !(z.tcd > 0) ? .4 + .1 * Math.sin(t * 3) : .12)); V.toll.v += Math.sin(t * .9) * .25 * dt; swing(V.toll); V.book.visible = !F.school2; V.heap.visible = !F.font2 && !z.guard;
     V.wv += ((z.drain > 36 ? 5 : z.drain > 0 ? 0 : z.wcd > 0 ? -.35 : 0) - V.wv) * Math.min(1, dt * 3); V.wheel.rotation.z += V.wv * dt;
     V.can.forEach((c, i) => { c[0].visible = c[1].visible = !!((F.vot2 || 0) >> i & 1); }); V.pool.forEach((m, i) => { m.visible = !((F.pool2 || 0) >> i & 1); m.scale.setScalar(.7 + .5 * Math.max(0, Math.sin(t * 1.9 + i))); });
     const left = F.lantern2; V.lan.visible = left !== 'taken'; V.lg.material = G3.haloMat(left === 'left' ? '#8fc8ff' : '#ff9a3c', z.lv > .2 ? .6 : .9); V.lg.scale.setScalar(3.6 + .4 * Math.sin(t * 2.3) + .2 * Math.sin(t * 7.1)); V.ld.position.y = wy + .02;
@@ -578,6 +729,7 @@ void main(){vec2 p=vP.xz;vec2 hw=vec2(${NX.toFixed(1)},${NY.toFixed(1)}),hp=p*${
       if (i !== next && !known(b[0], b[1])) return; const s = 1.8 + i * .5; let X = ox + b[0] * k, Y = oy + b[1] * k; if (i === next) { X = clamp(X, 8, cw - 8); Y = clamp(Y, 8, ch - 8); }
       c.fillStyle = z.bells[i].cd > 0 ? 'rgba(224,192,112,.4)' : '#e0c070'; c.beginPath(); c.moveTo(X, Y - s - 1); c.lineTo(X + s, Y + s); c.lineTo(X - s, Y + s); c.fill(); if (i === next) { c.strokeStyle = '#ffe2a0'; c.lineWidth = 1.2; c.beginPath(); c.arc(X, Y, s + 3 + 1.5 * Math.sin(S.t * 3), 0, TAU); c.stroke(); }
     });
+    if (TRIO && known(TRIO.x, TRIO.y)) TRIO.s.forEach((p, g) => { c.globalAlpha = (F.trio2 || 0) >> g & 1 ? 1 : .55; c.fillStyle = LTZ.api.GODS[g].c; c.beginPath(); c.arc(ox + TRIO.x * k + (g - 1) * 4, oy + p[1] * k, 1.6, 0, TAU); c.fill(); }); c.globalAlpha = 1;
     c.fillStyle = '#ffb45a'; for (const q of z.lit) if (known(q[0], q[1])) c.fillRect(ox + q[0] * k - 1.2, oy + q[1] * k - 1.2, 2.4, 2.4);
   }
 

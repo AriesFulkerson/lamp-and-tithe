@@ -40,7 +40,7 @@ Lines marked *(in game)* are already in `3d/index.html` (zones 1 and 2). The res
 - **The Tallyman.** He appears at dawn and never speaks; his ledger does. He records every tithe ever paid. Late in the game you learn he is the Order's founder, kept alive by the gods to keep the books. His ledger lines are dawn lore in every zone.
 - **Sister Wren.** A Lamplighter one cycle ahead of you. You find her notes scratched into stone, cheerful at first and then less so. In zone 4 you find her lamp, snuffed. In zone 6 she is a Husk in Vael's army; you can kill her or spare her (her own quest line).
 - **The Snuffer (Warden Aldous).** The boss of zone 1. If you **spare** him, he walks into the dark. He reappears as a silent watcher at dawns in later zones and is waiting at the Hearth with the truth. If you **kill** him, his snuffer staff becomes a relic, and at the Hearth there is only his empty chair.
-- **The gods** never appear in person. They speak only through favor: "Vael is pleased." Late in the game, devoted lamps whisper single lines.
+- **The gods** never appear in person. They speak only through favor: "Vael is pleased." Late in the game, bright Wicks whisper single lines.
 
 ---
 
@@ -75,7 +75,7 @@ Every zone hides **two gear sets** of three pieces each: hood, cloak and gloves.
 |---|---|---|
 | 1. Ash Cloister *(in game)* | **Ashen Pilgrim**: Ash Cowl, Pilgrim's Mantle, Ash-Wrapped Hands. +5 most light per piece; full set: sparing an enemy gives you 6 light. | **Kiln-Warden**: Kiln-Warden's Hood, Kiln Coat, Kiln Gauntlets. +6% damage per piece; full set: your shots set enemies burning. |
 | 2. Sunken Choir *(in game)* | **Drowned Choir**: Choir Veil, Drowned Mantle, Cantor's Gloves. Faster in lamp light; full set: your dash comes back faster. | **Bellwright**: Bellwright's Helm, Bell-Rope Cloak, Ringer's Fists. Less damage taken; full set: when you're hit, a bell rings and throws enemies back. |
-| 3. Tallow Market | **Chandler's Apprentice**: your lamps cost less light to plant. | **Coin-Cutter**: elites drop extra light. |
+| 3. Tallow Market | **Chandler's Apprentice**: your Wicks burn down slower. | **Coin-Cutter**: elites drop extra light. |
 | 4. Moth Orchard | **Gardener's**: Ysme lamps heal more. | **Moth-Wing**: a longer, farther dash. |
 | 5. Penitent Forge | **Penitent's**: Korr counts every blow double. | **Forgehand**: your shots knock enemies back. |
 | 6. Red Vigil | **Vigil Soldier**: kills heal a little. | **Wren's Pilgrimage**: spared enemies fight for you briefly. |
@@ -107,7 +107,7 @@ Each zone lists its name, its look, the enemies and elites it adds, its boss, an
 9. "The Husks were Lamplighters who tithed until there was nothing left in them to give." *(in game)*
 10. "The Warden carved one line above his door: *A lamp that is never lit cannot be stolen.*" *(in game)*
 **Boss lines:**
-- Arrival: "The Snuffer is coming for your lamps."
+- Arrival: "The Snuffer is coming for your Wicks."
 - Kneeling: "The Snuffer kneels. Strike it down, or wait and let it leave."
 - Spared: "He walks into the dark without looking back. You think you hear him say: *Go down. See for yourself.*"
 - Killed: "His bell rings once and goes still. Vael is pleased. Something else is not."
@@ -216,15 +216,15 @@ These are decided at the Hearth by your lantern's god and by what you have done:
 - **Ysme's Sun.** A warm, weak sun that never quite reaches the edges. People live, but nothing grows past the Orchard.
 - **Korr's Sun.** A sun that never fails, hard and white. Nothing is soft anymore.
 - **The Snuffer's Peace.** Let the ember go out. The gods starve. The cycle ends, and so does everything else. (This needs the Snuffer spared and his offer accepted.)
-- **The Whole Sun** (true ending). Bring all three gods to Devoted together at the Hearth and hold the schism without breaking. The three flames become one sun again, and the Lamplighters are no longer needed. Sister Wren, if spared, lights the first lamp of the new day.
+- **The Whole Sun** (true ending). Let a Wick of each of the three gods burn bright at the Hearth, so that all three are counted. The three flames become one sun again, and the Lamplighters are no longer needed. Sister Wren, if spared, lights the first lamp of the new day.
 
 ---
 
 ## How lore plugs into procedural nights
 
-- Each zone has a `lore` array. At each dawn the game shows one unseen line from the current zone's pool. Lines can carry a condition, such as `spared` (the Snuffer was spared) or a god being Devoted.
+- Each zone has a `lore` array. At each dawn the game shows one unseen line from the current zone's pool. Lines can carry a condition, such as `spared` (the Snuffer was spared) or a god being counted at the Hearth.
 - Title card: the zone's name and one-line subtitle, shown on its first night.
 - Boss lines live with the boss: arrival, kneeling, spared and killed.
 - Death lines: "The light goes out. Somewhere in the Ash Cloister, another Lamplighter wakes."
 - The game keeps a count of Lamplighters woken (across runs, on this device) and shows it at the start.
-- **Shrines** (devoted lamps) stay in the zone and are how you travel across it. Story-wise, they are the places the gods have accepted you.
+- **Wicks** (kindled enemies) replaced planted lamps on 23 Dec 2026. Enemies beaten to a stagger can be given a god's flame and get up on your side, melting as they fight. Travel across a zone is by altars.
