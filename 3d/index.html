@@ -109,13 +109,14 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 <div class="ov" id="altar" hidden><div class="card" style="width:min(860px,100%)"><h2>Altar of the three lamps</h2><p>You rest. Your light is full, and the roaming dead walk again. Spend what the gods left you.</p><p id="altP"></p><div id="altL"></div><button class="go" id="altBack">Back to the dark</button> <button id="altNight"></button> <button class="go" id="altNext"></button></div></div>
 <div class="ov" id="boon" hidden><div class="card"><h2 id="boonH"></h2><p class="lore" id="boonLore" hidden></p><p id="boonP"></p><div class="boons" id="boonL"></div></div></div>
 <div class="ov" id="lvl" hidden><div class="card"><h2 id="lvH"></h2><p id="lvP"></p><div class="gearS">Stat</div><div class="boons" id="lvS"></div><div class="gearS">Upgrade</div><div class="boons" id="lvU"></div></div></div>
-<div class="ov" id="pause" hidden><div class="card" style="width:min(420px,100%)"><h2>Paused</h2><p>The dark is waiting.</p><button class="go" id="resumeB">Resume</button> <button class="go" id="restB" hidden>Rest until dawn</button> <button id="mapB">Map</button> <button id="gearB">Gear</button> <button id="ledB">Ledger</button> <button id="autoB"></button> <button id="numB"></button> <button id="sndB"></button> <button id="quitB">Start over</button></div></div>
+<div class="ov" id="pause" hidden><div class="card" style="width:min(420px,100%)"><h2>Paused</h2><p>The dark is waiting.</p><button class="go" id="resumeB">Resume</button> <button class="go" id="restB" hidden>Rest until dawn</button> <button id="mapB">Map</button> <button id="gearB">Gear</button> <button id="ledB">Ledger</button> <button id="gfxB"></button> <button id="autoB"></button> <button id="numB"></button> <button id="sndB"></button> <button id="quitB">Start over</button></div></div>
 <div class="ov" id="bigmap" hidden><div class="card" style="width:min(1000px,100%)"><h2 id="mapH"></h2><canvas id="mapC" width="1380" height="945" style="position:static;width:auto;max-width:100%;max-height:64vh;display:block;margin:0 auto;border-radius:8px;background:#0d060c"></canvas><p id="mapP"></p><button class="go" id="mapBack">Back</button></div></div>
 <div class="ov" id="ask" hidden><div class="card"><h2 id="askH"></h2><p id="askP"></p><div class="boons" id="askL"></div></div></div>
 <div class="ov" id="ledger" hidden><div class="card" style="width:min(760px,100%)"><h2>The Ledger</h2><p id="ledP"></p><div id="ledL"></div><button class="go" id="ledBack">Back</button></div></div>
 <div class="ov" id="end" hidden><div class="card" style="width:min(560px,100%)"><h2 id="endH"></h2><p id="endP"></p><button class="go" id="retryB"></button> <button class="go" id="cycB" hidden>Wake again, deeper in the dark</button> <button class="go" id="againB">Play again</button></div></div>
 <div class="ov" id="fail" hidden><div class="card"><h2>3D could not start</h2><p>This browser could not load or run 3D graphics. Try reloading, or open the page in an up-to-date Chrome, Edge, Firefox or Safari.</p></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="look.js?v=12240100"></script>
 <script src="models/lamp-vael.js?v=12182200"></script>
 <script src="models/lamp-ysme.js?v=12182200"></script>
 <script src="models/lamp-korr.js?v=12182200"></script>
@@ -767,15 +768,18 @@ const FK=Math.min(1,(coarse?2600:4096)/WW),floor=document.createElement('canvas'
 /* inside the walls there is no floor, only dark */
 function paintVoid(col){const c=document.createElement('canvas');c.width=MP.NX;c.height=MP.NY;const x=c.getContext('2d'),I=x.createImageData(MP.NX,MP.NY),q=new T.Color(col).getStyle().match(/\d+/g);for(let k=0;k<MP.f.length;k++){I.data[k*4]=q[0];I.data[k*4+1]=q[1];I.data[k*4+2]=q[2];I.data[k*4+3]=clamp((14-MP.f[k])/40,0,1)*250}x.putImageData(I,0,0);const f=floor.getContext('2d');f.save();f.setTransform(FK,0,0,FK,0,0);f.imageSmoothingEnabled=true;f.imageSmoothingQuality='high';f.drawImage(c,-MP.C/2,-MP.C/2,MP.NX*MP.C,MP.NY*MP.C);f.restore()}
 /* drawing: 3D. Game rules run in flat pixels; U pixels make one 3D unit. */
-const T=THREE,U=40;T.ColorManagement.legacyMode=false;
+const T=THREE,U=40;T.ColorManagement.legacyMode=false;try{LOOK.surfaces(T)}catch(e){}
 const R3=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
 R3.outputEncoding=T.sRGBEncoding;R3.toneMapping=T.ACESFilmicToneMapping;R3.toneMappingExposure=1.25;R3.shadowMap.enabled=true;R3.shadowMap.type=T.PCFShadowMap;
+/* the picture is finished in look.js: contact shadows, glow, color. Only the game's own view goes through it */
+let look=null;try{look=LOOK.make(T,R3);if(coarse)look.level=1;const raw=R3.render.bind(R3);R3.render=(s,c)=>c===eye&&s===scene3?look.render(s,c):raw(s,c)}catch(e){console.warn('plain picture',e)}
 const scene3=new T.Scene();scene3.background=new T.Color('#0d060c');
 const eye=new T.PerspectiveCamera(38,1,.5,90),focus=new T.Vector3(WW/2/U,0,WH/2/U);
 const hemi3=new T.HemisphereLight('#8f7fc0','#3a1c2a',.17);scene3.add(hemi3);
-const moon=new T.DirectionalLight('#8d9be0',.12);moon.position.set(-6,12,-8);scene3.add(moon);
-function plight(shadow){const l=new T.PointLight('#fff',0,10,1.6);l.castShadow=shadow;l.shadow.mapSize.set(512,512);l.shadow.camera.near=.15;l.shadow.camera.far=16;l.shadow.bias=-.004;l.shadow.normalBias=.04;scene3.add(l);return l}
-const heroLight=plight(true),lampLights=Array.from({length:LAMPS+4},(_,i)=>plight(!coarse&&i<LAMPS));heroLight.color.set('#ffd9a0');
+const moon=new T.DirectionalLight('#8d9be0',.12);moon.position.set(-6,12,-8);if(!coarse){/* the moon throws soft shadows of its own around you */moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);const c=moon.shadow.camera;c.left=-17;c.right=17;c.top=17;c.bottom=-17;c.near=1;c.far=44;moon.shadow.bias=-.0006;moon.shadow.normalBias=.05;moon.shadow.radius=2.2;scene3.add(moon.target)}scene3.add(moon);
+function plight(shadow){const l=new T.PointLight('#fff',0,10,1.6);l.castShadow=shadow;l.shadow.mapSize.set(512,512);l.shadow.radius=1.6;l.shadow.camera.near=.15;l.shadow.camera.far=16;l.shadow.bias=-.004;l.shadow.normalBias=.04;scene3.add(l);return l}
+const heroLight=plight(true),lampLights=Array.from({length:LAMPS+4},(_,i)=>plight(!coarse&&i<LAMPS));heroLight.color.set('#ffd9a0');if(!coarse){heroLight.shadow.mapSize.set(1024,1024);heroLight.shadow.radius=2.4}
+let dust3=null;try{dust3=LOOK.dust(T,coarse?90:240);scene3.add(dust3)}catch(e){}
 
 /* stand-in bodies: each is one merged mesh with painted vertices */
 const G={box:(a,b,c)=>new T.BoxGeometry(a,b,c),cyl:(a,b,h,n=8)=>new T.CylinderGeometry(a,b,h,n),ball:(r,n=8)=>new T.SphereGeometry(r,n,Math.ceil(n*.7)),rock:(r)=>new T.DodecahedronGeometry(r)};
@@ -810,7 +814,7 @@ const FOES=window.foeKit?foeKit(T):null;
 /* ground and ruins */
 const floorTex=new T.CanvasTexture(floor);floorTex.encoding=T.sRGBEncoding;floorTex.anisotropy=8;
 const bumpTex=new T.CanvasTexture(floor);bumpTex.anisotropy=4;
-const ground=new T.Mesh(new T.PlaneGeometry(WW/U,WH/U),new T.MeshStandardMaterial({map:floorTex,bumpMap:bumpTex,bumpScale:.06,roughness:.82}));ground.rotation.x=-Math.PI/2;ground.position.set(WW/2/U,0,WH/2/U);ground.receiveShadow=true;scene3.add(ground);
+const ground=new T.Mesh(new T.PlaneGeometry(WW/U,WH/U),new T.MeshStandardMaterial({map:floorTex,bumpMap:bumpTex,bumpScale:.06,roughness:.82}));try{LOOK.earth(ground.material,WW/U,WH/U)}catch(e){}ground.rotation.x=-Math.PI/2;ground.position.set(WW/2/U,0,WH/2/U);ground.receiveShadow=true;scene3.add(ground);
 /* Meshy floor tiles over the painted floor, whose dark grout shows between them. Phones keep the painted floor only. */
 let floorM=null;if(FOES&&window.MODELS?.floor&&!coarse&&!/nofloor/.test(location.search)){floorM=FOES.floor(WW/U,WH/U,2);scene3.add(floorM)}
 /* glow pictures, pools and views */
@@ -938,7 +942,11 @@ let quality=2;function size(){W=innerWidth;H=innerHeight;dpr=Math.min(quality,de
 addEventListener('resize',size);size();
 /* step quality down once or twice if the device can't keep up */
 let slowT=0,slowN=0,cuts=0;let shEvery=2;
-function pace(dt){if(mode!=='play'||cuts>2)return;slowT+=dt;slowN++;if(slowT>2.5){const avg=slowT/slowN;slowT=slowN=0;if(avg>.019){cuts++;if(cuts===1){quality=1;size()}else if(cuts===2)shEvery=6;else{quality=.7;size()}}}}
+/* Graphics: auto starts high and steps down only if the device can't keep up */
+let gfx='auto';try{gfx=localStorage.getItem('lt-gfx')||'auto'}catch(e){}
+function setGfx(){slowT=slowN=cuts=0;const lo=gfx==='low';if(look)look.level=lo?0:coarse&&gfx==='auto'?1:2;quality=lo?1:2;shEvery=lo?6:2;size()}
+function pace(dt){if(gfx!=='auto'||mode!=='play'||cuts>3)return;slowT+=dt;slowN++;if(slowT>2.5){const avg=slowT/slowN;slowT=slowN=0;if(avg>.019){cuts++;if(cuts===1){if(look)look.level=Math.min(look.level,1)}else if(cuts===2){quality=1;size()}else if(cuts===3)shEvery=6;else{quality=.7;if(look)look.level=0;size()}}}}
+setGfx();
 function drawShape(s,col,q,o){const pts=[];q=clamp(q,0,1);const C=(x,y,r,a0=0,a1=TAU,n=36)=>{for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n,c=at(x+Math.cos(a)*r,y+Math.sin(a)*r,.05);pts.push(c)}};
  if(s.circle)C(...s.circle);else if(s.ring){C(s.ring[0],s.ring[1],s.ring[3]);C(s.ring[0],s.ring[1],s.ring[2],TAU,0)}else if(s.cone){const[x,y,a,L,h]=s.cone;pts.push(at(x,y,.05));C(x,y,L,a-h,a+h,18)}else if(s.line){const[x,y,a,L,w]=s.line,ux=Math.cos(a),uy=Math.sin(a);for(const[f,g]of[[0,w],[L,w],[L,-w],[0,-w]])pts.push(at(x+ux*f-uy*g,y+uy*f+ux*g,.05))}
  if(!pts.length)return;X.save();X.beginPath();pts.forEach((c,i)=>i?X.lineTo(c.x,c.y):X.moveTo(c.x,c.y));X.closePath();X.fillStyle=col;X.globalAlpha=(.12+.26*q)*o;X.fill();X.globalAlpha=(.5+.5*q)*o;X.strokeStyle=col;X.lineWidth=3;if(!s.ring)X.stroke();X.restore()}
@@ -976,7 +984,7 @@ function draw(t,dt){try{window.FIRE?.tick(t)}catch(e){}
  {/* the hit flicker hides his meshes through layers, never the whole group: hiding the staff's light changed the light count and
    made the graphics card rebuild every shader on screen, a freeze on each hit */
   const bl=p.inv>0&&mode==='play'&&Math.sin(t*40)>.3;if(bl||hero3.u.bl){hero3.traverse(o=>{if(!o.isLight)o.layers.set(bl?1:0)});hero3.u.bl=bl}}const u=hero3.u;if(heroPose){heroPose(p,dt,t,fl,dead,k);const hf=heroPose.H?.f;if(hf&&S.gear.t&&!heroPose.H.gear?.set){hf.outer.material.color.set(GODS[S.gear.g].c)}}else{const mv=p.step!==u.last;u.last=p.step;hero3.position.set(p.x/U,0,p.y/U);const da=p.dash>0;u.d=(u.d||0)+((da?1:0)-(u.d||0))*Math.min(1,dt*(da?30:11));turn(hero3,Math.PI/2-(da?p.da??p.face:p.face),da?.7:Math.min(1,k*2));fall=dead?Math.min(1,fall+dt*1.6):0;hero3.rotation.x=-fall*1.45+u.d*.6;const sw=mv?Math.sin(p.step*1.4):0;u.l.position.z=sw*.22;u.r.position.z=-sw*.22;u.l.position.y=.08+Math.max(0,-sw)*.1;u.r.position.y=.08+Math.max(0,sw)*.1;u.b.position.y=Math.abs(sw)*.06;u.b.rotation.x=mv?.1:0;u.b.scale.set(1-u.d*.12,1-u.d*.12+(calm?0:Math.sin(t*2.4)*.012),1+u.d*.45);u.arm.position.z=.05+clamp(p.cd*1.2,0,.3);u.f.scale.set(.3,.3*fl(1)*1.1,.3);}
- const pr=dead?1.4:(120+p.light*1.15)/U*(1+.12*S.gear.t+.1*kit('hood'));heroLight.position.set(p.x/U,2.7,p.y/U+.15);heroLight.distance=pr*1.75;{let n=0;for(const o of S.lamps)n+=clamp(1-D(o,p)/260,0,1);u.crowd=(u.crowd||0)+(n-(u.crowd||0))*.08}heroLight.intensity=(dead?.5:(2.1+p.light*.008)/(1+u.crowd*.22))*fl(0)*(1+u.d*(has('step')?.7:.25));
+ const pr=dead?1.4:(120+p.light*1.15)/U*(1+.12*S.gear.t+.1*kit('hood'));heroLight.position.set(p.x/U,2.7,p.y/U+.15);heroLight.distance=pr*1.75;if(moon.castShadow){/* moved in whole shadow dots, so its edges never crawl */const q=34/2048,x=Math.round(focus.x/q)*q,z=Math.round(focus.z/q)*q;moon.target.position.set(x,0,z);moon.position.set(x-9,18,z-12);moon.shadow.autoUpdate=false;if(fr%shEvery===0)moon.shadow.needsUpdate=true}if(dust3){const q=dust3.material.uniforms;q.t.value=calm?0:t;q.c.value.copy(focus);q.hero.value.set(p.x/U,0,p.y/U,pr*1.5);q.far.value.copy(moon.color);q.px.value=dpr*H/900}{let n=0;for(const o of S.lamps)n+=clamp(1-D(o,p)/260,0,1);u.crowd=(u.crowd||0)+(n-(u.crowd||0))*.08}heroLight.intensity=(dead?.5:(2.1+p.light*.008)/(1+u.crowd*.22))*fl(0)*(1+u.d*(has('step')?.7:.25));
  /* lamps */
  sync(S.lamps,wick3);S.lamps.forEach((l,i)=>{const v=views.get(l),w=v.u,b=w.body,c=GODS[l.g].c,q=tier(l),wax=clamp(l.fav,0,100)/100,r=glow(l)/U,s=(q?1.35:1)*(.65+.35*wax)*(l.el?1.3:1);v.position.set(l.x/U,0,l.y/U);
   turn(b,Math.PI/2-(l.fa||0),Math.min(1,k*1.4));const pop=Math.min(1,.55+(l.born||0)*1.6),sc=(l.sz||1)*pop;b.scale.set(sc*(.86+.14*wax),sc*(.66+.34*wax),sc*(.86+.14*wax));const e=l.tg&&!l.tg.gone?l.tg:null,bob=Math.sin(l.ph*.9);
@@ -1096,6 +1104,7 @@ addEventListener('blur',()=>{if(mode==='play')pause();else clearIn()});
 $('pauseB').onclick=()=>{if(mode==='play')pause()};$('resumeB').onclick=resume;
 const mt=()=>{$('muteB').textContent=muted?'Sound off':'Sound on';$('sndB').textContent=muted?'Sound: off':'Sound: on'};$('sndB').onclick=()=>$('muteB').onclick();mt();$('muteB').onclick=()=>{muted=!muted;mt();$('muteB').blur();try{localStorage.setItem('lt-mute',muted?'1':'0')}catch(e){}};
 const nb2=()=>$('numB').textContent=JU.nOn?'Damage numbers on':'Damage numbers off';JU.nOn=(()=>{try{return localStorage.getItem('lt-nums')!=='0'}catch(e){return true}})();nb2();$('numB').onclick=()=>{JU.nOn=!JU.nOn;JU.nums&&(JU.nums.length=0);nb2();try{localStorage.setItem('lt-nums',JU.nOn?'1':'0')}catch(e){}};
+const gb=()=>$('gfxB').textContent='Graphics: '+gfx;gb();$('gfxB').onclick=()=>{gfx={auto:'high',high:'low',low:'auto'}[gfx];setGfx();gb();try{localStorage.setItem('lt-gfx',gfx)}catch(e){}};
 const at2=()=>$('autoB').textContent=auto?'Auto aim on':'Auto aim off';at2();$('autoB').onclick=()=>{auto=!auto;at2();try{localStorage.setItem('lt-auto',auto?'1':'0')}catch(e){}};
 labels();
 function begin(){wake();S=fresh();try{S.wake=(+localStorage.getItem('lt-wakes')||0)+1;localStorage.setItem('lt-wakes',S.wake)}catch(e){S.wake=1}mode='load';setZone(0);for(const i of['title','pause','end','boon','lvl','altar','ask','ledger','bigmap'])$(i).hidden=true;$('hud').hidden=false;document.activeElement?.blur();S.en=[];arrive();toAlt(0);rest(0,true);card(ZONES[0].n,ZONES[0].sub+(S.wake?' You are the '+ord(S.wake)+' Lamplighter to wake.':''));startCalm();
@@ -1147,7 +1156,7 @@ LTZ.api={learn,stat:stt,wickDmg,kindle,makeWick,endWick,hurtWick,wickHit,cap,kin
  bolt:(x,y,a,v,d,c,t=2.5)=>{const b={x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t,d:d*(1+lv()*.03),c:c||'255,95,146'};S.bolts.push(b);if(S.bolts.length>260)S.bolts.shift();return b},shot:(x,y,a,v,d,c,t=.9)=>{const b={x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t,d,c:c||'255,240,200',by:'you'};S.shots.push(b);return b},
  area:w=>{w.t=w.t??1;w.T=w.t;w.dmg=(w.dmg||0)*(1+lv()*.03);if(w.shape){const q=Object.values(w.shape)[0];w.x=w.x??q[0];w.y=w.y??q[1]}w.r=w.r||60;S.warn.push(w);return w},inShape,fire:(x,y,t=3)=>{S.fires.push({x,y,t,T:t,ph:rnd(0,9)});if(S.fires.length>90)S.fires.shift()},fx,ring,word,say,shake:v=>{shake=Math.max(shake,v)},buzz,snd,
  drop,ember,give,pay:(g,n)=>{if(S.cur[g]<n)return false;S.cur[g]-=n;return true},spot:s=>{S.spots=S.spots.filter(q=>q.id!==s.id);S.spots.push(s);return s},unspot:id=>{S.spots=S.spots.filter(q=>q.id!==id)},ask,near:r=>S.en.filter(e=>!e.gone&&D(e,S.p)<r),favor,card,save,finish,enterZone,has,omen,get COLS(){return COLS}};
-window.__lt={openLevel,pickLevel,learn,offers,STATS,ABIL,EVO,fairLv,need,get lvPick(){return lvPick},get MP(){return MP},openMap,closeMap,mini,focus,around,views,JU,tickFx,jump,flare,ask,landArea,nearSpot,loadZone,zoneReady,KINDS,ITEMS,SETS,BOONS,dawn,startCalm,get hp(){return heroPose},R3,scene3,eye,spawn,shard,give,enterZone,setZone,openChest,nearChest,bossEnd,ZONES,control,pollPad,draw,hurt,load,get dev(){return dev},get S(){return S},get mode(){return mode},step,kindle,makeWick,endWick,snuffT,tithe,dash,begin,startNight,near,glow,tier,maxL,D};
+window.__lt={get look(){return look},get gfx(){return gfx},openLevel,pickLevel,learn,offers,STATS,ABIL,EVO,fairLv,need,get lvPick(){return lvPick},get MP(){return MP},openMap,closeMap,mini,focus,around,views,JU,tickFx,jump,flare,ask,landArea,nearSpot,loadZone,zoneReady,KINDS,ITEMS,SETS,BOONS,dawn,startCalm,get hp(){return heroPose},R3,scene3,eye,spawn,shard,give,enterZone,setZone,openChest,nearChest,bossEnd,ZONES,control,pollPad,draw,hurt,load,get dev(){return dev},get S(){return S},get mode(){return mode},step,kindle,makeWick,endWick,snuffT,tithe,dash,begin,startNight,near,glow,tier,maxL,D};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>checkpoint&&mode!=='end'?checkpoint:{});
 if(hot?.ready)hot.ready(start);else start(hot?.data??{});
 }catch(e){console.error(e);document.getElementById('title').hidden=true;document.getElementById('fail').hidden=false}
