@@ -66,10 +66,14 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 #altL button.no{opacity:.45}#altL button i{display:block;font-style:normal;opacity:.75;margin-top:4px}#altP{font-size:17px}
 #flFill{background:linear-gradient(90deg,#b9641e,#ffd28a)}#flBar{height:8px}#flBar.full{box-shadow:0 0 12px #ffb04d;border-color:#ffd28a}#omenT{color:#ffb0a0;font-size:15px;text-shadow:0 1px 3px #000}#ledL details{border-top:1px solid var(--line);padding:6px 0}#ledL summary{cursor:pointer;min-height:40px;font-size:19px;padding:6px 0}#ledL p{margin:4px 0 8px;font-style:italic;color:#e9cfa8}
 #fps{position:fixed;left:8px;bottom:6px;font:600 12px system-ui,sans-serif;color:rgba(243,220,174,.7);pointer-events:none;z-index:5}
+#xpBar{position:fixed;left:0;right:0;top:0;height:6px;background:rgba(12,6,11,.8);z-index:4}#xpFill{height:100%;width:0;background:linear-gradient(90deg,#7fb4ff,#e6f2ff);box-shadow:0 0 10px #8fc0ff;transition:width .2s}#lvTxt{font-size:17px;font-weight:700;color:#cfe3ff}
+.boons i{display:block;font-size:14px;opacity:.8;margin-top:4px}#lvS button{padding:9px 12px}#lvS b{font-size:18px}#lvS i{margin-top:1px}#lvl button.on{outline:3px solid #ffd28a;background:#4a2d2b}#lvl h2{margin:0}#lvl p{margin:2px 0 6px}
+@media(max-width:640px){#lvS{grid-template-columns:1fr 1fr;gap:7px}#lvS button{padding:7px 9px;font-size:14px}#lvl .boons button{padding:9px 11px}}
+@media(max-height:480px){#lvl{padding:8px}#lvl .card{padding:10px 14px}#lvl h2{font-size:24px}#lvl .gearS{margin:5px 0 3px}#lvl .boons{margin:0 0 6px;gap:6px}#lvS{grid-template-columns:repeat(6,minmax(0,1fr))}#lvS button{padding:6px 7px;font-size:13px}#lvS b{font-size:16px}#lvU button{padding:8px 10px;font-size:14px}}
 #mini{position:fixed;inset:128px 16px auto auto;width:176px;height:120px;border:1px solid rgba(243,220,174,.35);border-radius:8px;background:rgba(13,6,12,.6);pointer-events:auto;cursor:pointer}
 </style></head><body>
 <canvas id="c"></canvas><canvas id="o"></canvas>
-<div id="hud" hidden>
+<div id="hud" hidden><div id="xpBar"><div id="xpFill"></div></div>
  <div id="top"><div id="bars">
   <div class="lab"><span>Light</span><span id="lightTxt"></span></div><div class="bar"><i id="lightFill"></i><i id="held"></i></div>
   <div id="schBox"><div class="lab"><span>Wicks</span><span id="schTxt"></span></div><div class="bar"><i id="schFill"></i></div></div>
@@ -77,7 +81,7 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
   <div id="omenT"></div>
   <div id="curBox"><span class="cur" style="--c:#c3122e"><i></i><b id="c0">0</b></span><span class="cur" style="--c:#f2f6ff"><i></i><b id="c1">0</b></span><span class="cur" style="--c:#d99a00"><i></i><b id="c2">0</b></span></div>
   <div id="bossBox" hidden><div class="lab"><span>The Snuffer</span></div><div class="bar"><i id="bossFill"></i></div></div>
- </div><div id="right"><h2 id="night"></h2><div id="left"></div><button id="pauseB">Pause</button> <button id="muteB">Sound on</button></div></div>
+ </div><div id="right"><h2 id="night"></h2><div id="lvTxt"></div><div id="left"></div><button id="pauseB">Pause</button> <button id="muteB">Sound on</button></div></div>
  <div id="msg" role="status"></div>
  <div id="touch"><button id="tTithe">Tithe</button><button id="tSnuff">Hold: snuff a Wick</button><button id="tDash">Dash</button><button id="tFlare">Flare</button><button id="tFire">Attack</button></div>
  <div id="flames"></div>
@@ -86,6 +90,7 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 <div class="ov" id="title"><div class="card">
  <h1>The Lamp and the Tithe</h1>
  <p>You carry the last light. Beat an enemy down and it staggers: put your flame inside it, and it gets up as a <b>Wick</b>, burning, on your side. It melts as it fights. Snuff it for a great burst, or let it burn all the way down and go free. Last seven nights in each place, find what sleeps there, and go down.</p>
+ <p>Every enemy you kill, spare or kindle teaches you something. When you level up, pick one stat and one upgrade.</p>
  <p>Altars are your checkpoints. Rest at one to refill your light and wake there if you fall. Spend the blood of the slain on Vael's blessings, the tears of the spared on Ysme's, and the gold you earn by fighting up close on Korr's.</p>
  <div class="gods">
   <div style="background:var(--v)"><b>Vael's Wicks</b>They charge, set enemies on fire, and burst when they run out. Kills near them make them burn bright.</div>
@@ -103,6 +108,7 @@ body.pad .ov button:focus{outline:4px solid #fff0c9;outline-offset:3px}
 <div class="ov" id="gear" hidden><div class="card" style="width:min(760px,100%)"><h2>Gear</h2><p id="gearP"></p><div id="gearL"></div><button class="go" id="gearBack">Back</button></div></div>
 <div class="ov" id="altar" hidden><div class="card" style="width:min(860px,100%)"><h2>Altar of the three lamps</h2><p>You rest. Your light is full, and the roaming dead walk again. Spend what the gods left you.</p><p id="altP"></p><div id="altL"></div><button class="go" id="altBack">Back to the dark</button> <button id="altNight"></button> <button class="go" id="altNext"></button></div></div>
 <div class="ov" id="boon" hidden><div class="card"><h2 id="boonH"></h2><p class="lore" id="boonLore" hidden></p><p id="boonP"></p><div class="boons" id="boonL"></div></div></div>
+<div class="ov" id="lvl" hidden><div class="card"><h2 id="lvH"></h2><p id="lvP"></p><div class="gearS">Stat</div><div class="boons" id="lvS"></div><div class="gearS">Upgrade</div><div class="boons" id="lvU"></div></div></div>
 <div class="ov" id="pause" hidden><div class="card" style="width:min(420px,100%)"><h2>Paused</h2><p>The dark is waiting.</p><button class="go" id="resumeB">Resume</button> <button class="go" id="restB" hidden>Rest until dawn</button> <button id="mapB">Map</button> <button id="gearB">Gear</button> <button id="ledB">Ledger</button> <button id="autoB"></button> <button id="numB"></button> <button id="sndB"></button> <button id="quitB">Start over</button></div></div>
 <div class="ov" id="bigmap" hidden><div class="card" style="width:min(1000px,100%)"><h2 id="mapH"></h2><canvas id="mapC" width="1380" height="945" style="position:static;width:auto;max-width:100%;max-height:64vh;display:block;margin:0 auto;border-radius:8px;background:#0d060c"></canvas><p id="mapP"></p><button class="go" id="mapBack">Back</button></div></div>
 <div class="ov" id="ask" hidden><div class="card"><h2 id="askH"></h2><p id="askP"></p><div class="boons" id="askL"></div></div></div>
@@ -257,13 +263,14 @@ const BOONS=[
  ['open','Open hand','Spared enemies leave twice the light.'],['butcher',"Butcher's share",'Kills leave 3 more light.'],
  ['iron','Iron penance','You take 25% less damage. Korr still counts the full blow.'],['treaty','Uneasy truce','Wicks of different gods no longer burn each other down faster.'],['blast','Heavy tallow','Snuffed Wicks burst half again as hard, and wider.'],['pass','Passing flame','When a Wick ends near a beaten enemy, its flame passes into that one.'],
  ['step','Burning step','Your dash burns enemies you pass through.'],
- ['orbit','Orbiting embers',''],['wisp','Wisp minions',''],['nova','Ember nova',''],['beam','Lance of light',''],['comet','Falling embers',''],['toll','Tolling bell',''],['arc','Chain spark',''],
+ ['orbit','Orbiting embers',''],['wisp','Wisp minions',''],['nova','Ember nova',''],['beam','Lance of light',''],['comet','Falling embers',''],['toll','Tolling bell',''],['arc','Chain spark',''],['disc','Wheel of flame',''],['shell','Wax shell',''],['cinder','Last cinders',''],
  ['pierce','Piercing light','Your shots pass through one more enemy.'],['brand','Branding sparks','A third of your shots set enemies burning.'],
  ['gale','Gale wick','Your shots push enemies back.'],['frost','Cold tallow','Your shots slow enemies for a moment.'],['skin','Last light','While your light is low, you take 40% less damage.'],
  ['magnet','Hungry lantern','Light and offerings fly to you from much farther away.'],['bright','Bright flare','Your flare fills 50% faster.']];
 /* evolutions: a fully grown ability plus the right gift can become something greater */
 const EVO={ev_orbit:['orbit','glow','Crown of suns','Your embers double in number and burn twice as hot.'],ev_wisp:['wisp','quick','Choir of wisps','Your wisps shoot twice as fast.'],ev_beam:['beam','pierce','Lance of dawn','The beam strikes in front of you, behind you and to both sides.'],
- ev_nova:['nova','step','Heart of the kiln','Each burst leaves a ring of your own fire behind.'],ev_comet:['comet','brand','Rain of the Hearth','Three embers fall at a time.'],ev_toll:['toll','frost','The last bell','The bell also mends you a little for each enemy it stops.'],ev_arc:['arc','split','Storm of sparks','Every hit arcs, and arcs jump twice as many times.']};
+ ev_nova:['nova','step','Heart of the kiln','Each burst leaves a ring of your own fire behind.'],ev_comet:['comet','brand','Rain of the Hearth','Three embers fall at a time.'],ev_toll:['toll','frost','The last bell','The bell also mends you a little for each enemy it stops.'],ev_arc:['arc','split','Storm of sparks','Every hit arcs, and arcs jump twice as many times.'],
+ ev_disc:['disc','gale','Twin wheels','A second wheel flies the other way each time.'],ev_shell:['shell','iron','Shell of the penitent','When the shell breaks, it bursts and stops everything near you.'],ev_cinder:['cinder','butcher','Harvest of cinders','The bursts reach half again as far, and each one gives you a little light.']};
 /* small gifts that never run out */
 const REPS=[['r_dmg','Hotter wick','Your attacks and abilities deal 6% more damage.'],['r_max','Deeper lantern','Your maximum light rises by 5.'],['r_spd','Lighter step','You move 3% faster.']];
 /* abilities level up like a survivors game: take one again to make it stronger, up to its max level */
@@ -273,6 +280,9 @@ const ABIL={orbit:{max:5,d:l=>l<2?'Two embers circle you and burn whatever they 
  comet:{max:5,d:l=>l<2?'Every few seconds an ember falls from the sky on an enemy.':l===3?'Two embers fall at a time.':'They fall more often and hit harder.'},
  toll:{max:4,d:l=>l<2?'Every so often a bell rings and stops the enemies near you.':'The bell rings sooner, reaches farther and holds them longer.'},
  arc:{max:4,d:l=>l<2?'Every fourth hit jumps to two more enemies.':'It jumps once more and hits harder.'},
+ disc:{max:5,d:l=>l<2?'Every few seconds a burning wheel flies at the nearest enemy, cuts through everything, and comes back.':'The wheel flies sooner and farther, and cuts deeper.'},
+ shell:{max:4,d:l=>l<2?'A shell of wax grows around you and takes one blow. It grows back after 16 seconds.':'The shell grows back 3 seconds sooner.'},
+ cinder:{max:4,d:l=>l<2?'Enemies you kill or kindle burst, and burn the ones beside them.':'The bursts reach farther and burn hotter.'},
  nova:{max:5,d:l=>l<2?'Every few seconds a ring of flame bursts out around you.':'The burst comes sooner, reaches farther and burns hotter.'}};
 const alv=b=>S.boons.filter(x=>x===b).length;
 /* what you have seen of the map: a coarse grid kept with the run, and a picture that fills in as you carry your light around */
@@ -308,14 +318,42 @@ function wake(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)(
 
 /* rules */
 const has=b=>S.boons.includes(b);
-const base=()=>LTZ.val('maxLight',100+(has('wick')?20:0)+5*setN('pilgrim')+15*bl('vigor')+5*rep('r_max')+3*freeLv());
+const base=()=>LTZ.val('maxLight',100+(has('wick')?20:0)+5*setN('pilgrim')+15*bl('vigor')+5*rep('r_max')+3*freeLv()+6*stt('max'));
 const maxL=()=>base();
 /* Wicks live in S.lamps: enemies you beat and put a god's flame in. l.g god, l.k what it was, l.fav wax left (0..100), l.zeal how pleased the god is (0..100).
    tier(l): 1 = bright, 0 = burning. They never turn on you. */
 const tier=l=>l.zeal>=40?1:0,cap=()=>LTZ.val('wicks',3+(has('thrift')?1:0)),FREE=10,freeLv=()=>Math.min(15,Math.floor((S.freed||0)/FREE)),quarrel=()=>new Set(S.lamps.map(l=>l.g)).size-1;
 const glow=l=>LTZ.val('glow',(tier(l)>0?185:150)*(.75+.25*clamp(l.fav,0,100)/100)*(has('glow')?1.2:1)*(omen('dim')?.8:1),l);
 const rep=k=>S.boons.filter(b=>b===k).length,omen=k=>S.omen===k&&S.phase==='night';
-function fresh(){return{seed:1+Math.random()*2147483646|0,fog:{},night:1,boons:[],p:{x:WW/2,y:WH/2+60,r:13,light:100,cd:0,dash:0,dcd:0,inv:0,face:0,step:0},lamps:[],freed:0,snuffed:0,saved:0,en:[],shots:[],bolts:[],embers:[],fx:[],trail:[],queue:[],fires:[],shards:0,gear:{t:0,g:-1},gp:[0,0,0],seen:{},zone:0,inv:[],eq:{hood:null,cloak:null,gloves:null},done:{},lairSt:[{},{}],lore:[],spared0:0,cur:[0,0,0],buy:{},alt:-1,drops:[],phase:'calm',dusk:0,zs:{},flags:{},spots:[],warn:[],flare:0,omen:'',cyc:0,next:0,t:0,sch:0,kills:0,spared:0,snuff:0,msg:'',msgT:0,calm:0}}
+/* ---- levels. Every enemy you kill, spare or kindle teaches you something (S.xp); a full bar is a level, and each level is one stat and one upgrade.
+   S.lvl your level, S.lvUp levels still to be picked, S.st points in each stat */
+const STATS=[['dmg','Power','+5% damage from attacks and abilities',n=>'+'+5*n+'%'],['rate','Haste','You attack 5% faster',n=>'+'+5*n+'%'],['max','Light','+6 maximum light',n=>'+'+6*n],['spd','Speed','You move 2.5% faster',n=>'+'+2.5*n+'%'],['def','Guard','You take 4% less damage',n=>'-'+Math.round(100*(1-.96**n))+'%'],['wick','Bond','Wicks hit 7% harder and last 4% longer',n=>'+'+7*n+'%']],STMAX=20;
+const stt=k=>S.st?.[k]||0,need=l=>6+3*l;
+/* the level a steady player has by now. Far above it you learn less, far below it you learn more, so nobody has to farm and nobody falls behind */
+const fairLv=()=>{const N=S.zone*NIGHTS+S.night-1+(S.cyc||0)*NIGHTS*ZONES.length;return 1+Math.round((Math.sqrt(56+6*N*(35+.6*N))-7.5)/3)};
+const grow=k=>1+k*(fairLv()-1);
+function learn(v){const g=(S.lvl||1)-fairLv();v*=g>3?1/(1+.35*(g-3)):g<-4?Math.min(2,1+.15*(-g-4)):1;S.xp+=LTZ.val('xp',v);let n=0;while(S.xp>=need(S.lvl)){S.xp-=need(S.lvl);S.lvl++;S.lvUp++;n++}
+ if(n){const p=S.p;S.lvT=.45;ring(p.x,p.y,70,'#e6f2ff');ring(p.x,p.y,150,'#8fc0ff');fx(p.x,p.y,'#cfe3ff',34,230);word(p.x,p.y-46,'level '+S.lvl,'#cfe3ff');snd(523,.5,'sine',.08,1046);snd(784,.8,'sine',.05,1568);buzz(180,.4,.5);LTZ.fire('level',S.lvl)}}
+const isAb=b=>!!ABIL[b[0]],mix=a=>a.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);
+const canGet=b=>isAb(b)?alv(b[0])<ABIL[b[0]].max:!has(b[0]);
+const evos=()=>Object.entries(EVO).filter(([k,v])=>!has(k)&&alv(v[0])>=ABIL[v[0]].max&&has(v[1])).map(([k,v])=>[k,v[2]+' (evolution)',v[3]]);
+/* what is on offer: levels give abilities, dawn gives gifts. When one kind runs out, the other fills in, then the small gifts that never run out */
+function offers(kind,n=3){const L=mix(BOONS.filter(canGet)),ab=L.filter(isAb),gf=L.filter(b=>!isAb(b)),own=ab.find(b=>alv(b[0])),o=kind==='level'?[...evos(),...(own?[own]:[]),...ab.filter(b=>b!==own),...gf]:[...evos(),...gf,...ab];return[...o,...mix(REPS)].slice(0,n)}
+const offTxt=b=>{if(!isAb(b))return`<b>${b[1]}</b>${b[2]}`;const l=alv(b[0]),ev=Object.entries(EVO).find(([k,v])=>v[0]===b[0]);return`<b>${b[1]} ${l?'level '+(l+1):'(new)'}</b>${ABIL[b[0]].d(l+1)}${ev&&!has(ev[0])&&l?`<i>At level ${ABIL[b[0]].max} with ${BOONS.find(q=>q[0]===ev[1][1])[1]}, it becomes ${ev[1][2]}.</i>`:''}`};
+let lvPick=null;
+function openLevel(){if(mode!=='play'||!(S.lvUp>0))return;mode='level';touch.fire=touch.snuff=false;lvPick={s:null,u:null,at:performance.now(),L:offers('level')};
+ $('zcard').classList.remove('on');$('zcard').style.transition='none';setTimeout(()=>$('zcard').style.transition='',60);$('lvH').textContent='Level '+(S.lvl-S.lvUp+1);$('lvP').textContent='Pick one stat and one upgrade.'+(S.lvUp>1?' '+(S.lvUp-1)+' more after this.':'')+(dev==='mouse'?' You can use the number keys.':'');levelHTML();$('lvl').hidden=false;$('lvl').scrollTop=0;if(dev==='pad')$('lvS').querySelector('button').focus()}
+function levelHTML(){const k=dev==='mouse'?i=>i+1+'. ':()=>'';$('lvS').innerHTML=STATS.map((q,i)=>{const n=stt(q[0]);return`<button data-s="${q[0]}" class="${lvPick.s===q[0]?'on':''}"${n>=STMAX?' style="opacity:.45"':''}><b>${lvPick.s?'':k(i)}${q[1]}</b>${q[2]}<i>${n>=STMAX?'Highest already: ':'Now '}${n?q[3](n):'nothing yet'}</i></button>`}).join('');
+ $('lvU').innerHTML=lvPick.L.map((b,i)=>`<button data-b="${b[0]}" class="${lvPick.u===b[0]?'on':''}">${offTxt(b).replace('<b>','<b>'+(lvPick.s?k(i):''))}</button>`).join('')}
+/* the screen can open in the middle of a fight, so presses in its first half second are ignored */
+function pickLevel(s,u){if(mode!=='level'||performance.now()-lvPick.at<500)return;if(s){if(stt(s)>=STMAX){snd(160,.15,'square',.03,120);return}lvPick.s=s}if(u)lvPick.u=u;snd(s?520:392,.15,'sine',.05,s?780:784);
+ if(!lvPick.s||!lvPick.u){levelHTML();if(lvPick.s)$('lvU').lastElementChild.scrollIntoView({block:'nearest'});if(dev==='pad')$(lvPick.s?'lvU':'lvS').querySelector('button').focus();return}
+ S.st[lvPick.s]=stt(lvPick.s)+1;takeGift(lvPick.u);if(lvPick.s==='max')S.p.light=Math.min(maxL(),S.p.light+6);S.lvUp--;S.lvT=.25;$('lvl').hidden=true;document.activeElement?.blur();mode='play';S.p.inv=Math.max(S.p.inv,.8);snd(392,.5,'sine',.08,1176);ring(S.p.x,S.p.y,110,'#ffd28a');
+ if(checkpoint){Object.assign(checkpoint,JSON.parse(JSON.stringify({lvl:S.lvl,xp:S.xp,lvUp:S.lvUp,st:S.st,boons:S.boons})));try{localStorage.setItem('lt-save',JSON.stringify(checkpoint))}catch(e){}}/* a level is yours for good, even if you quit before the next altar */}
+function takeGift(b){S.boons.push(b);if(b==='wick')S.p.light+=20}
+const evenSt=n=>{const o={},r=Math.random()*6|0;for(let i=0;i<Math.min(n,STMAX*6);i++){const k=STATS[(i+r)%6][0];o[k]=(o[k]||0)+1}return o};
+$('lvS').onclick=e=>{const b=e.target.closest('button');if(b)pickLevel(b.dataset.s)};$('lvU').onclick=e=>{const b=e.target.closest('button');if(b)pickLevel(null,b.dataset.b)};
+function fresh(){return{lvl:1,xp:0,lvUp:0,lvT:0,st:{},seed:1+Math.random()*2147483646|0,fog:{},night:1,boons:[],p:{x:WW/2,y:WH/2+60,r:13,light:100,cd:0,dash:0,dcd:0,inv:0,face:0,step:0},lamps:[],freed:0,snuffed:0,saved:0,en:[],shots:[],bolts:[],embers:[],fx:[],trail:[],queue:[],fires:[],shards:0,gear:{t:0,g:-1},gp:[0,0,0],seen:{},zone:0,inv:[],eq:{hood:null,cloak:null,gloves:null},done:{},lairSt:[{},{}],lore:[],spared0:0,cur:[0,0,0],buy:{},alt:-1,drops:[],phase:'calm',dusk:0,zs:{},flags:{},spots:[],warn:[],flare:0,omen:'',cyc:0,next:0,t:0,sch:0,kills:0,spared:0,snuff:0,msg:'',msgT:0,calm:0}}
 function say(t,d=3){S.msg=t;S.msgT=d}
 function startNight(){
  const n=S.night,q=[],Z=ZONES[S.zone],L=n+S.zone*4;S.phase='night';S.t=0;S.warn=[];S.omen=pickOmen();S.en=S.en.filter(e=>e.roam&&e.agro);/* the night's clock starts at 0, so times set earlier must not carry over */for(const e of[...S.en,...S.lamps])for(const q of['stun','slow','burnT','burn','bw','fxT','oh','rtT'])e[q]=0;S.snuffCd=0;S.bolts=[];S.shots=[];S.calm=0;S.clear=0;S.trv=0;S.lairSt=Z.lairs.map(()=>({}));S.saved=0;
@@ -344,10 +382,11 @@ function spawn(k,at,mark,b){
  const K=KINDS[k];if(!K)return null;let x,y;
  if(at){x=at.x+rnd(-60,60);y=at.y+rnd(-60,60);if(MP.clear(x,y)<K.r){[x,y]=MP.clear(at.x,at.y)>=K.r?[at.x,at.y]:MP.snap(x,y,K.r)}}
  else[x,y]=around(430,580,k==='boss'?66:K.r);
- const hp=K.hp*(k==='boss'?1:(1+lv()*.1)*deep());
+ /* they grow with the level you should have by now, not with your own, so leveling up always makes you stronger */
+ const hp=K.hp*(k==='boss'?1:(1+lv()*.1)*deep()*grow(.08));
  const e={k,x,y,r:K.r,hp,max:hp,cd:rnd(.5,1.5),broken:0,born:0,hit:0,ph:rnd(0,9),sum:6,sz:ESC[k]||1,fa:0,mark:mark||null};
  if(k==='knight')e.shield=true;if(K.elite)e.el=1;
- if(b){e.b=b;e.hp=e.max=b.hp*(1+S.zone*.3+(S.cyc||0)*.8);e.acd=3;e.sz=b.sz||1;e.r=K.r*e.sz;e.sum=b.every||8;if(b.li!=null){e.lair=b.li;e.home={x:at.x,y:at.y};e.x=at.x;e.y=at.y}}
+ if(b){e.b=b;e.hp=e.max=b.hp*(1+S.zone*.3+(S.cyc||0)*.8)*grow(.015);e.acd=3;e.sz=b.sz||1;e.r=K.r*e.sz;e.sum=b.every||8;if(b.li!=null){e.lair=b.li;e.home={x:at.x,y:at.y};e.x=at.x;e.y=at.y}}
  if(mark){e.hp=e.max=hp*1.5;e.fd=0}
  S.en.push(e);
  if(mark==='bound'){const o={...e,x:clamp(x+rnd(-50,50),40,WW-40),y:clamp(y+rnd(-50,50),40,WH-40),ph:rnd(0,9)};push(o);e.mate=o;o.mate=e;S.en.push(o)}
@@ -418,11 +457,19 @@ function abilities(dt){const p=S.p;
    for(const e of S.en){const dx=e.x-p.x,dy=e.y-p.y,al=dx*ca+dy*sa;if(al<0||al>len)continue;if(Math.abs(-dx*sa+dy*ca)<e.r+w){fx(e.x,e.y,'#fff2c0',8,140);hurtEnemy(e,20+10*bl,'you')}}}}}}
  /* ember nova: a ring of flame bursts from you every few seconds */
  const nl=alv('nova');if(nl){S.nv=(S.nv??2)-dt;if(S.nv<=0&&S.en.length){S.nv=4.6-.5*nl;const r=110+18*nl;ring(p.x,p.y,r,'#ff8a3c');fx(p.x,p.y,'#ff8a3c',16,r*1.6);snd(220,.25,'triangle',.05,110);for(const e of [...S.en])if(D(e,p)<r+e.r)hurtEnemy(e,14+6*nl,'you');if(has('ev_nova')&&mode==='play')for(let i=0;i<10;i++)S.warn.push({x:p.x+Math.cos(i*TAU/10)*r*.8,y:p.y+Math.sin(i*TAU/10)*r*.8,r:42,t:.7,T:.7,en:26,mine:1,c:'#ff8a3c'})}}
+ /* wheel of flame: out to the nearest enemy and past it, then back to you. Each pass cuts an enemy once */
+ const dl=alv('disc');S.discs=S.discs||[];if(dl){S.dc=(S.dc??1.5)-dt;if(S.dc<=0){let b=null,bd=420;for(const e of S.en)if(!e.hid&&!e.broken&&!(e.roam&&!e.agro&&D(e,p)>260)){const d=D(e,p);if(d<bd){bd=d;b=e}}if(!b)S.dc=.25;else{S.dc=4-.35*dl;const a=ang2(p,b);snd(300,.25,'sawtooth',.025,620);for(const q of has('ev_disc')?[a,a+Math.PI]:[a])S.discs.push({x:p.x,y:p.y,a:q,v:560,R:230+26*dl,go:0,hit:new Set()})}}}
+ for(const o of S.discs){if(!o.back){o.go+=o.v*dt;o.x+=Math.cos(o.a)*o.v*dt;o.y+=Math.sin(o.a)*o.v*dt;if(o.go>o.R||MP.clear(o.x,o.y)<0){o.back=1;o.hit=new Set()}}else{const d=D(o,p)||1;o.x+=(p.x-o.x)/d*620*dt;o.y+=(p.y-o.y)/d*620*dt;if(d<24||(o.bt=(o.bt||0)+dt)>3)o.done=1}
+  S.orbs.push({x:o.x,y:o.y,k:1.7});for(const e of [...S.en])if(!e.gone&&!o.hit.has(e)&&D(e,o)<e.r+22){o.hit.add(e);fx(o.x,o.y,'#ff9a3c',8,150);hurtEnemy(e,14+7*dl,'you');if(mode!=='play')return}}S.discs=S.discs.filter(o=>!o.done);
+ /* wax shell: takes one blow, then grows back */
+ const sh=alv('shell');if(!sh)S.shell=0;else if(!S.shell){S.shc=(S.shc??2)-dt;if(S.shc<=0){S.shell=1;ring(p.x,p.y,46,'#f2e2b8');snd(740,.2,'sine',.03,980)}}
  /* falling embers */
  const cl=alv('comet');if(cl&&mode==='play'){S.cc=(S.cc??1)-dt;if(S.cc<=0){const L=S.en.filter(e=>!e.hid&&!e.broken&&D(e,p)<480);if(!L.length)S.cc=.3;else{S.cc=3.2-.35*cl;for(let i=0;i<(has('ev_comet')?3:cl>2?2:1);i++){const e=L[Math.random()*L.length|0];S.warn.push({x:e.x,y:e.y,r:56+4*cl,t:.55,T:.55,en:26+12*cl,mine:1,c:'#ffb04d',sky:1})}}}}
  /* the bell */
  const tl=alv('toll');if(tl&&mode==='play'){S.tc=(S.tc??3)-dt;if(S.tc<=0){const r=130+22*tl,L=S.en.filter(e=>e.k!=='boss'&&!e.broken&&D(e,p)<r+e.r);if(!L.length)S.tc=.4;else{S.tc=8-.8*tl;ring(p.x,p.y,r,'#e0c070');snd(620,1.2,'sine',.05,600);for(const e of L){e.stun=S.t+.8+.25*tl;word(e.x,e.y-30,'stopped','#e0c070')}if(has('ev_toll'))p.light=Math.min(maxL(),p.light+Math.min(8,L.length))}}}
 }
+/* last cinders: something you killed or kindled bursts a moment later, and what that kills bursts too */
+function cinder(e){const l=alv('cinder');if(!l||e.k==='boss')return;const ev=has('ev_cinder');S.warn.push({x:e.x,y:e.y,r:(62+11*l)*(ev?1.5:1),t:.14,T:.14,en:12+8*l,mine:1,c:'#ff8a3c'});if(ev)S.p.light=Math.min(maxL(),S.p.light+1)}
 /* chain spark: called on every hit of your shots */
 let arcN=0;function arcHit(e){const l=alv('arc');if(!l)return;const ev=has('ev_arc');if(++arcN%(ev?1:4))return;let from=e,done=new Set([e]);for(let i=0;i<(1+l)*(ev?2:1);i++){let b=null,bd=170;for(const q of S.en)if(!q.gone&&!done.has(q)&&!q.hid&&!q.broken&&!(q.safe>0)){const d=D(q,from);if(d<bd){bd=d;b=q}}if(!b)break;done.add(b);S.beams.push({x:from.x,y:from.y,a:Math.atan2(b.y-from.y,b.x-from.x),len:bd,w:5,t:.18,T:.18});hurtEnemy(b,8+4*l,'arc');if(mode!=='play')return;from=b}}
 /* areas shown on the floor before they land. A shape is {circle:[x,y,r]}, {ring:[x,y,r1,r2]}, {line:[x,y,angle,length,halfWidth]} or {cone:[x,y,angle,length,halfAngle]} */
@@ -458,13 +505,15 @@ function favor(l,v,why){if(!S.lamps.includes(l))return;v=LTZ.val('favor',v,l);if
 function ember(x,y,v){S.embers.push({x,y,v,t:14,ph:rnd(0,6)})}
 /* the three gods' currencies: blood (Vael) from kills, tears (Ysme) from enemies you spare, deep yellow daring (Korr) from fighting up close */
 const CUR=[['blood','#c3122e'],['tears','#f2f6ff'],['daring','#d99a00']];
+/* how much an enemy teaches you: a boss is worth about half a level more than its size */
+const lore=e=>worth(e)+(e.k==='boss'?need(S.lvl)*.5:0);
 const worth=e=>e.k==='boss'?25:ELITE[e.k]?6:e.mark?3:1;
 function drop(x,y,g,n){for(let i=0;i<Math.min(n,12);i++){const a=rnd(0,TAU),v=rnd(60,170);S.drops.push({x,y,g,v:i<11?1:n-11,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:45,w:g===2?.8:.35,ph:rnd(0,9)})}}
 /* autoD: this damage comes from a gift that strikes by itself. It leaves a staggering enemy alone for a moment, so there is time to kindle it */
 let autoD=false;const spareIt=e=>e.k!=='boss'&&e.broken>2.4;
 let aimed=false,hitC=null;/* hitC: color of the shot that is landing */
 function hurtEnemy(e,d,by){
- if(e.gone||e.safe>0||autoD&&spareIt(e))return;/* a kneeling boss waits for your choice: only a shot you aim, or a blow of mercy, can end it */if(e.k==='boss'&&e.broken&&!aimed&&by!=='mercy')return;d=LTZ.val('dealt',d*(1+.06*rep('r_dmg')),e,by);{const q=KD[e.k]?.hurt||(e.k==='boss'&&e.b?.hurt);if(q){const v=LTZ.run(q,e,d,by);if(v!==undefined)d=v}if(!(d>0))return}e.hit=.12;JU.hit(e,d,by,hitC);
+ if(e.gone||e.safe>0||autoD&&spareIt(e))return;/* a kneeling boss waits for your choice: only a shot you aim, or a blow of mercy, can end it */if(e.k==='boss'&&e.broken&&!aimed&&by!=='mercy')return;d=LTZ.val('dealt',d*(1+.06*rep('r_dmg'))*(by==='lamp'?1+.07*stt('wick'):1+.05*stt('dmg')),e,by);{const q=KD[e.k]?.hurt||(e.k==='boss'&&e.b?.hurt);if(q){const v=LTZ.run(q,e,d,by);if(v!==undefined)d=v}if(!(d>0))return}e.hit=.12;JU.hit(e,d,by,hitC);
  /* Korr's gold: paid for damage you deal up close. Each enemy only pays so much, so one kept alive is no farm */
  if(by==='you'&&D(e,S.p)<e.r+S.p.r+70){const cap=worth(e),g=Math.min(cap*(omen('gilded')?2:1)-(e.dg||0),d/(omen('gilded')?15:30));if(g>0){e.dg=(e.dg||0)+g;S.dare=(S.dare||0)+g;if(S.dare>=1){const n=Math.floor(S.dare);S.dare-=n;S.cur[2]+=n;fx(S.p.x,S.p.y,'#d99a00',4,80);word(S.p.x,S.p.y-34,'+'+n+' daring','#e0a800');snd(300,.05,'sine',.025,380)}}}
  if(!e.broken){e.hp-=d;
@@ -472,7 +521,7 @@ function hurtEnemy(e,d,by){
    if(e.k==='boss'){e.atk=null;e.ch=0;const B=e.b||ZONES[0].boss;say(B.kneel||B.n+' kneels. Strike it down, or let it go. Either way, it leaves what it guarded.',9);S.bolts=[];snd(300,1,'sine',.1,90)}}
   return}
  e.hp-=d;if(e.hp>0)return;
- e.gone=true;S.kills++;JU.kill(e);fx(e.x,e.y,'#d7405c',e.k==='boss'?60:12,170);elitEnd(e,0);
+ e.gone=true;S.kills++;JU.kill(e);learn(lore(e));cinder(e);fx(e.x,e.y,'#d7405c',e.k==='boss'?60:12,170);elitEnd(e,0);
  if(e.mate&&!e.mate.gone&&!e.mate.rage){e.mate.rage=1;word(e.mate.x,e.mate.y-30,'enraged','#ff8a6a');ring(e.mate.x,e.mate.y,60,'#e0b04a')}snd(150,.15,'square',.04,60);
  drop(e.x,e.y,0,Math.ceil(worth(e)*(omen('blood')?1.5:1)));S.flare=Math.min(100,S.flare+(e.k==='boss'?60:ELITE[e.k]?18:3)*(has('bright')?1.5:1));LTZ.fire('kill',e,by);if(KD[e.k]?.die)LTZ.run(KD[e.k].die,e,'kill');if(mode!=='play')return;if(e.k!=='boss'&&bl('thirst'))S.p.light=Math.min(maxL(),S.p.light+2*bl('thirst'));
  if(e.k==='boss'){bossEnd(e,'kill');return}
@@ -484,7 +533,7 @@ function elitEnd(e,mercy){
  if(e.drank)for(const[l,v]of e.drank)if(S.lamps.includes(l))favor(l,v*(mercy?.5:1),'returned');
  if(ELITE[e.k]&&!e.done){e.done=1;shard(e)}}
 function spare(e){
- e.gone=true;S.spared++;JU.spare(e);snd(660,.35,'sine',.05,990);
+ e.gone=true;S.spared++;JU.spare(e);learn(lore(e));snd(660,.35,'sine',.05,990);
  if(e.k==='thief')for(const l of S.lamps)if(l.g===1)favor(l,10,'mercy');
  drop(e.bx??e.x,e.by??e.y,1,worth(e)*(omen('dim')?2:1));S.flare=Math.min(100,S.flare+(e.k==='boss'?60:ELITE[e.k]?22:5)*(has('bright')?1.5:1));LTZ.fire('spare',e);if(KD[e.k]?.die)LTZ.run(KD[e.k].die,e,'spare');
  if(e.k==='boss'){bossEnd(e,'spare');return}
@@ -494,13 +543,13 @@ function spare(e){
  if(!e.done)elitEnd(e,1);
 }
 function hurt(d,quiet){const p=S.p;
- if(!quiet){if(p.inv>0||p.dash>0||S.ward>0)return;p.inv=.55;shake=.25;buzz(160,.7,.5);fx(p.x,p.y,'#fff0c9',10);snd(110,.2,'sawtooth',.07,50);
+ if(!quiet){if(p.inv>0||p.dash>0||S.ward>0)return;if(S.shell&&d>0){S.shell=0;S.shc=19-3*alv('shell');p.inv=.8;ring(p.x,p.y,70,'#f2e2b8');fx(p.x,p.y,'#f2e2b8',24,190);word(p.x,p.y-34,'shell broken','#f2e2b8');snd(900,.2,'triangle',.06,300);if(has('ev_shell')){S.warn.push({x:p.x,y:p.y,r:150,t:.05,T:.05,en:60,mine:1,c:'#f2e2b8'});for(const e of S.en)if(e.k!=='boss'&&!e.broken&&D(e,p)<150+e.r)e.stun=S.t+1.6}return}p.inv=.55;shake=.25;buzz(160,.7,.5);fx(p.x,p.y,'#fff0c9',10);snd(110,.2,'sawtooth',.07,50);
   for(const l of S.lamps)if(l.g===2&&D(l,p)<glow(l)){favor(l,d*1.7,'pain');if(tier(l)>0){ring(l.x,l.y,glow(l),GODS[2].c);for(const e of [...S.en])if(D(e,l)<glow(l)&&!(e.k==='boss'&&e.broken))hurtEnemy(e,22*power(l),'lamp')}}}
  if(!quiet&&gg(2)&&gt()>1){ring(p.x,p.y,90,GODS[2].c);for(const e of [...S.en])if(D(e,p)<90&&!(e.k==='boss'&&e.broken))hurtEnemy(e,14)}
  if(!quiet){if(bl('thorns')){ring(p.x,p.y,110,'#d99a00');for(const e of [...S.en])if(D(e,p)<110+e.r&&!(e.k==='boss'&&e.broken))hurtEnemy(e,12*bl('thorns'))}}
  if(!quiet&&setN('bell')>2){ring(p.x,p.y,110,'#e0c070');snd(880,.6,'sine',.05,440);for(const e of S.en)if(e.k!=='boss'&&D(e,p)<110){const a=Math.atan2(e.y-p.y,e.x-p.x);e.x+=Math.cos(a)*90;e.y+=Math.sin(a)*90;push(e)}}
  d=LTZ.val('taken',d*(omen('gilded')?1.25:1)*(has('skin')&&!quiet&&p.light<maxL()*.35?.6:1),quiet);if(!quiet&&d>0)LTZ.fire('hurt',d);
- const l0=p.light;p.light-=d*(has('iron')&&!quiet?.75:1)*(quiet?1:1-.08*bl('endure'))*(gg(2)&&!quiet?1-.1*gt():1)*(quiet?1:1-.05*setN('bell'));if(!quiet){let q=null,qd=190;for(const o of [...S.en,...S.bolts]){const w=o.gone?1e9:D(o,p)-(o.r||0);if(w<qd){qd=w;q=o}}JU.hurt(l0-p.light,q)}if(p.light<=0)die()}
+ const l0=p.light;p.light-=d*(has('iron')&&!quiet?.75:1)*(quiet?1:(1-.08*bl('endure'))*.96**stt('def'))*(gg(2)&&!quiet?1-.1*gt():1)*(quiet?1:1-.05*setN('bell'));if(!quiet){let q=null,qd=190;for(const o of [...S.en,...S.bolts]){const w=o.gone?1e9:D(o,p)-(o.r||0);if(w<qd){qd=w;q=o}}JU.hurt(l0-p.light,q)}if(p.light<=0)die()}
 function die(){const p=S.p,l=S.saved?null:[...S.lamps].sort((a,b)=>b.zeal-a.zeal||b.fav-a.fav)[0];
  if(l){S.saved=1;endWick(l,'gift');p.light=maxL()*(tier(l)>0?.7:.5);p.inv=2.5;ring(p.x,p.y,240,GODS[l.g].c);fx(p.x,p.y,GODS[l.g].c,40,260);for(const e of S.en)if(D(e,p)<240&&e.k!=='boss'){const a=Math.atan2(e.y-p.y,e.x-p.x);e.x+=Math.cos(a)*130;e.y+=Math.sin(a)*130;push(e)}say('Your '+GODS[l.g].n+' Wick gave you its flame. That only works once a night.',5);snd(220,.9,'sine',.1,880);return}
  if(S.alt>=0){S.en=[];S.bolts=[];S.fires=[];S.queue=[];S.warn=[];S.drops=S.drops.filter(m=>m.g!==2);for(const L of S.lairSt)L.awake=0;toAlt(S.alt);p.light=maxL();p.inv=2.5;shake=.4;
@@ -517,7 +566,7 @@ function nearAlt(){const A=ZONES[S.zone].altars;for(let i=0;i<A.length;i++)if(Ma
 /* resting at an altar: it becomes your checkpoint, refills your light and wakes the roaming dead again */
 function rest(i,quiet){const A=ZONES[S.zone].altars[i],p=S.p;const first=!altLit(i);S.done['A'+S.zone+'-'+i]=1;S.alt=i;p.light=maxL();p.inv=Math.max(p.inv,1);
  if(S.phase==='calm')roam();save();if(!quiet){ring(A[0],A[1],170,'#ffd28a');fx(A[0],A[1],'#ffd28a',24,180);snd(392,.7,'sine',.08,784);if(first)say('The altar is lit. You will wake here if your light goes out.',5)}}
-function save(){checkpoint=JSON.parse(JSON.stringify({flags:S.flags,flare:S.flare,cyc:S.cyc,seen:S.seen,wake:S.wake,night:S.night,boons:S.boons,lamps:S.lamps.map(l=>({g:l.g,k:l.k,x:l.x,y:l.y,r:l.r,sz:l.sz,fav:l.fav,zeal:l.zeal,T:l.T,el:l.el,max:l.max})),freed:S.freed,snuffed:S.snuffed,light:S.p.light,kills:S.kills,spared:S.spared,shards:S.shards,gear:S.gear,gp:S.gp,zone:S.zone,inv:S.inv,eq:S.eq,done:S.done,lore:S.lore,spared0:S.spared0,cur:S.cur,buy:S.buy,alt:S.alt,seed:S.seed,fog:S.fog}));try{localStorage.setItem('lt-save',JSON.stringify(checkpoint));if(S.zone>(+localStorage.getItem('lt-deep')||0))localStorage.setItem('lt-deep',S.zone)}catch(e){}}
+function save(){checkpoint=JSON.parse(JSON.stringify({flags:S.flags,flare:S.flare,cyc:S.cyc,seen:S.seen,wake:S.wake,night:S.night,lvl:S.lvl,xp:S.xp,lvUp:S.lvUp,st:S.st,boons:S.boons,lamps:S.lamps.map(l=>({g:l.g,k:l.k,x:l.x,y:l.y,r:l.r,sz:l.sz,fav:l.fav,zeal:l.zeal,T:l.T,el:l.el,max:l.max})),freed:S.freed,snuffed:S.snuffed,light:S.p.light,kills:S.kills,spared:S.spared,shards:S.shards,gear:S.gear,gp:S.gp,zone:S.zone,inv:S.inv,eq:S.eq,done:S.done,lore:S.lore,spared0:S.spared0,cur:S.cur,buy:S.buy,alt:S.alt,seed:S.seed,fog:S.fog}));try{localStorage.setItem('lt-save',JSON.stringify(checkpoint));if(S.zone>(+localStorage.getItem('lt-deep')||0))localStorage.setItem('lt-deep',S.zone)}catch(e){}}
 function toAlt(i){const A=ZONES[S.zone].altars[i],p=S.p;p.x=A[0];p.y=A[1]+70;push(p);S.alt=i}
 /* roaming dead: they wander the map between nights and only chase you once you come close */
 function roam(){S.en=S.en.filter(e=>!e.roam);const Z=ZONES[S.zone],L=S.night+S.zone*4,n=Math.min(84,34+S.zone*7+Math.min(16,S.night*3));/* those far from you stand still and are not drawn */
@@ -548,7 +597,7 @@ function makeWick(e,g){const K=KINDS[e.k],c=wkit(e.k),el=!!ELITE[e.k];while(S.la
 /* seconds before your flame can be passed on again, so each kindling is a choice */
 const KCD=()=>LTZ.val('kindleCd',5);
 function kindle(g){if(mode!=='play')return;if(S.kcd>0){say('Your flame needs a moment to grow back.',1.5);snd(160,.12,'square',.025,120);return}const e=kindleT();if(!e){say(S.en.some(q=>canKindle(q))?'Get closer to the beaten one.':'Beat an enemy until it staggers, then put your flame in it.',2.5);snd(160,.12,'square',.025,120);return}
- S.kcd=KCD();e.gone=true;S.flare=Math.min(100,S.flare+(ELITE[e.k]?20:4)*(has('bright')?1.5:1));elitEnd(e,0);if(e.mate&&!e.mate.gone)e.mate.rage=1;if(KD[e.k]?.die)LTZ.run(KD[e.k].die,e,'kindle');if(mode!=='play')return;
+ S.kcd=KCD();e.gone=true;learn(lore(e));cinder(e);S.flare=Math.min(100,S.flare+(ELITE[e.k]?20:4)*(has('bright')?1.5:1));elitEnd(e,0);if(e.mate&&!e.mate.gone)e.mate.rage=1;if(KD[e.k]?.die)LTZ.run(KD[e.k].die,e,'kindle');if(mode!=='play')return;
  const w=makeWick(e,g);if(!S.seen['wk'+g]){S.seen['wk'+g]=1;say(['Vael wants kills. Kill near this Wick and it burns bright.','Ysme wants mercy. Let beaten enemies go near this Wick and it burns bright.','Korr wants pain. Take a hit near this Wick and it burns bright.'][g],6)}else if(wkit(e.k).hint&&!S.seen['wh'+e.k]){S.seen['wh'+e.k]=1;say(wkit(e.k).hint,5)}return w}
 function hurtWick(l,d,why){if(l.fav<=0)return;if(l.g===2){/* Korr's harden with every blow */d*=.42*(1-.5*(l.grit||0)/100);l.grit=Math.min(100,(l.grit||0)+d*2.5)}d*=wkit(l.k).style==='guard'?.6:1;d/=l.el?1.6:1;l.fav-=d;l.hit=.12;if(why)word(l.x,l.y,why,GODS[l.g].c);if(l.fav<=0)endWick(l,l.g===2?'free':'eaten')}
 /* how: 'free' burned all the way down, 'snuff' by your hand, 'eaten' by enemies, 'gift' its flame saved you */
@@ -559,7 +608,7 @@ function endWick(l,how,quiet){const i=S.lamps.indexOf(l);if(i<0)return;S.lamps.s
   if(freeLv()>a){S.p.light=Math.min(maxL(),S.p.light+3);say(S.freed>=FREE&&a<1?'The ones who went free remember you. Your maximum light rises by 3.':'More of them remember you. Your maximum light rises by 3.',5);snd(392,.9,'sine',.07,784)}}
  else if(how==='eaten'){fx(l.x,l.y,'#cdb5ac',20,90);word(l.x,l.y-20,'gone out','#cdb5ac');snd(240,.5,'sine',.06,70)}
  if(c.end)LTZ.run(c.end,l,how);LTZ.fire('wickEnd',l,how,quiet);
- if(has('pass')&&!quiet&&(how==='snuff'||how==='free')&&mode==='play'){const e=S.en.filter(q=>canKindle(q)&&D(q,l)<190).sort((a,b)=>D(a,l)-D(b,l))[0];if(e){e.gone=true;elitEnd(e,0);if(KD[e.k]?.die)LTZ.run(KD[e.k].die,e,'kindle');makeWick(e,l.g)}}}
+ if(has('pass')&&!quiet&&(how==='snuff'||how==='free')&&mode==='play'){const e=S.en.filter(q=>canKindle(q)&&D(q,l)<190).sort((a,b)=>D(a,l)-D(b,l))[0];if(e){e.gone=true;learn(lore(e));cinder(e);elitEnd(e,0);if(KD[e.k]?.die)LTZ.run(KD[e.k].die,e,'kindle');makeWick(e,l.g)}}}
 /* which Wick a snuff would burst: the one with the most enemies round it, else the one nearest to you */
 function snuffT(){let b=null,bs=-1e9;for(const l of S.lamps){let n=0;for(const e of S.en)if(!e.gone&&!e.broken&&D(e,l)<140+e.r)n+=e.k==='boss'?6:ELITE[e.k]?3:1;const s=n*1000-D(l,S.p);if(s>bs){bs=s;b=l}}return b}
 /* the Wick that needs light most, within reach */
@@ -567,7 +616,7 @@ function near(){let b=null,bv=1e9;for(const l of S.lamps)if(D(l,S.p)<230){const 
 /* every frame: burn, choose, move, strike */
 function stepWicks(dt,hunted){const p=S.p,q=has('treaty')?0:Math.max(0,quarrel()),N=S.lamps.length;let i=0;
  for(const w of [...S.lamps]){if(!S.lamps.includes(w))continue;const K=KINDS[w.k],c=wkit(w.k),n=i++;w.ph+=dt*5;w.born+=dt;w.cd-=dt;w.hit-=dt;w.age=(w.age||0)+dt;if(tier(w)>0)w.dvt=(w.dvt||0)+dt;
-  w.fav-=LTZ.val('burn',100/w.T*(hunted?1:.25)*(w.g===0?1.15:1)*(has('patient')?.7:1)*(1+.25*q)*(omen('still')?.5:1),w)*dt;if(w.fav<=0){endWick(w,'free');if(mode!=='play')return;continue}
+  w.fav-=LTZ.val('burn',100/w.T*(hunted?1:.25)*(w.g===0?1.15:1)*(has('patient')?.7:1)/(1+.04*stt('wick'))*(1+.25*q)*(omen('still')?.5:1),w)*dt;if(w.fav<=0){endWick(w,'free');if(mode!=='play')return;continue}
   if(Math.random()<dt*3)fx(w.x,w.y,GODS[w.g].c,1,22);
   if(D(w,p)>760){[w.x,w.y]=around(50,110,w.r);w.tg=null;fx(w.x,w.y,GODS[w.g].c,14,120)}
   /* a target: near you, in plain sight. Ysme's stay close; Korr's stand in the thick of it */
@@ -622,10 +671,10 @@ function step(dt,inp){
  const p=S.p;S.t+=dt;S.msgT-=dt;if(S.kcd>0){S.kcd-=dt;if(S.kcd<=0)snd(660,.08,'sine',.02,880)}
  p.cd-=dt;p.dcd-=dt;p.inv-=dt;
  if(inp.x||inp.y){p.mx=inp.x;p.my=inp.y;p.step+=dt*9}
- let v=190*(S.lamps.some(l=>D(l,p)<glow(l))?1.1+.06*setN('choir'):1);v*=1+.06*bl('swift');v=LTZ.val('speed',v*(omen('swift')?1.15:1)*(1+.03*rep('r_spd')));if(p.dash>0){p.dash-=dt;v=640;if(has('step'))for(const e of S.en)if(D(e,p)<e.r+26&&!(e.burn>S.t)){e.burn=S.t+.4;fx(e.x,e.y,'#ff7a32',14,190);ring(e.x,e.y,e.r+34,'#ff7a32');if(e.shield){e.shield=false;say('Its wax armor melts away.');fx(e.x,e.y,'#f2e2b8',30,160)}hurtEnemy(e,20)}if(mode!=='play')return}
+ let v=190*(S.lamps.some(l=>D(l,p)<glow(l))?1.1+.06*setN('choir'):1);v*=1+.06*bl('swift');v=LTZ.val('speed',v*(omen('swift')?1.15:1)*(1+.03*rep('r_spd'))*(1+.025*stt('spd')));if(p.dash>0){p.dash-=dt;v=640;if(has('step'))for(const e of S.en)if(D(e,p)<e.r+26&&!(e.burn>S.t)){e.burn=S.t+.4;fx(e.x,e.y,'#ff7a32',14,190);ring(e.x,e.y,e.r+34,'#ff7a32');if(e.shield){e.shield=false;say('Its wax armor melts away.');fx(e.x,e.y,'#f2e2b8',30,160)}hurtEnemy(e,20)}if(mode!=='play')return}
  const mm=p.dash>0&&!(inp.x||inp.y)?[p.mx||1,p.my||0]:[inp.x,inp.y];
  p.x+=mm[0]*v*dt;p.y+=mm[1]*v*dt;for(const e of S.en)if(e.k==='boss'){const d=D(e,p),m=e.r+p.r;if(d<m&&d>0){p.x=e.x+(p.x-e.x)/d*m;p.y=e.y+(p.y-e.y)/d*m}}push(p);/* the Snuffer is solid: you can't walk inside it */if(p.dash>0){p.da=Math.atan2(mm[1],mm[0]);const h=has('step');S.trail.push({x:p.x,y:p.y,a:p.da,hot:h,t:h?.6:.38,T:h?.6:.38,ph:rnd(0,9),g:S.trail.length%3===0})}p.face=inp.ang;
- if(inp.fire&&p.cd<=0&&p.dash<=0){const weak=false;/* shooting is free: light is only health and lamp fuel */p.cd=LTZ.val('rate',(has('quick')?.21:.28)*(1-.08*Math.min(5,kit('gloves')))*(1-.07*bl('fury')));
+ if(inp.fire&&p.cd<=0&&p.dash<=0){const weak=false;/* shooting is free: light is only health and lamp fuel */p.cd=LTZ.val('rate',(has('quick')?.21:.28)*(1-.08*Math.min(5,kit('gloves')))*(1-.07*bl('fury'))/(1+.05*stt('rate')));
   const dmg=(9+8*maxL()/100)*(weak?.5:1)*(1+.1*bl('wrath'))*(1+.12*gt()+(gg(0)?.08*gt():0)+.06*setN('kiln')),k=has('split')?[0,-1,1]:[0];/* split flame: three sparks side by side, all flying straight */
   const ce=S.en.find(e=>!e.gone&&!(e.safe>0)&&!e.hid&&!e.broken&&!e.shield&&D(e,p)<p.r+e.r+12&&Math.abs(Math.atan2(Math.sin(ang2(p,e)-inp.ang),Math.cos(ang2(p,e)-inp.ang)))<1.05);
   if(ce){JU.swipe(p.x,p.y,inp.ang);JU.dir=inp.ang;hurtEnemy(ce,k.length>1?dmg*1.5:dmg,'you');JU.dir=null;if(setN('kiln')>2)ce.burnT=S.t+2;fx(ce.x,ce.y,'#fff0c9',5,100);snd(700,.06,'triangle',.025,420);if(mode!=='play')return}else{
@@ -677,7 +726,7 @@ function step(dt,inp){
   if(e.k==='wick'&&tl&&!rt&&d<reach+8){const v=Math.min(tl.fav,7*dt);hurtWick(tl,v);e.drank=e.drank||new Map();e.drank.set(tl,(e.drank.get(tl)||0)+v);e.eat=(e.eat||0)+v;e.sz=ESC.wick*(1+Math.min(.8,e.eat/60));e.r=KINDS.wick.r*e.sz/ESC.wick;e.hp+=v*1.5;e.max+=v*1.5;if(e.cd<=0){e.cd=1;word(tl.x,tl.y,'drunk',GODS[tl.g].c);snd(200,.3,'sine',.04,120)}}
   else if(e.k==='thief'&&tl&&!rt&&d<reach+8){S.lamps.splice(S.lamps.indexOf(tl),1);e.lamp=tl;e.esc=0;tl=null;say('The thief took your '+GODS[e.lamp.g].n+' Wick! Catch it.',4);buzz(300,.8,.5);snd(300,.4,'sawtooth',.05,600);fx(e.x,e.y,GODS[e.lamp.g].c,16,140)}
   else if(tl&&!rt&&d<reach+8&&e.cd<=0){e.cd=e.k==='boss'?1:1.3;hurtWick(tl,e.k==='boss'?20:5+K.dmg*.45);snd(170,.1,'square',.025,110);fx(tl.x,tl.y,GODS[tl.g].c,6,90)}
-  if((!e.roam||e.agro)&&D(e,p)<e.r+p.r+3&&e.born>.5&&(e.k!=='moth'||!tl)&&K.dmg>0){const h0=p.light;hurt(K.dmg*(1+lv()*.05)*deep()*(e.rage?1.3:1));if(mode!=='play')return;if(K.touch&&p.light<h0)LTZ.run(K.touch,e)}
+  if((!e.roam||e.agro)&&D(e,p)<e.r+p.r+3&&e.born>.5&&(e.k!=='moth'||!tl)&&K.dmg>0){const h0=p.light;hurt(K.dmg*(1+lv()*.05)*deep()*grow(.02)*(e.rage?1.3:1));if(mode!=='play')return;if(K.touch&&p.light<h0)LTZ.run(K.touch,e)}
  }
  for(const f of S.fires){f.t-=dt;if(f.t>.4&&D(f,p)<20){hurt(6);if(mode!=='play')return}}S.fires=S.fires.filter(f=>f.t>0);
  /* warned areas: they show on the floor first, then land */
@@ -704,11 +753,10 @@ function dawn(){
  if(pk){S.lore.push(S.zone+':'+pk[0]);codex('lore',S.zone+':'+pk[0])}LTZ.fire('dawn');if(S.night>=NIGHTS-1&&S.zone+1<ZONES.length)loadZone(S.zone+1);S.omen='';
  boons('Dawn after night '+(S.night-1),(S.lamps.length?'Your Wicks are still burning. ':'')+(S.freed?S.freed+' gone free, '+S.snuffed+' snuffed. ':'')+'Choose one gift to carry into night '+S.night+'. Lantern: '+GEAR[S.gear.t]+(S.gear.t?' ('+GODS[S.gear.g].n+')':'')+', '+S.shards+(S.shards<4?' of '+(S.shards<2?2:4):'')+' shards.',pk?(typeof pk[1]==='string'?pk[1]:pk[1][0]):'')}
 function boons(h,t,lore){$('boonH').textContent=h;$('boonP').textContent=t;$('boonLore').textContent=lore;$('boonLore').hidden=!lore;
- const ok=b=>ABIL[b[0]]?alv(b[0])<ABIL[b[0]].max:!has(b[0]);const evo=Object.entries(EVO).filter(([k,v])=>!has(k)&&alv(v[0])>=ABIL[v[0]].max&&has(v[1])).map(([k,v])=>[k,v[2]+' (evolution)',v[3]]);let pool=[...evo,...BOONS.filter(ok).sort(()=>Math.random()-.5)].slice(0,3);for(const r of REPS)if(pool.length<3)pool.push(r);
- const txt=b=>ABIL[b[0]]?`<b>${b[1]} ${alv(b[0])?'level '+(alv(b[0])+1):'(new)'}</b>${ABIL[b[0]].d(alv(b[0])+1)}`:`<b>${b[1]}</b>${b[2]}`;
- $('boonL').innerHTML=pool.length?pool.map(b=>`<button data-b="${b[0]}">${txt(b)}</button>`).join(''):'<button data-b="none"><b>Go on</b>The gods have nothing more to give.</button>';$('boon').hidden=false;snd(392,.6,'sine',.08,784);
+ const pool=offers('dawn');
+ $('boonL').innerHTML=pool.map(b=>`<button data-b="${b[0]}">${offTxt(b)}</button>`).join('');$('boon').hidden=false;snd(392,.6,'sine',.08,784);
 }
-$('boonL').onclick=e=>{const b=e.target.closest('button');if(!b||mode!=='boon')return;if(b.dataset.b!=='none')S.boons.push(b.dataset.b);if(b.dataset.b==='wick')S.p.light+=20;$('boon').hidden=true;if(S.next){S.next=0;S.goNext=0;enterZone(S.zone+1)}else{startCalm();if(S.goNext){S.goNext=0;S.dusk=0}}};
+$('boonL').onclick=e=>{const b=e.target.closest('button');if(!b||mode!=='boon')return;takeGift(b.dataset.b);$('boon').hidden=true;if(S.next){S.next=0;S.goNext=0;enterZone(S.zone+1)}else{startCalm();if(S.goNext){S.goNext=0;S.dusk=0}}};
 
 /* drawing */
 const FK=Math.min(1,(coarse?2600:4096)/WW),floor=document.createElement('canvas');floor.width=Math.round(WW*FK);floor.height=Math.round(WH*FK);function paintBase(){
@@ -955,11 +1003,11 @@ function draw(t,dt){try{window.FIRE?.tick(t)}catch(e){}
  beamP(S.beams||[],(m,b)=>{const k=b.t/b.T;m.position.set((b.x+Math.cos(b.a)*b.len/2)/U,1.1,(b.y+Math.sin(b.a)*b.len/2)/U);m.rotation.set(0,-b.a,0);m.scale.set(b.len/U,.18*k+.04,(b.w*2/U)*(.4+.6*k));m.material.opacity=Math.min(1,k*1.6)});
  for(let g=0;g<3;g++)dropPs[g](S.drops.filter(m=>m.g===g),(m,d)=>{m.position.set(d.x/U,.32+Math.sin(d.ph)*.07,d.y/U);m.scale.setScalar(d.t<3?Math.max(.05,d.t/3):1)});
  altV.forEach((v,i)=>{const on=!!S?.done?.['A'+S.zone+'-'+i];if(v.on!==on){v.on=on;for(const l of v.ls)l.u.f.parent.visible=on;v.b.visible=on;v.d.material.opacity=on?.75:.3}});
- orbP(S.orbs||[],(m,o)=>{m.position.set(o.x/U,.9,o.y/U)});wispP(S.wisps||[],(m,w)=>{m.position.set(w.x/U,1.35+Math.sin(t*3+w.ph)*.12,w.y/U)});
+ orbP(S.orbs||[],(m,o)=>{m.position.set(o.x/U,.9,o.y/U);m.scale.setScalar(o.k||1)});wispP(S.wisps||[],(m,w)=>{m.position.set(w.x/U,1.35+Math.sin(t*3+w.ph)*.12,w.y/U)});
  shotP([...S.shots,...S.bolts],(m,s)=>{m.position.set(s.x/U,s.h!=null?s.h+(.95-s.h)*Math.min(1,(.8-s.t)*2.5):.95,s.y/U);const bad=S.bolts.includes(s);if(window.SHOTS)return SHOTS.pose(m,s,{bad,t});const c='rgb('+s.c+')';m.children[0].material=basic(bad?'#ffc2d4':'#fff3cf');m.children[1].material=haloMat(bad&&s.c!==GODS[0].rgb?'#ff5f92':c,.95);m.children[1].scale.setScalar(bad?1.5:1.2)});
  emberP(S.embers,(m,e)=>{m.position.set(e.x/U,.4+Math.sin(e.ph)*.1,e.y/U);m.rotation.y=e.ph*.6;m.scale.setScalar((e.t<3?.6+.3*Math.sin(t*12):1)*(.8+e.v*.03))});
  ringP(S.fx.filter(f=>f.ring),(m,f)=>{m.position.x=f.x/U;m.position.z=f.y/U;m.scale.setScalar(Math.max(.01,f.r/U*(1.02-Math.max(0,f.t))));m.material.color.set(f.c);m.material.opacity=clamp(f.t*2,0,1)});
- if(mode!=='title'){if(ZONES[S.zone].draw)r3(ZONES[S.zone].draw,t,dt);LTZ.fire('draw',G3,t,dt)}cometP(S.warn.filter(w=>w.sky),(m,w)=>{const k=w.t/w.T;m.position.set(w.x/U+k*2.2,.3+k*9,w.y/U-k*1.5)});wardM.visible=S.ward>0;if(S.ward>0){wardM.position.set(p.x/U,.9,p.y/U);wardM.material.opacity=Math.min(1,S.ward)*(.3+.08*Math.sin(t*9))}
+ if(mode!=='title'){if(ZONES[S.zone].draw)r3(ZONES[S.zone].draw,t,dt);LTZ.fire('draw',G3,t,dt)}cometP(S.warn.filter(w=>w.sky),(m,w)=>{const k=w.t/w.T;m.position.set(w.x/U+k*2.2,.3+k*9,w.y/U-k*1.5)});wardM.visible=S.ward>0||!!S.shell;if(S.shell&&!(S.ward>0)){wardM.position.set(p.x/U,.9,p.y/U);wardM.material.opacity=.12+.03*Math.sin(t*3)}if(S.ward>0){wardM.position.set(p.x/U,.9,p.y/U);wardM.material.opacity=Math.min(1,S.ward)*(.3+.08*Math.sin(t*9))}
  fireP(S.fires,(m,f)=>{const q=Math.min(1,f.t/.5,(f.T-f.t)*4+.2);m.position.set(f.x/U,.05,f.y/U);m.scale.set(.42*q,.5*q*fl(f.ph),.42*q)});
  trailP(S.trail,(m,f)=>{const q=f.t/f.T,w=(f.hot?1.5:.8)*Math.sqrt(q);m.position.set(f.x/U+Math.sin(f.ph)*.09,.28+(1-q)*.25,f.y/U+Math.cos(f.ph)*.09);m.scale.set(w,w*(1.1+(calm?0:Math.sin(t*26+f.ph)*.2)),w);m.outer.material.color.set(f.hot?'#ff5a1f':'#ffb04d');m.children[2].material=haloMat(f.hot?'#ff6a26':'#ffc46a',f.hot?.3:.25)});
  ghostP(S.trail.filter(f=>f.g),(m,f)=>{if(m.k){if(!f.snap)freeze3(f);if(m.f!==f){m.f=f;if(m.b&&f.snap.body&&m.body!==f.snap.body){const bd=f.snap.body,a=bd.skeleton,k=new T.Skeleton(a.bones,a.boneInverses);k.computeBoneTexture();k.update=()=>{};m.k.dispose();m.b.geometry=bd.geometry;m.b.bind(k,bd.bindMatrix.clone());m.k=k;m.body=bd}m.k.boneMatrices.set(f.snap.b);m.k.boneTexture.needsUpdate=true;if(m.c&&f.snap.c){const q=m.c.geometry.attributes.position;q.array.set(f.snap.c);q.needsUpdate=true;m.c.matrix.copy(f.snap.m);m.c.matrixWorldNeedsUpdate=true}}}
@@ -988,6 +1036,7 @@ function hud(){if((miniT-=1)<=0){miniT=10;mini()}const p=S.p,full=base(),m=maxL(
  {const f=Math.floor(S.flare)+'%';if($('flFill').style.width!==f){$('flFill').style.width=f;$('flBar').classList.toggle('full',S.flare>=100);$('flTxt').textContent=S.flare>=100?(dev==='pad'?'D-pad up':dev==='touch'?'ready':'Q'):''}const o=S.phase==='night'&&S.omen?OMENS[S.omen][0]:'';if($('omenT').textContent!==o)$('omenT').textContent=o}
  {const n=S.freed||0,h=!S.lamps.length&&!n;$('schBox').hidden=h;if(!h){$('schFill').style.width=(freeLv()>=15?100:n%FREE/FREE*100)+'%';$('schTxt').textContent=S.lamps.length+' of '+cap()+(S.kcd>0?', flame back in '+Math.ceil(S.kcd):quarrel()>0?', quarreling':'')}}
  const b=S.en.find(e=>e.k==='boss');$('bossBox').hidden=!b;if(b){$('bossFill').style.width=b.hp/b.max*100+'%';$('bossBox').querySelector('span').textContent=b.b?.n||'The Snuffer'}
+ {const w=Math.floor(clamp(S.xp/need(S.lvl),0,1)*200)/2+'%';if($('xpFill').style.width!==w)$('xpFill').style.width=w;const q='Level '+S.lvl;if($('lvTxt').textContent!==q)$('lvTxt').textContent=q}
  $('night').textContent=ZONES[S.zone].short+', '+(S.phase==='calm'?'before night ':'night ')+Math.min(S.night,NIGHTS)+' of '+NIGHTS;
  {const a=nearSpot()?-1:nearAlt(),h=a>=0&&S.msgT<=0?(dev==='pad'?'Press '+(pb().lb||'LB')+' to rest at the altar':dev==='touch'?'Tap Rest to rest at the altar':'Press F to rest at the altar'):'';if(h&&$('msg').textContent!==h){S.msg=h;S.msgT=.3}}const n=S.en.filter(e=>!e.roam).length+S.queue.length;$('left').textContent=S.phase==='calm'?'Night '+Math.min(S.night,NIGHTS)+' falls in '+Math.floor(Math.max(0,S.dusk)/60)+':'+String(Math.floor(Math.max(0,S.dusk)%60)).padStart(2,'0'):S.clear&&!n?'Night clear: rest at an altar':n+(n===1?' enemy left':' enemies left');
  for(let g=0;g<3;g++){const t=String(S.cur[g]);if($('c'+g).textContent!==t)$('c'+g).textContent=t}
@@ -1019,7 +1068,7 @@ function pollPad(dt){let gs;try{gs=[...navigator.getGamepads()].filter(g=>g&&g.c
  pad.prev=now}
 
 /* input */
-addEventListener('keydown',e=>{if(dev==='pad')setDev('mouse');if(e.code==='Space'&&mode==='play')e.preventDefault();if(e.repeat)return;keys[e.code]=true;if(mode==='play'){const g=['Digit1','Digit2','Digit3'].indexOf(e.code);if(g>=0)kindle(g);if(e.code==='KeyF')tithe();if(e.code==='Space')dash();if(e.code==='KeyQ')flare();if(e.code==='KeyM')return openMap()}if(mode==='map'&&(e.code==='KeyM'||e.code==='Escape'))return closeMap();if(e.code==='KeyP'||e.code==='Escape'){if(mode==='play')pause();else if(mode==='pause')resume();else if(mode==='gear')closeGear();else if(mode==='ledger')closeLedger();else if(mode==='altar')closeAltar()}});
+addEventListener('keydown',e=>{if(dev==='pad')setDev('mouse');if(e.code==='Space'&&mode==='play')e.preventDefault();if(e.repeat)return;keys[e.code]=true;if(mode==='play'){const g=['Digit1','Digit2','Digit3'].indexOf(e.code);if(g>=0)kindle(g);if(e.code==='KeyF')tithe();if(e.code==='Space')dash();if(e.code==='KeyQ')flare();if(e.code==='KeyM')return openMap()}if(mode==='level'&&/^Digit[1-6]$/.test(e.code)){const i=+e.code[5]-1;if(!lvPick.s)pickLevel(STATS[i][0]);else if(lvPick.L[i])pickLevel(null,lvPick.L[i][0]);return}if(mode==='map'&&(e.code==='KeyM'||e.code==='Escape'))return closeMap();if(e.code==='KeyP'||e.code==='Escape'){if(mode==='play')pause();else if(mode==='pause')resume();else if(mode==='gear')closeGear();else if(mode==='ledger')closeLedger();else if(mode==='altar')closeAltar()}});
 addEventListener('keyup',e=>keys[e.code]=false);
 cv.addEventListener('pointerdown',e=>{setDev(e.pointerType==='mouse'?'mouse':'touch');if(e.pointerType==='mouse'){mouse.x=e.clientX;mouse.y=e.clientY;mouse.d=mouse.tap=e.button===0;return}if(!stick.on){stick.on=true;stick.id=e.pointerId;stick.ox=e.clientX;stick.oy=e.clientY;stick.x=stick.y=0}});
 addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){if(Math.hypot(e.movementX,e.movementY)>4)setDev('mouse');mouse.x=e.clientX;mouse.y=e.clientY}else if(stick.on&&e.pointerId===stick.id){const x=(e.clientX-stick.ox)/46,y=(e.clientY-stick.oy)/46,m=Math.max(1,Math.hypot(x,y));stick.x=x/m;stick.y=y/m}});
@@ -1049,29 +1098,29 @@ const mt=()=>{$('muteB').textContent=muted?'Sound off':'Sound on';$('sndB').text
 const nb2=()=>$('numB').textContent=JU.nOn?'Damage numbers on':'Damage numbers off';JU.nOn=(()=>{try{return localStorage.getItem('lt-nums')!=='0'}catch(e){return true}})();nb2();$('numB').onclick=()=>{JU.nOn=!JU.nOn;JU.nums&&(JU.nums.length=0);nb2();try{localStorage.setItem('lt-nums',JU.nOn?'1':'0')}catch(e){}};
 const at2=()=>$('autoB').textContent=auto?'Auto aim on':'Auto aim off';at2();$('autoB').onclick=()=>{auto=!auto;at2();try{localStorage.setItem('lt-auto',auto?'1':'0')}catch(e){}};
 labels();
-function begin(){wake();S=fresh();try{S.wake=(+localStorage.getItem('lt-wakes')||0)+1;localStorage.setItem('lt-wakes',S.wake)}catch(e){S.wake=1}mode='load';setZone(0);for(const i of['title','pause','end','boon','altar','ask','ledger','bigmap'])$(i).hidden=true;$('hud').hidden=false;document.activeElement?.blur();S.en=[];arrive();toAlt(0);rest(0,true);card(ZONES[0].n,ZONES[0].sub+(S.wake?' You are the '+ord(S.wake)+' Lamplighter to wake.':''));startCalm();
+function begin(){wake();S=fresh();try{S.wake=(+localStorage.getItem('lt-wakes')||0)+1;localStorage.setItem('lt-wakes',S.wake)}catch(e){S.wake=1}mode='load';setZone(0);for(const i of['title','pause','end','boon','lvl','altar','ask','ledger','bigmap'])$(i).hidden=true;$('hud').hidden=false;document.activeElement?.blur();S.en=[];arrive();toAlt(0);rest(0,true);card(ZONES[0].n,ZONES[0].sub+(S.wake?' You are the '+ord(S.wake)+' Lamplighter to wake.':''));startCalm();
  say(dev==='pad'?`Night falls soon. Explore, and press ${pb().lb||'LB'} at an altar to rest and spend what the gods leave you.`:dev==='touch'?'Night falls soon. Explore, and tap Rest at an altar to spend what the gods leave you.':'Night falls soon. Explore, and press F at an altar to rest and spend what the gods leave you.',8)}
 /* a retry never starts with less than 60% light or with turned lamps, so one bad night can't trap you */
-function load(d){if((d.zone||0)>=ZONES.length)d.zone=ZONES.length-1;if(!zoneReady(d.zone||0)){mode='load';for(const i of['title','pause','end'])$(i).hidden=true;card(ZONES[d.zone].n,'Finding your way back...');loadZone(d.zone).then(()=>load(d)).catch(e=>console.error('zone failed',e));return}S=fresh();Object.assign(S,{night:d.night,boons:d.boons,lamps:(d.lamps||[]).filter(l=>l.k&&KINDS[l.k]).map(l=>({...WICK0,...l,hp:l.max,ph:rnd(0,9)})),freed:d.freed||0,snuffed:d.snuffed||0,kills:d.kills,spared:d.spared,shards:d.shards||0,gear:d.gear||{t:0,g:-1},gp:d.gp||[0,0,0],zone:d.zone||0,inv:d.inv||[],eq:d.eq||{hood:null,cloak:null,gloves:null},done:d.done||{},lore:d.lore||[],spared0:d.spared0||0,cur:d.cur||[0,0,0],buy:d.buy||{},alt:d.alt??-1,flags:d.flags||{},flare:d.flare||0,cyc:d.cyc||0,seen:d.seen||{},wake:d.wake||0,seed:d.seed||S.seed,fog:d.seed?d.fog||{}:{}});mode='load';setZone(S.zone);arrive();gearLook();for(const l of S.lamps)l.fav=Math.max(l.fav,50);S.sch=0;S.p.light=Math.max(d.light,maxL()*.6);for(const i of['title','pause','end','boon','altar','ask','ledger','bigmap'])$(i).hidden=true;$('hud').hidden=false;document.activeElement?.blur();clearIn();{const a=S.alt;toAlt(Math.max(0,a));S.alt=a}/* no altar lit yet: stand by the first one */startCalm()}
+function load(d){if((d.zone||0)>=ZONES.length)d.zone=ZONES.length-1;if(!zoneReady(d.zone||0)){mode='load';for(const i of['title','pause','end'])$(i).hidden=true;card(ZONES[d.zone].n,'Finding your way back...');loadZone(d.zone).then(()=>load(d)).catch(e=>console.error('zone failed',e));return}S=fresh();/* saves from before levels: the abilities you already have count as levels taken */const l0=1+d.boons.filter(b=>ABIL[b]||EVO[b]).length;Object.assign(S,{lvl:d.lvl||l0,xp:d.xp||0,lvUp:d.lvUp||0,st:d.st||evenSt(l0-1),night:d.night,boons:d.boons,lamps:(d.lamps||[]).filter(l=>l.k&&KINDS[l.k]).map(l=>({...WICK0,...l,hp:l.max,ph:rnd(0,9)})),freed:d.freed||0,snuffed:d.snuffed||0,kills:d.kills,spared:d.spared,shards:d.shards||0,gear:d.gear||{t:0,g:-1},gp:d.gp||[0,0,0],zone:d.zone||0,inv:d.inv||[],eq:d.eq||{hood:null,cloak:null,gloves:null},done:d.done||{},lore:d.lore||[],spared0:d.spared0||0,cur:d.cur||[0,0,0],buy:d.buy||{},alt:d.alt??-1,flags:d.flags||{},flare:d.flare||0,cyc:d.cyc||0,seen:d.seen||{},wake:d.wake||0,seed:d.seed||S.seed,fog:d.seed?d.fog||{}:{}});mode='load';setZone(S.zone);arrive();gearLook();for(const l of S.lamps)l.fav=Math.max(l.fav,50);S.sch=0;S.p.light=Math.max(d.light,maxL()*.6);for(const i of['title','pause','end','boon','lvl','altar','ask','ledger','bigmap'])$(i).hidden=true;$('hud').hidden=false;document.activeElement?.blur();clearIn();{const a=S.alt;toAlt(Math.max(0,a));S.alt=a}/* no altar lit yet: stand by the first one */startCalm()}
 $('retryB').onclick=()=>{if(!retry)return;const d=retry;retry=null;wake();load(d)};
 $('startB').onclick=$('againB').onclick=begin;
 $('quitB').onclick=()=>{const b=$('quitB');if(b.dataset.arm){begin();return}b.dataset.arm=1;b.textContent='Press again to start over';clearTimeout(b.t);b.t=setTimeout(()=>{delete b.dataset.arm;b.textContent='Start over'},3000)};
 let saved=null;try{saved=JSON.parse(localStorage.getItem('lt-save')||'null')}catch(e){}
 if(saved&&saved.night&&ZONES[saved.zone||0]){const b=$('contB');b.hidden=false;b.textContent='Continue: '+ZONES[saved.zone||0].short+', night '+Math.min(saved.night,NIGHTS);b.onclick=()=>{wake();load(saved)};$('startB').textContent='New run';$('startB').classList.remove('go')}
 /* visit: step into any zone with a fair set of gifts for that depth. Good for seeing the whole road */
-function jump(z,night=1,seed){wake();z=clamp(z,0,ZONES.length-1);S=fresh();if(seed)S.seed=seed;S.visit=1;S.zone=z;S.night=clamp(night,1,NIGHTS);S.wake=+localStorage.getItem('lt-wakes')||1;const k=z*NIGHTS*.8;for(let i=0;i<k;i++){const ok=BOONS.filter(b=>ABIL[b[0]]?alv(b[0])<ABIL[b[0]].max:!has(b[0]));const b=(ok.length?ok:REPS)[Math.random()*(ok.length||REPS.length)|0];S.boons.push(b[0])}
+function jump(z,night=1,seed){wake();z=clamp(z,0,ZONES.length-1);S=fresh();if(seed)S.seed=seed;S.visit=1;S.zone=z;S.night=clamp(night,1,NIGHTS);S.wake=+localStorage.getItem('lt-wakes')||1;const k=(z*NIGHTS+S.night-1)*.8;for(let i=0;i<k;i++)S.boons.push(offers('dawn')[0][0]);S.lvl=Math.max(1,Math.round(fairLv()*.9));for(let i=1;i<S.lvl;i++)S.boons.push(offers('level',4)[Math.random()*Math.min(4,1+i)|0][0]);S.st=evenSt(S.lvl-1);
  S.shards=Math.min(8,z*2);S.gear={t:Math.min(2,z),g:z?0:-1};for(const g of BUY)for(const b of g)S.buy[b[0]]=Math.min(5,Math.round(z*.8));S.cur=[z*15,z*15,z*15];
  if(z){const sets=Object.keys(SETS).filter(q=>Object.values(ITEMS).some(i=>i.set===q&&i.z===z-1));for(const id in ITEMS)if(ITEMS[id].set===sets[0]){S.inv.push(id);S.eq[ITEMS[id].slot]=id}}
  save();const d=checkpoint;d.light=200;load(d);S.p.light=maxL();if(zoneReady(z))card(ZONES[z].n,ZONES[z].sub)}
 $('visitB').onclick=()=>{$('title').hidden=true;const m0=mode;ask('Visit a zone','You arrive with gifts and gear that fit the place. This starts a new run.',[...ZONES.map((Z,z)=>({b:(z+1)+'. '+Z.n,t:Z.sub,fn:()=>jump(z)})),{b:'Back',t:'',fn:()=>{mode=m0;$('title').hidden=false;$('startB').focus()}}])};
-$('cycB').onclick=()=>{const o=S;begin();S.cyc=(o.cyc||0)+1;S.boons=o.boons;S.buy=o.buy;S.inv=o.inv;S.eq=o.eq;S.gear=o.gear;S.shards=o.shards;S.gp=o.gp;S.p.light=maxL();gearLook();save();say('You wake again in the ash. Everything you carried is still warm. So is the dark.',7)};
+$('cycB').onclick=()=>{const o=S;begin();S.cyc=(o.cyc||0)+1;S.lvl=o.lvl;S.xp=o.xp;S.lvUp=o.lvUp;S.st=o.st;S.boons=o.boons;S.buy=o.buy;S.inv=o.inv;S.eq=o.eq;S.gear=o.gear;S.shards=o.shards;S.gp=o.gp;S.p.light=maxL();gearLook();save();say('You wake again in the ash. Everything you carried is still warm. So is the dark.',7)};
 if(best)$('best').textContent=best>ZONES.length*NIGHTS?'You have reached the end of the road, for now.':'Best so far: '+ZONES[Math.min(ZONES.length-1,(best-1)/NIGHTS|0)].short+', night '+((best-1)%NIGHTS+1);
 
 /* backdrop scene and boot */
 function scene(){S=fresh();const ox=(WW-1700)/2,oy=(WH-1200)/2;S.lamps=[['shade',0,640,470],['spit',1,1050,450],['husk',2,860,790]].map(([k,g,x,y])=>({...WICK0,k,g,x:x+ox,y:y+oy,r:KINDS[k].r,zeal:g?0:60,fa:1.57,ph:x}));for(const[k,x,y]of[['shade',560,680],['husk',1120,760],['spit',470,450],['moth',980,320],['shade',1220,520]])S.en.push({k,x:x+ox,y:y+oy,r:KINDS[k].r,hp:9,max:9,born:2,hit:0,ph:x,broken:0,sz:1})}
 let last=0;
 let loopErr=0;
-let fpsN=0,fpsT=0;function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,(n-last)/1000||0);fpsN++;fpsT+=(n-last)/1000||0;if(fpsT>=.5){$('fps').textContent=Math.round(fpsN/fpsT)+' fps';fpsN=0;fpsT=0}last=n;try{pollPad(dt);if(mode==='play'){let sd=dt;if(JU.stop>0){/* a great blow holds the moment for a blink */JU.stop-=dt;if(!calm)sd=dt*.12}for(let r=sd;r>1e-5&&mode==='play';){const d=Math.min(r,1/60);step(d,control());r-=d}}
+let fpsN=0,fpsT=0;function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,(n-last)/1000||0);fpsN++;fpsT+=(n-last)/1000||0;if(fpsT>=.5){$('fps').textContent=Math.round(fpsN/fpsT)+' fps';fpsN=0;fpsT=0}last=n;try{pollPad(dt);if(mode==='play'){let sd=dt;if(JU.stop>0){/* a great blow holds the moment for a blink */JU.stop-=dt;if(!calm)sd=dt*.12}for(let r=sd;r>1e-5&&mode==='play';){const d=Math.min(r,1/60);step(d,control());r-=d}if(mode==='play'&&S.lvUp>0&&(S.lvT-=dt)<=0)openLevel()}
  music(dt);if(mode!=='pause')tickFx(dt);if(mode==='title'&&!calm)for(const e of S.en)e.ph+=dt*4;draw(n/1000,dt);pace(dt);if(mode!=='title')hud();}catch(e){if(loopErr++<5)console.error('frame error',e)}}
 /* warm(): the first time a model is seen, the graphics card must build its shaders and upload its pictures, which froze the game
    for a moment each time a new kind of enemy, a boss, a lamp or a new staff appeared. On the title screen we build one of each, show
@@ -1094,11 +1143,11 @@ cv.addEventListener('webglcontextlost',e=>{e.preventDefault();try{if(checkpoint&
 function start(d){try{const r=sessionStorage.getItem('lt-resume');if(r){sessionStorage.removeItem('lt-resume');const c=JSON.parse(r);if(c&&c.night)d=c}}catch(x){}scene();if(d&&d.night){load(d);pause()}requestAnimationFrame(loop);
  /* after the title has drawn once, and again once the Meshy staffs have loaded */
  setTimeout(()=>{warm();(window.STAFFS_READY||Promise.resolve()).then(()=>setTimeout(warm,50));(window.OUTFITS_READY||Promise.resolve()).then(()=>setTimeout(warmSuits,80))},120)}
-LTZ.api={wickDmg,kindle,makeWick,endWick,hurtWick,wickHit,cap,kindleT,power,shard:e=>shard(e||S.p),get S(){return S},get mode(){return mode},get dev(){return dev},WW,WH,U,TAU,GODS,NIGHTS,ZONES,KINDS,D,rnd,clamp,push,get M(){return MP},clear:(x,y)=>MP.clear(x,y),sees:(a,b,r=3)=>MP.sees(a.x,a.y,b.x,b.y,r),snap:(x,y,r=16)=>MP.snap(x,y,r),reach:(x,y,a,L)=>MP.reach(x,y,a,L),known,lv,setN,glow,tier,maxL,hurt,hurtEnemy,heal:n=>{S.p.light=Math.min(maxL(),S.p.light+n);word(S.p.x,S.p.y-30,'+'+Math.round(n),'#fff0c9')},spawn:(k,at,m)=>spawn(k,at,m),
+LTZ.api={learn,stat:stt,wickDmg,kindle,makeWick,endWick,hurtWick,wickHit,cap,kindleT,power,shard:e=>shard(e||S.p),get S(){return S},get mode(){return mode},get dev(){return dev},WW,WH,U,TAU,GODS,NIGHTS,ZONES,KINDS,D,rnd,clamp,push,get M(){return MP},clear:(x,y)=>MP.clear(x,y),sees:(a,b,r=3)=>MP.sees(a.x,a.y,b.x,b.y,r),snap:(x,y,r=16)=>MP.snap(x,y,r),reach:(x,y,a,L)=>MP.reach(x,y,a,L),known,lv,setN,glow,tier,maxL,hurt,hurtEnemy,heal:n=>{S.p.light=Math.min(maxL(),S.p.light+n);word(S.p.x,S.p.y-30,'+'+Math.round(n),'#fff0c9')},spawn:(k,at,m)=>spawn(k,at,m),
  bolt:(x,y,a,v,d,c,t=2.5)=>{const b={x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t,d:d*(1+lv()*.03),c:c||'255,95,146'};S.bolts.push(b);if(S.bolts.length>260)S.bolts.shift();return b},shot:(x,y,a,v,d,c,t=.9)=>{const b={x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t,d,c:c||'255,240,200',by:'you'};S.shots.push(b);return b},
  area:w=>{w.t=w.t??1;w.T=w.t;w.dmg=(w.dmg||0)*(1+lv()*.03);if(w.shape){const q=Object.values(w.shape)[0];w.x=w.x??q[0];w.y=w.y??q[1]}w.r=w.r||60;S.warn.push(w);return w},inShape,fire:(x,y,t=3)=>{S.fires.push({x,y,t,T:t,ph:rnd(0,9)});if(S.fires.length>90)S.fires.shift()},fx,ring,word,say,shake:v=>{shake=Math.max(shake,v)},buzz,snd,
  drop,ember,give,pay:(g,n)=>{if(S.cur[g]<n)return false;S.cur[g]-=n;return true},spot:s=>{S.spots=S.spots.filter(q=>q.id!==s.id);S.spots.push(s);return s},unspot:id=>{S.spots=S.spots.filter(q=>q.id!==id)},ask,near:r=>S.en.filter(e=>!e.gone&&D(e,S.p)<r),favor,card,save,finish,enterZone,has,omen,get COLS(){return COLS}};
-window.__lt={get MP(){return MP},openMap,closeMap,mini,focus,around,views,JU,tickFx,jump,flare,ask,landArea,nearSpot,loadZone,zoneReady,KINDS,ITEMS,SETS,BOONS,dawn,startCalm,get hp(){return heroPose},R3,scene3,eye,spawn,shard,give,enterZone,setZone,openChest,nearChest,bossEnd,ZONES,control,pollPad,draw,hurt,load,get dev(){return dev},get S(){return S},get mode(){return mode},step,kindle,makeWick,endWick,snuffT,tithe,dash,begin,startNight,near,glow,tier,maxL,D};
+window.__lt={openLevel,pickLevel,learn,offers,STATS,ABIL,EVO,fairLv,need,get lvPick(){return lvPick},get MP(){return MP},openMap,closeMap,mini,focus,around,views,JU,tickFx,jump,flare,ask,landArea,nearSpot,loadZone,zoneReady,KINDS,ITEMS,SETS,BOONS,dawn,startCalm,get hp(){return heroPose},R3,scene3,eye,spawn,shard,give,enterZone,setZone,openChest,nearChest,bossEnd,ZONES,control,pollPad,draw,hurt,load,get dev(){return dev},get S(){return S},get mode(){return mode},step,kindle,makeWick,endWick,snuffT,tithe,dash,begin,startNight,near,glow,tier,maxL,D};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>checkpoint&&mode!=='end'?checkpoint:{});
 if(hot?.ready)hot.ready(start);else start(hot?.data??{});
 }catch(e){console.error(e);document.getElementById('title').hidden=true;document.getElementById('fail').hidden=false}

@@ -165,3 +165,7 @@ Events for `on`: `kill(e,by) spare(e) hurt(d) dash shot(shot) hit(shot,e) kindle
 
 Engine notes: `pose` runs after the skeleton's own motion, so turning a bone there sticks (`w.R.bone.Head.rotation.x += .3`). A circle in `solids` with `hide:true` blocks but is not drawn. Models that fail to load are retried three times.
 `enter` runs after `build`, so a lair that depends on the story must also be chosen in `build`. `G.shard()` gives a lantern shard. Kneeling bosses only take damage from aimed shots.
+
+## Levels
+
+Every enemy killed, spared or kindled teaches the player (`learn` in index.html); a full bar is a level: one stat (`STATS`) and one upgrade. Levels offer abilities (`ABIL`, `EVO`), dawn offers gifts. For zone files: `G.learn(n)` teaches n, `G.stat('dmg')` reads a stat (dmg, rate, max, spd, def, wick), event `level` (G, new level) fires, and `LTZ.mod('xp', ...)` changes what is learned. Enemies grow with `fairLv()`, the level a steady player has by then, never with the player's own.
