@@ -89,11 +89,11 @@ LTZ.kind('hound',{hp:40,sp:150,dmg:9,r:15,em:5,   // health, speed px/s, damage,
   look(G3,v,e){}                 // once, when its body is made: add glows or props to v
 })
 ```
-Enemy fields: `x y r hp max k ph(own phase) born cd broken(>0 = beaten and fleeing) hit agro roam mark sz`. Put your own state on `e`. A beaten enemy (health under 35%) flees for 3 seconds: letting it go is mercy, killing it is a kill. Don't break that.
+Enemy fields: `x y r hp max k ph(own phase) born cd broken(>0 = beaten and fleeing) hit agro roam mark sz`. Put your own state on `e`. A beaten enemy (health under 35%) flees for 3 seconds: letting it go is mercy, killing it is a kill. Don't break that. Elites and bosses never give up: they fight to the last of their health (`brk(e)` in index.html is 0 for them), then kneel where they fell (4 s and 9 s) without running.
 
 ## Wicks (Kindling)
 
-There are no planted lamps. An ordinary enemy or elite brought under 35% health staggers (`e.broken` counts down from 4.2; above 2.9 it stands still, then it flees). Within 270 px the player presses a god's button and it gets up as a **Wick**: the same body, lit like wax, on the player's side. Wicks are `S.lamps`: `{g (0 Vael 1 Ysme 2 Korr), k (what it was), x,y,r,sz, fav (wax left 0..100, its life), zeal (0..100, bright from 40), el (elite), T (seconds it burns), tg (its target), fa (facing), ph, cd, born, jab}`. At most 3. They follow the player, fight what is near, and burn down over about 26 s of fighting (elites 46 s), slower in peace.
+There are no planted lamps. An ordinary enemy brought under 35% health (an elite: 0) staggers (`e.broken` counts down from 4.2; above 2.9 it stands still, then it flees). Within 270 px the player presses a god's button and it gets up as a **Wick**: the same body, lit like wax, on the player's side. Wicks are `S.lamps`: `{g (0 Vael 1 Ysme 2 Korr), k (what it was), x,y,r,sz, fav (wax left 0..100, its life), zeal (0..100, bright from 40), el (elite), T (seconds it burns), tg (its target), fa (facing), ph, cd, born, jab}`. At most 3. They follow the player, fight what is near, and burn down over about 26 s of fighting (elites 46 s), slower in peace.
 - Vael: roams far, burns, kills. Ysme: stays close, heals in its glow, never kills. Korr: draws enemies onto itself, slows them, hardens with every blow (`grit`).
 - Ends (`how`): 'free' burned all the way down (tears; every 10 freed raise maximum light; the god's last act), 'snuff' by hand (hold E or LT: a blast by wax left, light, blood), 'eaten' by enemies, 'gift' (it saved the player, once a night).
 
@@ -125,7 +125,7 @@ noWick:true                         // on the kind: things, not creatures
  tick(G,e,dt){}, phase2(G,e){},  // phase2 fires once at 60% health
  hurt(G,e,d,by){return d}}
 ```
-Bosses kneel for 9 seconds at 35% health: strike or spare. Boss skeleton motions: Walking, Cast, Kneel, Slam (hands hit the floor), Charge, Roar.
+Bosses kneel for 9 seconds when their health is gone: strike or spare. Boss skeleton motions: Walking, Cast, Kneel, Slam (hands hit the floor), Charge, Roar.
 
 ## G, the game API
 
@@ -169,3 +169,7 @@ Engine notes: `pose` runs after the skeleton's own motion, so turning a bone the
 ## Levels
 
 Every enemy killed, spared or kindled teaches the player (`learn` in index.html); a full bar is a level: one stat (`STATS`) and one upgrade. Levels offer abilities (`ABIL`, `EVO`), dawn offers gifts. For zone files: `G.learn(n)` teaches n, `G.stat('dmg')` reads a stat (dmg, rate, max, spd, def, wick), event `level` (G, new level) fires, and `LTZ.mod('xp', ...)` changes what is learned. Enemies grow with `fairLv()`, the level a steady player has by then, never with the player's own.
+
+## Teaching (3d/teach.js)
+`TEACH` runs a six-step practice at the first altar on a player's first run, then shows each later tip once. Finished lessons are kept in `localStorage['lt-taught']`. While `TE.on`, the night waits, altars can't start it, spots don't answer, and light can't fall below half. Name keys through `G.pb()` so the text fits the controller in hand.
+A kneeling elite or boss can only be ended by an attack pressed after it knelt (`shot.f0 > e.knT`) or by `hurtEnemy(e, d, 'mercy')`. Holding the button, burns, Wicks and abilities never take the choice away.

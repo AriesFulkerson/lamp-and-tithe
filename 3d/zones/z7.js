@@ -521,7 +521,7 @@ function step(G,dt){const S=G.S,z=S.zs,p=S.p,f=fl(G);
   if(B.r>REACH){B.r=0;B.t=S.phase==='calm'?26:b?21:17}}
  /* the last fight: his third life, and your own footsteps */
  if(!first||first.broken>0||first.wait){z.orbs=[];z.echo=null;z.path=null;z.thread=null}else{
-  if(first.turn>0){first.turn-=dt;first.lost=0;first.hp=Math.min(first.max*.86,first.hp+first.max*.15*dt);if(Math.random()<.5)G.fx(first.x+G.rnd(-60,60),first.y+G.rnd(-60,60),C[Math.random()*3|0],2,160);if(first.turn<=0){G.ring(first.x,first.y,320,'#fff0c9');G.say('He burns in three colors.',3)}}
+  if(first.turn>0){first.turn-=dt;first.lost=0;first.hp=Math.min(first.max*.6,first.hp+first.max*.06*dt);if(Math.random()<.5)G.fx(first.x+G.rnd(-60,60),first.y+G.rnd(-60,60),C[Math.random()*3|0],2,160);if(first.turn<=0){G.ring(first.x,first.y,320,'#fff0c9');G.say('He burns in three colors.',3)}}
   if(first.fp>1&&!f.torn){const P=z.path||(z.path=[]);z.pt=(z.pt||0)-dt;if(z.pt<=0){z.pt=.1;P.push([p.x,p.y]);if(P.length>25)P.shift()}
    if(P.length>24){const q=P[0],n=P[1],k=1-z.pt/.1,o=z.echo||(z.echo={a:0});if(Math.hypot(n[0]-q[0],n[1]-q[1])>3)o.a=Math.atan2(n[0]-q[0],n[1]-q[1]);o.x=q[0]+(n[0]-q[0])*k;o.y=q[1]+(n[1]-q[1])*k;
     if(D(o,p)<24&&!(p.inv>0)&&!(p.dash>0)){G.word(p.x,p.y-34,'your own steps','#ff9a5a');G.hurt(9*sd(G))}}}}

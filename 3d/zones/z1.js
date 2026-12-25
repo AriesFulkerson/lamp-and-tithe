@@ -377,20 +377,6 @@
     const Z = G.ZONES[0]; Object.assign(Z.boss, WARE.snuffer); Object.assign(Z.lairs[0], WARE.abbot); Object.assign(Z.lairs[1], WARE.kiln);
   });
 
-  /* ---------------- the first lesson: a Shade by Wren's stone, and time enough to learn what to do with it ---------------- */
-  function lesson(G, dt) {
-    const S = G.S, L = S.zs.les, p = S.p; if (!L || S.night !== 1 || S.phase !== 'calm') return; const key = (a, b, c) => G.dev === 'pad' ? b : G.dev === 'touch' ? c : a;
-    if (!S.seen.les) {
-      if (S.seen.wk0 || S.seen.wk1 || S.seen.wk2) { S.seen.les = 1; L.t = 3.5; L.st = 1; return; }
-      const e = L.e; if (e && !e.gone && S.en.includes(e)) { if (e.broken > 0) { L.hold = (L.hold ?? 14) - dt; if (L.hold > 0) e.broken = Math.max(e.broken, 3.6); } return; }   // it waits for you, for a while
-      if (L.n > 3 || (L.t -= dt) > 0) return; const [x, y] = G.snap(P.note[0], P.note[1] + 70, 16), q = G.spawn('shade', { x, y }); if (!q) return; q.x = x; q.y = y; q.roam = 1; q.agro = 1; q.home = { x, y }; L.e = q; L.n++; L.t = 7; L.hold = 14; G.fx(x, y, '#8d868f', 14, 80); return;
-    }
-    if (!L.st) return; L.t -= dt;
-    if (L.st === 1 && L.t <= 0) { L.st = 2; L.t = 6; for (const s of [-1, 1]) { const a = Math.atan2(P.note[1] - p.y, P.note[0] - p.x) + s * .5, [x, y] = G.snap(p.x + Math.cos(a) * 290, p.y + Math.sin(a) * 290, 16), q = G.spawn('shade', { x, y }); if (q) { q.roam = 1; q.agro = 1; q.home = { x, y }; } } }   // something for it to do
-    else if (L.st === 2 && L.t <= 0 && S.lamps.length && S.msgT <= 0) { L.st = 3; L.t = 5; G.say(key('It melts as it fights. Hold E to snuff it for a burst, or let it burn down and go free.', 'It melts as it fights. Hold the left trigger to snuff it for a burst, or let it burn down and go free.', 'It melts as it fights. Hold the snuff button for a burst, or let it burn down and go free.'), 7); }
-    else if (L.st === 3 && L.t <= 0 && S.msgT <= 0) { if (!S.lamps.length) { L.st = 0; return; } if (S.lamps[0].fav < 60) { L.st = 0; G.say(key('F gives a Wick some of your light, and it lasts longer.', 'The altar button gives a Wick some of your light, and it lasts longer.', 'Tithe gives a Wick some of your light, and it lasts longer.'), 6); } }
-  }
-
   /* ---------------- the vigil: three places around an urn. A Wick that sits down in its god's place burns out in peace ---------------- */
   function seats(G) {
     const V = P.vigil; if (!V) return; const S = G.S, k = 'vigil' + (S.cyc || 0), F = S.flags;
@@ -510,14 +496,14 @@
         });
         if (moved >= 0) { G.push(p); if (!z.lean) { z.lx = p.x; z.ly = p.y; } z.lean = (z.lean || 0) + dt; if (z.lean > .35) { z.lean = 0; if (hyp(p.x - z.lx, p.y - z.ly) < 16) smash(G, moved); } } else if (z.lean && (z.lean -= dt * .5) < .01) z.lean = 0;   // lean on an urn and it tips over: they never shut you in
         for (const s of S.shots) if (s.by === 'you' && s.t > 0) nearUrns(s.x, s.y, (i, u) => { if (s.t > 0 && Math.abs(s.x - u.x) < 15 && Math.abs(s.y - u.y) < 15) smash(G, i); });
-        if (n === 1 && !S.seen.warm && S.phase === 'calm' && S.msgT <= 0 && !(z.les.e?.broken > 0 && !z.les.e.gone) && alive(z, 0) && hyp(L[0].x - p.x, L[0].y - p.y) < 330) { S.seen.warm = 1; G.say('One of the urns by the wall is glowing. Dash through it.', 6); }
+        if (n === 1 && !S.seen.warm && S.phase === 'calm' && S.msgT <= 0 && alive(z, 0) && hyp(L[0].x - p.x, L[0].y - p.y) < 330) { S.seen.warm = 1; G.say('One of the urns by the wall is glowing. ' + (G.dev === 'pad' ? 'Press ' + G.pb().a + ' to dash' : G.dev === 'touch' ? 'Tap Dash to go' : 'Press Space to dash') + ' through it.', 6); }
       }
       z.hall.forEach((h, i) => {                                     // a listening hall pays when its guards are beaten. Losing them any other way seals it again
         if (!h || h.done) return; const q = P.halls[i]; if (h.foes.some(e => !e.gone && !S.en.includes(e))) { z.hall[i] = null; people(G); return; }
         if (h.foes.some(e => !e.gone)) return; h.done = 1; S.flags['hall' + (S.cyc || 0) + i] = 1; for (let g = 0; g < 3; g++) G.drop(q.x, q.y + 50, g, 6); G.ember(q.x, q.y + 45, 25); G.ring(q.x, q.y, 170, '#ffd28a'); G.fx(q.x, q.y, '#ffd28a', 40, 220); G.snd(392, 1, 'sine', .08, 784); G.say('The seal opens by itself. It was full of offerings no one ever paid.', 6);
       });
       for (const f of z.fly) f.t += dt; if (z.fly.some(f => f.t >= f.T)) z.fly = z.fly.filter(f => f.t < f.T);
-      lesson(G, dt); vigil(G, dt);
+      vigil(G, dt);
       /* the grates: they glow, then breathe out. From the third night they burn whoever stands on them, the dead too */
       P.vents.forEach(([x, y], i) => {
         if (Math.abs(x - p.x) > 560 || Math.abs(y - p.y) > 460) return; const v = z.vent[i]; v.t -= dt; v.on = Math.max(0, v.on - dt * .8);
