@@ -432,16 +432,20 @@ const pick=S=>{Z.lairs[0]=S&&S.spared0?LEDGER:SNUFFER};
 function build(G3,group){const T=G3.T,U=40,S=G3.S,M=G3.M,x=CX/U,z=CY/U;pick(S);V={T,sp:[]};
  V.u={map:{value:crackMap(T,M,G3.coarse)},mask:{value:openMap(T,M)},uO:{value:new T.Vector2(x,z)},uT:{value:0},uS:{value:new T.Vector3(.6,.6,.6)},uR:{value:-9},uC:{value:new T.Color('#fff')},uW:{value:0},uD:{value:1},c0:{value:new T.Color(C[0])},c1:{value:new T.Color(C[1])},c2:{value:new T.Color(C[2])}};
  /* one sheet over the ground: light in the cracks (a color channel per god), the beat's ring, and the last sunrise spreading out */
+ const WA=window.WATER;if(WA){WA.ready(T);Object.assign(V.u,WA.u)}
  const m=new T.ShaderMaterial({uniforms:V.u,transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:'varying vec2 vU;varying vec2 vP;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vP=w.xz;gl_Position=projectionMatrix*viewMatrix*w;}',
-  fragmentShader:`uniform sampler2D map,mask;uniform vec2 uO;uniform float uT,uR,uW,uD;uniform vec3 uS,uC,c0,c1,c2;varying vec2 vU;varying vec2 vP;
+  fragmentShader:(WA?WA.glsl:'')+`uniform sampler2D map,mask;uniform vec2 uO;uniform float uT,uR,uW,uD;uniform vec3 uS,uC,c0,c1,c2;varying vec2 vU;varying vec2 vP;
 void main(){vec3 m=texture2D(map,vU).rgb;float d=distance(vP,uO),op=texture2D(mask,vec2(vU.x,1.-vU.y)).r;
  vec3 p=.62+.38*sin(vec3(d*.42-uT*1.5,d*.42-uT*1.5+2.1,d*.42-uT*1.5+4.2));
  float q=d-uR,b=(exp(-q*q*6.)*.9+step(q,0.)*exp(min(q,0.)*.9)*.22)*step(0.,uR);
  float w=(1.-smoothstep(uW-6.,uW,d))*step(.01,uW);vec3 s=uS*(p*.85+b*3.+w*1.4);
- vec3 c=(m.r*c0*s.x+m.g*c1*s.y+m.b*c2*s.z)*(1.+.8*exp(-d*.09))*uD+uC*b;c*=op;gl_FragColor=vec4(c,1.);
+ vec3 c=(m.r*c0*s.x+m.g*c1*s.y+m.b*c2*s.z)*(1.+.8*exp(-d*.09))*uD+uC*b;${WA?`
+ /* the black glass is polished: it holds a faint picture of what stands on it, broken where the plates tilt */
+ vec2 cell=floor(vP*.55+wa_ns(vP*.8)*1.2),tl=vec2(wa_h(cell),wa_h(cell+7.))-.5;vec3 vw=normalize(cameraPosition-vec3(vP.x,0.,vP.y));float fr=pow(1.-vw.y,3.),worn=.55+.45*wa_ns(vP*.6+4.);
+ c+=wa_mirror(vec3(vP.x,.02,vP.y),tl*.012+(vec2(wa_ns(vP*5.),wa_ns(vP*5.+9.))-.5)*.006).rgb*(.42+fr*.8)*(1.+wa_lin)*worn*uD;`:''}c*=op;gl_FragColor=vec4(c,1.);
  #include <encodings_fragment>
 }`});
- const pl=new T.Mesh(new T.PlaneGeometry(M.W/U,M.H/U),m);pl.rotation.x=-Math.PI/2;pl.position.set(M.W/U/2,.035,M.H/U/2);pl.renderOrder=-1;group.add(pl);
+ const pl=new T.Mesh(new T.PlaneGeometry(M.W/U,M.H/U),m);pl.rotation.x=-Math.PI/2;pl.position.set(M.W/U/2,.035,M.H/U/2);pl.renderOrder=-1;group.add(pl);WA?.pool({group,y:()=>.02,wet:()=>true,floor:true,rings:false,thrown:0,net:false,slow:true,still:false,from:2});
  /* the ember's own light: a glow for each god's third, a slow heart, and the shell that lights at the end */
  const own=(c,s,o)=>{const q=G3.sprite(c,s,o);q.material=q.material.clone();return q};
  C.forEach((c,g)=>{const a=-.5+g*TAU/3-TAU/6,s=own(c,9,.5);s.position.set(x+Math.cos(a)*3.6,2.2,z+Math.sin(a)*3.6);group.add(s);V.sp.push(s)});

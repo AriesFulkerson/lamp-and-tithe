@@ -802,8 +802,9 @@
     const glow = (c, s, o, x, y, h) => { const q = G3.sprite(c, s, o); q.position.set(x / U, h, y / U); g.add(q); return q; }, at = (m, x, y) => { m.position.set(x / U, 0, y / U); g.add(m); return m; };
     if (TROUGH.length) {
       const P = [[box(2.9, .16, 1.3), I, [0, .1, 0]]]; for (const s of [-1, 1]) { P.push([box(2.9, .75, .14), I, [0, .45, .6 * s], [.12 * s, 0, 0]], [box(.14, .75, 1.3), I, [1.4 * s, .45, 0], [0, 0, -.12 * s]], [box(3.1, .1, .22), B, [0, .84, .65 * s]], [box(.22, .1, 1.5), B, [1.46 * s, .84, 0]]); for (const u of [-.9, 0, .9]) P.push([box(.12, .8, .1), I2, [u, .44, .7 * s], [.12 * s, 0, 0]]); }
-      const M0 = G3.mesh(G3.merge(P)), wm = new T.MeshStandardMaterial({ color: '#20333d', roughness: .12, metalness: .4, emissive: '#0d2029' });
-      for (const [x, y] of TROUGH) { const m = at(new T.Mesh(M0.geometry, M0.material), x, y); m.castShadow = m.receiveShadow = true; const w = new T.Mesh(new T.PlaneGeometry(2.75, 1.15), wm); w.rotation.x = -Math.PI / 2; w.position.y = .72; m.add(w); glow('#8fc4d8', 2, .28, x, y, 1); }
+      const WA = window.WATER, M0 = G3.mesh(G3.merge(P)), wm = WA ? WA.sheet(T, { deep: '#06131a', shore: '#1b3a45', sky: '#1c3a46', mirror: .95, net: .3, rim: .5, wave: 1.1 }) : new T.MeshStandardMaterial({ color: '#20333d', roughness: .12, metalness: .4, emissive: '#0d2029' }), wg = WA && WA.basin(T, 2.75, 1.15);
+      /* all troughs stand at one height, so one mirror serves them all */ WA?.pool({ group: g, y: () => .72, wet: (X, Y) => TROUGH.some(q => Math.abs(X - q[0]) < 55 && Math.abs(Y - q[1]) < 23), near: (x, z) => TROUGH.some(q => Math.abs(q[0] / U - x) < 15 && Math.abs(q[1] / U - z) < 11), rings: false, thrown: .8 });
+      for (const [x, y] of TROUGH) { const m = at(new T.Mesh(M0.geometry, M0.material), x, y); m.castShadow = m.receiveShadow = true; const w = new T.Mesh(wg || new T.PlaneGeometry(2.75, 1.15), wm); if (!wg) w.rotation.x = -Math.PI / 2; else w.renderOrder = -1; w.position.y = .72; m.add(w); glow('#8fc4d8', 2, .28, x, y, 1); }
     }
     VAULT.forEach((v, i) => {
       if (v.wh) {

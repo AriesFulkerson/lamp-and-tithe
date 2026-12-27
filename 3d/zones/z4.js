@@ -580,7 +580,12 @@ LTZ.zone(3, { n: 'The Moth Orchard', short: 'Moth Orchard', sub: "Ysme's garden.
 
 /* ---------------------------------------------------------------- drawing: everything is made once here and moved after */
 let B = null;
+/* the pond is real black water (water.js) laid over the painted one. The same wobbly shore, and the moon hangs in it where it was painted */
+const shore = (a, q = 163) => { const z = q * (1 + .07 * sin(a * 3 + 1) + .04 * sin(a * 7)) / U; return [cos(a) * z, sin(a) * z * .74]; };
+function pondWater(G3, group) { const WA = window.WATER; if (!WA) return; const [x, y] = POND, m = new G3.T.Mesh(WA.disc(G3.T, [{ f: shore, n: 72 }]), WA.sheet(G3.T, { deep: '#040a18', shore: '#22344e', sky: '#0d1429', mirror: 1.1, net: .07, rim: .6, wave: .9, moon: [(x - 38) / U, (y - 16) / U, .85, .9] }));
+  m.position.set(x / U, .022, y / U); m.renderOrder = -1; group.add(m); WA.pool({ group, y: () => .022, wet: (X, Y) => { const dx = X - x, dy = (Y - y) / .74; if (dx * dx + dy * dy > 34000) return false; const a = Math.atan2(dy, dx); return Math.hypot(dx, dy) < 160 * (1 + .07 * sin(a * 3 + 1) + .04 * sin(a * 7)); } }); }
 function build(G3, group) {
+  pondWater(G3, group);
   const { T } = G3, b = B = { m: new T.Matrix4(), zero: new T.Matrix4().makeScale(0, 0, 0), o: new T.Object3D(), wk: 0 }; b.o.rotation.order = 'YXZ';
   const many = (n, h, k) => { const m = G3.inst(n, Array.from({ length: k }, () => ({ x: 0, y: 0, h, ry: 0 })), false); m.tpl = new T.Matrix4(); m.getMatrixAt(0, m.tpl); for (let i = 0; i < k; i++) m.setMatrixAt(i, b.zero); group.add(m); return m; };
   const add = (m, vis = false) => { m.visible = vis; group.add(m); return m; };

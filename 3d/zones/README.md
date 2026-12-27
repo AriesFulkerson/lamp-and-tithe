@@ -173,3 +173,10 @@ Every enemy killed, spared or kindled teaches the player (`learn` in index.html)
 ## Teaching (3d/teach.js)
 `TEACH` runs a six-step practice at the first altar on a player's first run, then shows each later tip once. Finished lessons are kept in `localStorage['lt-taught']`. While `TE.on`, the night waits, altars can't start it, spots don't answer, and light can't fall below half. Name keys through `G.pb()` so the text fits the controller in hand.
 A kneeling elite or boss can only be ended by an attack pressed after it knelt (`shot.f0 > e.knT`) or by `hurtEnemy(e, d, 'mercy')`. Holding the button, burns, Wicks and abilities never take the choice away.
+
+## Graphics files
+- `look.js`: the finished picture. The scene is drawn in linear light, then contact shadows, glow, the ACES film curve and grain are added once at the end. The picture's alpha is the glow mask: an opaque custom shader writes 1 (no glow) up to 2 (full glow). Set `material.lkRaw = true` to leave a see-through material alone.
+- `surface.js`: PBR maps made from each model's picture (relief, roughness, metalness), procedural noise, rim light, and a small environment per zone for metal to reflect.
+- `soft.js`: soft moon and candle shadows, and light glowing through wax, wings and thin edges.
+- `water.js`: mirrors, rings and caustics. A zone names its water with `WATER.pool({...})` while it builds.
+Every file is optional: without it the game falls back to the plainer look.

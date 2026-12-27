@@ -620,8 +620,11 @@
   }
   /* the floor's height as a picture, for the water. A new one for every map */
   function floorPic(T) { const c = document.createElement('canvas'); c.width = NX; c.height = NY; const x = c.getContext('2d'), im = x.createImageData(NX, NY), F = heights(); for (let i = 0; i < NX * NY; i++) im.data.set([F[i] * 255, 0, 0, 255], i * 4); x.putImageData(im, 0, 0); const h = new T.CanvasTexture(c); h.generateMipmaps = false; h.minFilter = T.LinearFilter; h.flipY = false; return h; }
+  /* the mirror, the rings and the net of light come from water.js; without that file the water is as it was */
+  const WA = window.WATER, wa = (a, b = '') => WA ? a : b;
   const VS = 'varying vec3 vP;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
   const FS = `varying vec3 vP;uniform sampler2D uH,uR;uniform float uT,uL;uniform vec4 uA[11];uniform vec3 uC[11];uniform vec3 uW[6];
+${wa(WA?.glsl)}
 float hs(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
 float sw(vec2 p){return ns(p*1.5+vec2(uT*.22,uT*.1))*.55+ns(p*3.1-vec2(uT*.3,-uT*.24))*.3+ns(p*6.5+vec2(-uT*.35,uT*.5))*.15;}
@@ -629,17 +632,19 @@ void main(){vec2 p=vP.xz;vec2 hw=vec2(${NX.toFixed(1)},${NY.toFixed(1)}),hp=p*${
  float d=uL-h+(n0-.5)*.045;for(int i=1;i<11;i++)if(uA[i].w>0.){float q=distance(p,uA[i].xz)-uA[i].w;d=min(d,q*.09+(n0-.5)*.03);}
  if(d<-.05)discard;
  float wet=smoothstep(-.05,-.005,d);if(d<0.){gl_FragColor=vec4(0.,.012,.016,.38*wet);return;}
- float e=.09,a=sw(p),bx=sw(p+vec2(e,0.))-a,bz=sw(p+vec2(0.,e))-a;float dep=smoothstep(0.,.3,d);vec3 n=normalize(vec3(-bx*1.5,1.,-bz*1.5));
+ float e=.09,a=sw(p),bx=sw(p+vec2(e,0.))-a,bz=sw(p+vec2(0.,e))-a;float dep=smoothstep(0.,.3,d);${wa('vec2 rg=wa_rings(p);bx+=rg.x*.4;bz+=rg.y*.4;')}vec3 n=normalize(vec3(-bx*1.5,1.,-bz*1.5));
  vec3 v=normalize(cameraPosition-vP);vec3 c=mix(vec3(.012,.05,.055),vec3(.002,.014,.022),dep);
  /* a cold sky that is not there, broken up by the ripples */
  float fr=pow(1.-max(dot(n,v),0.),3.);c+=vec3(.05,.15,.17)*fr*1.6+vec3(.02,.062,.066)*pow(1.-abs(2.*sw(p*.8+3.)-1.),9.)+vec3(.008,.024,.028)*smoothstep(.45,.8,a);
+ ${wa('vec4 mir=wa_mirror(vP,wa_sway(p)+vec2(bx,bz)*.012+rg*.018);c*=1.-mir.a*.95;vec3 lit=vec3(.012,.024,.027);')}
  /* your flame and your Wicks, mirrored in the water */
- for(int i=0;i<11;i++){if(uA[i].y<=0.)continue;vec3 L=uA[i].xyz-vP;float ld=length(L);L/=ld;vec3 hv=normalize(L+v);float s=max(dot(n,hv),0.);float at=1./(1.+ld*ld*.035);c+=uC[i]*(pow(s,190.)*2.2+pow(s,26.)*.17+.018)*at;}
+ for(int i=0;i<11;i++){if(uA[i].y<=0.)continue;vec3 L=uA[i].xyz-vP;float ld=length(L);L/=ld;vec3 hv=normalize(L+v);float s=max(dot(n,hv),0.);float at=1./(1.+ld*ld*.035);c+=uC[i]*(pow(s,190.)*2.2${wa('*(1.-.95*wa_k.x)')}+pow(s,26.)*${wa('mix(.12,.03,wa_k.x)', '.17')}+.018)*at;${wa('lit+=uC[i]*(i==0?1.:.75)/(1.+ld*ld*.3);')}}
  /* the rose window hangs in the water, though the wall it was in is gone */
- for(int i=0;i<6;i++){vec2 q=(p-uW[i].xy)/uW[i].z+vec2(bx,bz)*.32;if(abs(q.x)<1.&&abs(q.y)<1.)c+=pow(texture2D(uR,q*.5+.5).rgb,vec3(1.4))*(.02+.1*a*a)*smoothstep(1.,.75,length(q))*dep;}
+ for(int i=0;i<6;i++){vec2 q=(p-uW[i].xy)/uW[i].z+vec2(bx,bz)*.32;if(abs(q.x)<1.&&abs(q.y)<1.)c+=pow(texture2D(uR,q*.5+.5).rgb,vec3(1.4))*(.02+.1*a*a)*smoothstep(1.,.75,length(q))*dep${wa('*(1.-mir.a*.7)')};}
  float sl=length(vec2(texture2D(uH,(hp+vec2(1.,0.))/hw).r-h,texture2D(uH,(hp+vec2(0.,1.))/hw).r-h));float ds=min(d/max(sl,.05),d/.07);
  float edge=smoothstep(.16,.03,abs(ds-.1-(a-.5)*.12));c+=vec3(.2,.36,.34)*edge*.42;c+=vec3(.05,.1,.1)*smoothstep(.09,0.,abs(ds-.55-(a-.5)*.5))*.5;
- gl_FragColor=vec4(c,mix(.5,.86,dep));
+ float al=mix(.5,.86,dep);${wa('c*=1.-.28*wa_lin;al=wa_al(al);al=mix(al,.93,mir.a*.85);c+=mir.rgb*(1.45+fr)/al+wa_net(p,rg)*lit*vec3(.8,1.05,1.)*smoothstep(.0,.05,d)*mix(.55,.07,smoothstep(.05,.34,d))*(1.-mir.a*.65);')}
+ gl_FragColor=vec4(c,al);
  #include <tonemapping_fragment>
  #include <encodings_fragment>
 }`;
@@ -647,8 +652,8 @@ void main(){vec2 p=vP.xz;vec2 hw=vec2(${NX.toFixed(1)},${NY.toFixed(1)}),hp=p*${
     const T = G3.T, X = textures(T), col = c => new T.Color(c), add = (map, c, o) => new T.MeshBasicMaterial({ map, color: c, transparent: true, opacity: o, depthWrite: false, blending: T.AdditiveBlending });
     if (!V) {
       const many = f => ({ value: Array.from({ length: 11 }, f) });
-      V = { m: new T.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, uniforms: { uH: { value: null }, uR: { value: X.rose }, uT: { value: 0 }, uL: { value: LOW }, uA: many(() => new T.Vector4()), uC: many(() => new T.Vector3()), uW: { value: Array.from({ length: 6 }, () => new T.Vector3(-99, -99, 1)) } } }) };
-      V.g = new T.PlaneGeometry(W / U, H / U); V.fishM = add(X.fish, '#9fe8e0', 0); V.C = { song: col('#57e0d2'), good: col('#ffd890'), bell: col('#ffcf70'), wake: col('#ffe2a0') }; V.G = LTZ.api.GODS.map(g => col(g.c)); V.P = LTZ.api.GODS.map(g => col(g.c).lerp(col('#fff0dc'), .5)); V.FC = col('#bff4ee');
+      V = { m: new T.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, uniforms: { ...(WA ? (WA.ready(T), WA.u) : {}), uH: { value: null }, uR: { value: X.rose }, uT: { value: 0 }, uL: { value: LOW }, uA: many(() => new T.Vector4()), uC: many(() => new T.Vector3()), uW: { value: Array.from({ length: 6 }, () => new T.Vector3(-99, -99, 1)) } } }) };
+      if (WA) V.m.lkRaw = true; V.g = new T.PlaneGeometry(W / U, H / U); V.fishM = add(X.fish, '#9fe8e0', 0); V.C = { song: col('#57e0d2'), good: col('#ffd890'), bell: col('#ffcf70'), wake: col('#ffe2a0') }; V.G = LTZ.api.GODS.map(g => col(g.c)); V.P = LTZ.api.GODS.map(g => col(g.c).lerp(col('#fff0dc'), .5)); V.FC = col('#bff4ee');
       const decal = (m, y, o) => () => { const q = G3.flat(m(), y); q.renderOrder = o; return q; };
       V.wave = G3.pool(decal(() => add(X.ring, '#fff', 1), .2, 3)); V.rip = G3.pool(decal(() => add(X.rip, '#7fc8c8', .3), .19, 2));
       V.pud = G3.pool(decal(() => new T.MeshBasicMaterial({ map: G3.halo, color: '#0c4a52', transparent: true, depthWrite: false }), .05, 1));
@@ -660,6 +665,7 @@ void main(){vec2 p=vP.xz;vec2 hw=vec2(${NX.toFixed(1)},${NY.toFixed(1)}),hp=p*${
     /* a new map has a new floor */
     if (V.mapK !== MM) { V.mapK = MM; tx.h?.dispose(); tx.h = floorPic(T); V.m.uniforms.uH.value = tx.h; for (let i = 0; i < 6; i++) { const r = ROSES[i]; V.m.uniforms.uW.value[i].set(...(r ? [r[0] / U, r[1] / U, r[2] / U] : [-99, -99, 1])); } }
     const w = V.w = new T.Mesh(V.g, V.m); w.rotation.x = -Math.PI / 2; w.position.set(W / 2 / U, .1, H / 2 / U); w.renderOrder = -1; group.add(w);
+    WA?.pool({ group, y: () => w.position.y, wet: (x, y) => { const S = LTZ.api.S; return !!S.zs && wet(S, x, y); } });
     V.fish = new T.Mesh(new T.PlaneGeometry(21, 5.2), V.fishM); V.fish.rotation.order = 'YXZ'; V.fish.rotation.x = -Math.PI / 2; V.fish.position.y = .17; V.fish.renderOrder = 1; V.fish.visible = false; group.add(V.fish);
     const bell = (x, y, h, glow = .3) => { const g = new T.Group(), fr = G3.prop('z2frame', h), bl = G3.prop('z2bell', h * .63), pv = new T.Group(); if (fr) g.add(fr); if (bl) { bl.position.y = -h * .63; pv.add(bl); } pv.position.y = h * .91; g.add(pv); const gl = G3.sprite('#ffc860', h * 1.5, glow); gl.position.y = h * .5; g.add(gl); g.position.set(x / U, 0, y / U); group.add(g); return { pv, gl, a: 0, v: 0 }; };
     V.b = BELLS.map(b => bell(b[0], b[1], b[2])); V.hb = HB.map((b, i) => bell(b[0], b[1], 1.45 - i * .17)); V.toll = bell(TOLL[0], TOLL[1], 4.7, .12);
@@ -695,7 +701,7 @@ void main(){vec2 p=vP.xz;vec2 hw=vec2(${NX.toFixed(1)},${NY.toFixed(1)}),hp=p*${
     /* the two lit racks nearest to you. They stand far apart, so more are never in view */
     { let a = null, b = null, da = 1.7e6, db = 1.7e6; for (const c of z.lit) { const d = (c[0] - p.x) ** 2 + (c[1] - p.y) ** 2; if (d < da) { b = a; db = da; a = c; da = d; } else if (d < db) { b = c; db = d; } } for (const [i, c] of [[9, a], [10, b]]) { const A = u.uA.value[i]; if (c) { A.set(c[0] / U, 1.3, c[1] / U, CANDR / U); u.uC.value[i].set(1, .62, .25); } else A.set(0, 0, 0, 0); } }
     V.wave(z.waves, (m, w) => { const s = w.r / U; m.position.x = w.x / U; m.position.z = w.y / U; m.scale.set(s, s, 1); m.material.color.copy(w.kind === 'wick' ? V.G[w.g] : V.C[w.kind]); m.material.opacity = clamp((w.R - w.r) / (w.R * .3), 0, 1) * (w.kind === 'song' ? 1 : .8); });
-    V.rip(z.rip, (m, r) => { const s = .25 + (1 - r.t) * 1.1; m.position.set(r.x / U, wy + .015, r.y / U); m.scale.set(s, s, 1); m.material.opacity = r.t * .4; });
+    V.rip(z.rip, (m, r) => { const s = .25 + (1 - r.t) * 1.1; m.position.set(r.x / U, wy + .015, r.y / U); m.scale.set(s, s, 1); m.material.opacity = r.t * (WA ? .16 : .4); });
     V.wp(z.pud.filter(q => q.g !== undefined), (m, q) => { const s = q.r / U * 2.2 * Math.min(1, (q.T - q.t) * 5 + .3); m.position.x = q.x / U; m.position.z = q.y / U; m.scale.set(s, s, 1); m.material.color.copy(V.P[q.g]); m.rotation.z = q.x; m.material.opacity = Math.min(.45, q.t * .3); });
     /* the Cantor's call: rings that close in on him */
     V.call(S.en.some(e => e.chn?.m.id === 'call') ? CALL : NONE, (m, i) => { const e = S.en.find(e => e.chn?.m.id === 'call'), q = (t * .8 + i / 3) % 1, s = (90 + 530 * (1 - q)) / U; m.position.x = e.x / U; m.position.z = e.y / U; m.scale.set(s, s, 1); m.material.opacity = .55 * Math.sin(q * Math.PI); });

@@ -129,7 +129,9 @@ body.pad .ov button:focus{outline:4px solid #fff!important;outline-offset:4px;bo
 <div class="ov" id="fail" hidden><div class="card"><h2>3D could not start</h2><p>This browser could not load or run 3D graphics. Try reloading, or open the page in an up-to-date Chrome, Edge, Firefox or Safari.</p></div></div>
 <div id="padHint"></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="look.js?v=12240100"></script>
+<script src="look.js?v=12270100"></script>
+<script src="surface.js?v=12270100"></script>
+<script src="water.js?v=12270100"></script>
 <script src="models/lamp-vael.js?v=12182200"></script>
 <script src="models/lamp-ysme.js?v=12182200"></script>
 <script src="models/lamp-korr.js?v=12182200"></script>
@@ -155,6 +157,7 @@ body.pad .ov button:focus{outline:4px solid #fff!important;outline-offset:4px;bo
 <script src="models/wall.js?v=12180640"></script>
 <script src="models/floor.js?v=12180640"></script>
 <script src="foes.js?v=12231900"></script>
+<script src="soft.js?v=12270100"></script>
 <script>
 /* The zone kit: every zone file (zones/z1.js .. z7.js) registers its places, enemies, bosses, gear and hazards here,
    and the game (index.html) reads them. Loaded before the game script. Zone files must not touch the DOM or start anything at load time;
@@ -178,12 +181,12 @@ window.LTZ = {
 </script>
 <script src="teach.js?v=12240900"></script>
 <script src="zones/z1.js?v=12240900"></script>
-<script src="zones/z2.js?v=12232000"></script>
+<script src="zones/z2.js?v=12270100"></script>
 <script src="zones/z3.js?v=12232000"></script>
-<script src="zones/z4.js?v=12232000"></script>
-<script src="zones/z5.js?v=12232000"></script>
-<script src="zones/z6.js?v=12240900"></script>
-<script src="zones/z7.js?v=12240900"></script>
+<script src="zones/z4.js?v=12270100"></script>
+<script src="zones/z5.js?v=12270100"></script>
+<script src="zones/z6.js?v=12270100"></script>
+<script src="zones/z7.js?v=12270100"></script>
 <script src="maps.js?v=1"></script>
 <script src="shots.js?v=12221100"></script>
 <script src="juice.js?v=1"></script>
@@ -789,8 +792,12 @@ const FK=Math.min(1,(coarse?2600:4096)/WW),floor=document.createElement('canvas'
 function paintVoid(col){const c=document.createElement('canvas');c.width=MP.NX;c.height=MP.NY;const x=c.getContext('2d'),I=x.createImageData(MP.NX,MP.NY),q=new T.Color(col).getStyle().match(/\d+/g);for(let k=0;k<MP.f.length;k++){I.data[k*4]=q[0];I.data[k*4+1]=q[1];I.data[k*4+2]=q[2];I.data[k*4+3]=clamp((14-MP.f[k])/40,0,1)*250}x.putImageData(I,0,0);const f=floor.getContext('2d');f.save();f.setTransform(FK,0,0,FK,0,0);f.imageSmoothingEnabled=true;f.imageSmoothingQuality='high';f.drawImage(c,-MP.C/2,-MP.C/2,MP.NX*MP.C,MP.NY*MP.C);f.restore()}
 /* drawing: 3D. Game rules run in flat pixels; U pixels make one 3D unit. */
 const T=THREE,U=40;T.ColorManagement.legacyMode=false;try{LOOK.surfaces(T)}catch(e){}
-const R3=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
+try{SURFACE.setup(T,coarse)}catch(e){console.warn('plain surfaces',e)}
+try{SOFT.surfaces(T)}catch(e){console.warn('plain wax',e)}
+try{WATER.surfaces(T)}catch(e){console.warn('no thrown light',e)}
+const R3=new T.WebGLRenderer({canvas:cv,antialias:!window.WebGL2RenderingContext,powerPreference:'high-performance'});
 R3.outputEncoding=T.sRGBEncoding;R3.toneMapping=T.ACESFilmicToneMapping;R3.toneMappingExposure=1.25;R3.shadowMap.enabled=true;R3.shadowMap.type=T.PCFShadowMap;
+let water3=null;try{water3=WATER.make(T,R3)}catch(e){console.warn('plain water',e)}
 /* the picture is finished in look.js: contact shadows, glow, color. Only the game's own view goes through it */
 let look=null;try{look=LOOK.make(T,R3);if(coarse)look.level=1;const raw=R3.render.bind(R3);R3.render=(s,c)=>c===eye&&s===scene3?look.render(s,c):raw(s,c)}catch(e){console.warn('plain picture',e)}
 const scene3=new T.Scene();scene3.background=new T.Color('#0d060c');
@@ -799,6 +806,8 @@ const hemi3=new T.HemisphereLight('#8f7fc0','#3a1c2a',.17);scene3.add(hemi3);
 const moon=new T.DirectionalLight('#8d9be0',.12);moon.position.set(-6,12,-8);if(!coarse){/* the moon throws soft shadows of its own around you */moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);const c=moon.shadow.camera;c.left=-17;c.right=17;c.top=17;c.bottom=-17;c.near=1;c.far=44;moon.shadow.bias=-.0006;moon.shadow.normalBias=.05;moon.shadow.radius=2.2;scene3.add(moon.target)}scene3.add(moon);
 function plight(shadow){const l=new T.PointLight('#fff',0,10,1.6);l.castShadow=shadow;l.shadow.mapSize.set(512,512);l.shadow.radius=1.6;l.shadow.camera.near=.15;l.shadow.camera.far=16;l.shadow.bias=-.004;l.shadow.normalBias=.04;scene3.add(l);return l}
 const heroLight=plight(true),lampLights=Array.from({length:LAMPS+4},(_,i)=>plight(!coarse&&i<LAMPS));heroLight.color.set('#ffd9a0');if(!coarse){heroLight.shadow.mapSize.set(1024,1024);heroLight.shadow.radius=2.4}
+try{SURFACE.start({R:R3,scene:scene3,eye,moon,hero:heroLight,zone:()=>curZ,level:()=>look?look.level:0})}catch(e){console.warn('plain surfaces',e)}
+try{SOFT.lights(T,{moon,hero:heroLight,lamps:lampLights,coarse})}catch(e){console.warn('plain shadows',e)}
 let dust3=null;try{dust3=LOOK.dust(T,coarse?90:240);scene3.add(dust3)}catch(e){}
 
 /* stand-in bodies: each is one merged mesh with painted vertices */
@@ -834,7 +843,7 @@ const FOES=window.foeKit?foeKit(T):null;
 /* ground and ruins */
 const floorTex=new T.CanvasTexture(floor);floorTex.encoding=T.sRGBEncoding;floorTex.anisotropy=8;
 const bumpTex=new T.CanvasTexture(floor);bumpTex.anisotropy=4;
-const ground=new T.Mesh(new T.PlaneGeometry(WW/U,WH/U),new T.MeshStandardMaterial({map:floorTex,bumpMap:bumpTex,bumpScale:.06,roughness:.82}));try{LOOK.earth(ground.material,WW/U,WH/U)}catch(e){}ground.rotation.x=-Math.PI/2;ground.position.set(WW/2/U,0,WH/2/U);ground.receiveShadow=true;scene3.add(ground);
+const ground=new T.Mesh(new T.PlaneGeometry(WW/U,WH/U),new T.MeshStandardMaterial({map:floorTex,bumpMap:bumpTex,bumpScale:.06,roughness:.82}));try{window.SURFACE?SURFACE.earth(ground.material):LOOK.earth(ground.material,WW/U,WH/U)}catch(e){}ground.rotation.x=-Math.PI/2;ground.position.set(WW/2/U,0,WH/2/U);ground.receiveShadow=true;scene3.add(ground);
 /* Meshy floor tiles over the painted floor, whose dark grout shows between them. Phones keep the painted floor only. */
 let floorM=null;if(FOES&&window.MODELS?.floor&&!coarse&&!/nofloor/.test(location.search)){floorM=FOES.floor(WW/U,WH/U,2);scene3.add(floorM)}
 /* glow pictures, pools and views */
@@ -894,7 +903,7 @@ function showChunks(fx,fy,wide){const a=CHK/2+(wide?1100:820),b=CHK/2+(wide?1000
 function wallLine(r,len,h){const L=[];for(const P of MP.lines){let a=P[0],acc=0,want=len*U*(.85+r()*.3);for(let i=1;i<P.length;i++){acc+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(acc<want&&i<P.length-1)continue;const b=P[i],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if(l>8){const x=(a[0]+b[0])/2,y=(a[1]+b[1])/2,[nx,ny]=MP.dir(x,y),low=ny<-.3;L.push({x:x-nx*12,y:y-ny*12,h:h*(low?.42+r()*.16:.85+r()*.5),ry:Math.atan2(-dy,dx)+(-dy*nx+dx*ny<0?Math.PI:0),L:l/U*1.1})}a=b;acc=0;want=len*U*(.85+r()*.3)}}return L}
 /* floor tiles deep inside the walls are never seen: shrink them to nothing */
 function hideTiles(g){for(const m of g.children){const A=m.instanceMatrix.array;m.u0=m.u0||A.slice();A.set(m.u0);for(let i=0;i<m.count;i++)if(MP.clear(A[i*16+12]*U,A[i*16+14]*U)<-48)for(const k of[0,1,2,4,5,6,8,9,10])A[i*16+k]=0;m.instanceMatrix.needsUpdate=true}}
-function setZone(z){JU.clear();const Z=ZONES[z];if(z!==curZ){for(const q of zPools)q([],()=>{});if(ZONES[curZ].models)FOES?.free?.(ZONES[curZ].models.map(mname));curZ=z}makeLand(z);hemi3.color.set(Z.hemi?.[0]||'#8f7fc0');hemi3.groundColor.set(Z.hemi?.[1]||'#3a1c2a');hemi3.intensity=Z.hemi?.[2]??.17;
+function setZone(z){JU.clear();const Z=ZONES[z];try{SOFT.zone(Z,z)}catch(e){}if(z!==curZ){for(const q of zPools)q([],()=>{});if(ZONES[curZ].models)FOES?.free?.(ZONES[curZ].models.map(mname));curZ=z}makeLand(z);hemi3.color.set(Z.hemi?.[0]||'#8f7fc0');hemi3.groundColor.set(Z.hemi?.[1]||'#3a1c2a');hemi3.intensity=Z.hemi?.[2]??.17;
  if(painted!==MP.key){painted=MP.key;if(Z.ground){const f=floor.getContext('2d'),r=MAPS.rngOf(31+z*97);f.save();f.setTransform(FK,0,0,FK,0,0);try{Z.ground(f,WW,WH,r,MP)}catch(e){console.error('ground painting error',e)}f.restore()}else paintBase();paintVoid(Z.void||Z.bg);floorTex.needsUpdate=bumpTex.needsUpdate=true}
  if(floorM)floorM.visible=Z.tiles===undefined;if(tileM){scene3.remove(tileM);tileM=null}if(typeof Z.tiles==='string'&&!coarse&&window.MODELS?.[Z.tiles]&&FOES?.floor){tileM=FOES.floor(WW/U,WH/U,Z.tileSize||2,Z.tiles);scene3.add(tileM)}
  if(floorM?.visible)hideTiles(floorM);if(tileM)hideTiles(tileM);
@@ -1041,7 +1050,7 @@ function draw(t,dt){try{window.FIRE?.tick(t)}catch(e){}
  ghostP(S.trail.filter(f=>f.g),(m,f)=>{if(m.k){if(!f.snap)freeze3(f);if(m.f!==f){m.f=f;if(m.b&&f.snap.body&&m.body!==f.snap.body){const bd=f.snap.body,a=bd.skeleton,k=new T.Skeleton(a.bones,a.boneInverses);k.computeBoneTexture();k.update=()=>{};m.k.dispose();m.b.geometry=bd.geometry;m.b.bind(k,bd.bindMatrix.clone());m.k=k;m.body=bd}m.k.boneMatrices.set(f.snap.b);m.k.boneTexture.needsUpdate=true;if(m.c&&f.snap.c){const q=m.c.geometry.attributes.position;q.array.set(f.snap.c);q.needsUpdate=true;m.c.matrix.copy(f.snap.m);m.c.matrixWorldNeedsUpdate=true}}}
   else{m.position.set(f.x/U,0,f.y/U);m.rotation.set(.5,Math.PI/2-f.a,0,'YXZ')}m.mat.color.set(f.hot?'#b0430f':'#8a5c2c');m.mat.opacity=.45*f.t/f.T});
  let n=0;for(const f of S.fx)if(!f.ring&&!f.word&&n<260){f.h=Math.max(.04,(f.h??.8)+(f.vh=(f.vh??rnd(1,3.5))-9*dt)*dt);const s=f.r/U*1.1*clamp(f.t*3,.1,1);tm.makeScale(s,s,s).setPosition(f.x/U,f.h,f.y/U);bits.setMatrixAt(n,tm);bits.setColorAt(n++,tc.set(f.c))}bits.count=n;bits.instanceMatrix.needsUpdate=true;bits.instanceColor.needsUpdate=true;
- JU.draw();R3.render(scene3,eye);overlay(t)}
+ JU.draw();if(water3)try{water3.draw({scene:scene3,eye,S,t,dt,level:look?look.level:0,coarse,calm,title,ground})}catch(e){water3.on=false;water3=null;console.error('water stopped',e)}try{SOFT.frame(focus,look?look.level:0)}catch(e){}R3.render(scene3,eye);overlay(t)}
 function tickFx(dt){JU.tick(dt);shake=Math.max(0,shake-dt);for(const f of S.fx){f.t-=dt;if(!f.ring){f.x+=f.vx*dt;f.y+=f.vy*dt}}S.fx=S.fx.filter(f=>f.t>0);for(const f of S.trail)f.t-=dt;S.trail=S.trail.filter(f=>f.t>0)}
 $('flames').innerHTML=GODS.map((g,i)=>`<button data-g="${i}" style="border-color:${g.c}"><svg viewBox="0 0 30 34" aria-hidden="true"><path d="M16 1c7 9 11 13 10 21-1 7-6 11-11 11S5 29 4 22C3 15 12 10 16 1z" fill="${g.c}"/><path d="${['M15 14v15M10 24h10','M19 17a6 6 0 1 0 0 10','M10 15l6 5-3 2 6 7'][i]}" fill="none" stroke="#1d0f17" stroke-width="3" stroke-linecap="round"/></svg><b><u></u>${g.n}</b><span>${g.want}</span></button>`).join('');
 $('flames').onclick=e=>{const b=e.target.closest('button');if(b){kindle(+b.dataset.g);b.blur()}};
