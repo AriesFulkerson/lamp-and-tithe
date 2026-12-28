@@ -52,8 +52,8 @@ kbd{font:700 14px "Alegreya Sans",sans-serif;color:var(--ink);border:1px solid v
  #touch{display:grid;grid-template-columns:72px 72px;gap:8px;position:absolute;right:14px;bottom:92px}
  #touch button{height:60px;padding:2px;font-size:15px;background:rgba(44,25,34,.85)}
  #tTithe{grid-area:1/1}#tSnuff{grid-area:1/2}#tDash{grid-area:2/1}#tFlare{grid-area:2/2}#tFire{grid-area:3/1/4/3}
- #mini{inset:196px auto auto 16px!important;width:112px!important;height:auto!important}
- #msg{left:140px;right:16px;bottom:auto;top:200px;font-size:17px}.keys.pc{display:none}
+ #mini{inset:222px auto auto 16px!important;width:112px!important;height:auto!important}
+ #msg{left:140px;right:16px;bottom:auto;top:222px;font-size:17px}.keys.pc{display:none}
  body.teach #msg{display:none}/* one box at a time on a small screen */
 }
 @media(pointer:coarse) and (max-width:640px){#fps{display:none}.lab{white-space:nowrap}#zcard{justify-content:flex-start;padding:200px 14px 0 138px!important}#zcard h1{font-size:30px}#zcard p{font-size:15px}}
@@ -72,14 +72,31 @@ body.pad .ov button:focus{outline:4px solid #fff!important;outline-offset:4px;bo
 #altL button.no{opacity:.45}#altL button i{display:block;font-style:normal;opacity:.75;margin-top:4px}#altP{font-size:17px}
 #flFill{background:linear-gradient(90deg,#b9641e,#ffd28a)}#flBar{height:8px}#flBar.full{box-shadow:0 0 12px #ffb04d;border-color:#ffd28a}#omenT{color:#ffb0a0;font-size:15px;text-shadow:0 1px 3px #000}#ledL details{border-top:1px solid var(--line);padding:6px 0}#ledL summary{cursor:pointer;min-height:40px;font-size:19px;padding:6px 0}#ledL p{margin:4px 0 8px;font-style:italic;color:#e9cfa8}
 #fps{position:fixed;left:8px;bottom:6px;font:600 12px system-ui,sans-serif;color:rgba(243,220,174,.7);pointer-events:none;z-index:5}
-#xpBar{position:fixed;left:0;right:0;top:0;height:6px;background:rgba(12,6,11,.8);z-index:4}#xpFill{height:100%;width:0;background:linear-gradient(90deg,#7fb4ff,#e6f2ff);box-shadow:0 0 10px #8fc0ff;transition:width .2s}#lvTxt{font-size:17px;font-weight:700;color:#cfe3ff}
+/* experience: a run of candle wax along the top of the screen. It fills an iron channel, drips as it goes, and burns at its leading edge; the level is pressed into a wax seal */
+#xpBar{--y:9px;--h:11px;position:fixed;left:0;right:0;top:0;height:calc(var(--y) + var(--h));z-index:4}
+#xpBar .rail{position:absolute;left:0;right:0;top:var(--y);height:var(--h);box-sizing:border-box;background:linear-gradient(#050203,#1b0f14 60%,#2a1a1c);border:solid #8a6335;border-width:1px 0;box-shadow:0 1px 0 #1a0b0c,0 3px 8px rgba(0,0,0,.6)}
+#xpBar .rail:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),rgba(201,150,82,.55) calc(10% - 2px) 10%)}
+#xpFill{position:absolute;left:0;top:calc(var(--y) + 1px);height:calc(var(--h) + 14px);width:0;overflow:hidden;background:linear-gradient(90deg,rgba(255,236,196,0) calc(100% - 90px),rgba(255,243,214,.95)) 0 0/100% calc(var(--h) - 2px) no-repeat,linear-gradient(#fff3d6,#ffd591 28%,#f0a044 66%,#b9571f) 0 0/100% calc(var(--h) - 2px) no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='236' height='16'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23e79a45'/%3E%3Cstop offset='.55' stop-color='%23d9822f'/%3E%3Cstop offset='1' stop-color='%23ffd9a0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M0 0H236V2C228 2 227 3 226 5C225 8 220 8 219 5C218 2 210 2 203 2C197 2 197 6 197 11C197 15.500 190 15.500 190 11C190 5 189 2 181 2C168 2 166 2 165 4C164 7 159 7 158 4C157 2 146 2 139 2C133 2 133 5 133 8C133 12 126.500 12 126.500 8C126.500 4 125 2 117 2C100 2 97 2 96 5C95 9 89 9 88.500 5C88 2 80 2 73 2C67 2 67 7 67 12C67 16.500 60 16.500 60 12C60 6 59 2 51 2C38 2 36 2 35 4C34 7 29 7 28 4C27 2 18 2 0 2Z'/%3E%3C/svg%3E") 0 calc(var(--h) - 3px)/236px 16px repeat-x;transition:width .35s cubic-bezier(.2,.8,.3,1)}
+#xpTip{position:absolute;left:0;top:calc(var(--y) + var(--h));width:0;height:0;transition:left .35s cubic-bezier(.2,.8,.3,1)}
+#xpTip:before{content:"";position:absolute;left:-26px;top:-32px;width:52px;height:52px;background:radial-gradient(closest-side,rgba(255,176,77,.62),rgba(255,120,30,.2) 55%,transparent)}
+#xpTip b{position:absolute;left:-7px;bottom:1px;width:13px;height:19px;border-radius:50% 50% 48% 48%/70% 70% 30% 30%;background:radial-gradient(ellipse at 50% 80%,#fffdf0 0 24%,#ffd06e 50%,#ff7a22 84%);transform-origin:50% 100%;animation:xflk 1.6s infinite}
+@keyframes xflk{0%,100%{transform:scale(1)}22%{transform:scale(.92,1.1) skewX(3deg)}47%{transform:scale(1.06,.9)}71%{transform:scale(.96,1.07) skewX(-4deg)}}
+#xpBar.gain #xpTip:before{animation:xgain .5s ease-out}@keyframes xgain{0%{transform:scale(1)}30%{transform:scale(1.9)}100%{transform:scale(1)}}
+#xpSeal{position:absolute;left:50%;top:0;width:54px;height:54px;margin-left:-27px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cdefs%3E%3CradialGradient id='w' cx='.38' cy='.3' r='.8'%3E%3Cstop offset='0' stop-color='%23c93a3f'/%3E%3Cstop offset='.55' stop-color='%238f1c2a'/%3E%3Cstop offset='1' stop-color='%234d0c18'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='url(%23w)' stroke='%232b060d' d='M30 3C37 1 41 6 46 8C52 11 53 16 55 22C59 28 56 33 56 38C55 45 50 47 46 51C41 56 36 54 30 57C24 59 20 54 15 52C8 50 8 45 5 39C1 34 4 28 4 22C5 15 10 13 14 9C19 4 24 5 30 3Z'/%3E%3Ccircle cx='30' cy='30' r='19.500' fill='%237d1524' stroke='%233d0913' stroke-width='2'/%3E%3Ccircle cx='30.500' cy='31' r='19.500' fill='none' stroke='%23e06a5e' stroke-opacity='.5'/%3E%3Cpath d='M13 15C17 10 22 8 27 8' fill='none' stroke='%23ffb3a0' stroke-opacity='.55' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;display:grid;place-items:center;font:600 27px/1 "Grenze Gotisch",Georgia,serif;color:#ffe3b0;text-shadow:0 1px 0 #3d0913,0 -1px 0 rgba(0,0,0,.45);padding-bottom:3px;box-sizing:border-box;filter:drop-shadow(0 2px 3px rgba(0,0,0,.7))}#xpSeal.big{font-size:22px}
+#xpBar.level #xpSeal{animation:xseal .8s cubic-bezier(.2,1.3,.4,1)}@keyframes xseal{0%{transform:scale(1)}18%{transform:scale(1.55) rotate(-7deg)}45%{transform:scale(.92)}100%{transform:scale(1)}}
+#xpBar.level .rail{box-shadow:0 0 18px 3px #ffb04d}
+#hud{padding-top:29px}
+@media(max-width:699px),(max-height:480px){#xpBar{--y:7px;--h:9px}#xpTip b{width:11px;height:16px;left:-6px}#hud{padding-top:22px}#xpSeal{width:42px;height:42px;margin-left:-21px;font-size:21px}#xpSeal.big{font-size:17px}}
+@media(max-width:699px){#xpSeal{display:none}}@media(min-width:700px){#lvTxt{display:none}}
+@media(prefers-reduced-motion:reduce){#xpBar *,#xpBar *:before{animation:none!important;transition:none!important}}
+#lvTxt{font-size:17px;font-weight:700;color:#ffd28a}
 .boons i{display:block;font-size:14px;opacity:.8;margin-top:4px}#lvS button{padding:9px 12px}#lvS b{font-size:18px}#lvS i{margin-top:1px}#lvl button.on{outline:3px solid #ffd28a;background:#4a2d2b}#lvl h2{margin:0}#lvl p{margin:2px 0 6px}
 @media(max-width:640px){#lvS{grid-template-columns:1fr 1fr;gap:7px}#lvS button{padding:7px 9px;font-size:14px}#lvl .boons button{padding:9px 11px}}
 @media(max-height:480px){#lvl{padding:8px}#lvl .card{padding:10px 14px}#lvl h2{font-size:24px}#lvl .gearS{margin:5px 0 3px}#lvl .boons{margin:0 0 6px;gap:6px}#lvS{grid-template-columns:repeat(6,minmax(0,1fr))}#lvS button{padding:6px 7px;font-size:13px}#lvS b{font-size:16px}#lvU button{padding:8px 10px;font-size:14px}}
-#mini{position:fixed;inset:178px 16px auto auto;width:176px;height:120px;border:1px solid rgba(243,220,174,.35);border-radius:8px;background:rgba(13,6,12,.6);pointer-events:auto;cursor:pointer}
+#mini{position:fixed;inset:186px 16px auto auto;width:176px;height:120px;border:1px solid rgba(243,220,174,.35);border-radius:8px;background:rgba(13,6,12,.6);pointer-events:auto;cursor:pointer}
 </style></head><body>
 <canvas id="c"></canvas><canvas id="o"></canvas>
-<div id="hud" hidden><div id="xpBar"><div id="xpFill"></div></div>
+<div id="hud" hidden><div id="xpBar" role="progressbar" aria-label="Experience" aria-valuemin="0" aria-valuemax="100"><div class="rail"></div><div id="xpFill"></div><div id="xpTip"><b></b></div><div id="xpSeal"></div></div>
  <div id="top"><div id="bars">
   <div class="lab"><span>Light</span><span id="lightTxt"></span></div><div class="bar"><i id="lightFill"></i><i id="held"></i></div>
   <div id="schBox"><div class="lab"><span>Wicks</span><span id="schTxt"></span></div><div class="bar"><i id="schFill"></i></div></div>
@@ -113,7 +130,7 @@ body.pad .ov button:focus{outline:4px solid #fff!important;outline-offset:4px;bo
  </div>
  </details>
  <details><summary>Light and altars</summary><p>Your light is your life. The dark drains it while something hunts you. Rest at an altar to refill it. If you fall, you wake at the last altar you rested at. Kills leave blood for Vael, mercy leaves tears for Ysme, and fighting up close earns daring for Korr. Spend all three at an altar on blessings that last.</p></details>
- <details><summary>Leveling and nights</summary><p>Every enemy you kill, spare or kindle teaches you something. When you level up, pick one stat and one upgrade. Survive seven nights in each place. Between nights, look for chests and sleeping bosses. Bosses and elites never give up: fight them to the end.</p></details>
+ <details><summary>Leveling and nights</summary><p>Every enemy you kill, spare or kindle teaches you something. The wax along the top of the screen shows how close the next level is. When you level up, pick one stat and one upgrade. Survive seven nights in each place. Between nights, look for chests and sleeping bosses. Bosses and elites never give up: fight them to the end.</p></details>
  <button class="go" id="howBack">Back</button> <button id="againT">Do the practice again next run</button></div></div>
 <div id="fps"></div>
 <div id="zcard"><h1 id="zcH"></h1><p id="zcP"></p></div>
@@ -334,12 +351,12 @@ const rep=k=>S.boons.filter(b=>b===k).length,omen=k=>S.omen===k&&S.phase==='nigh
 /* ---- levels. Every enemy you kill, spare or kindle teaches you something (S.xp); a full bar is a level, and each level is one stat and one upgrade.
    S.lvl your level, S.lvUp levels still to be picked, S.st points in each stat */
 const STATS=[['dmg','Power','+5% damage from attacks and abilities',n=>'+'+5*n+'%'],['rate','Haste','You attack 5% faster',n=>'+'+5*n+'%'],['max','Light','+6 maximum light',n=>'+'+6*n],['spd','Speed','You move 2.5% faster',n=>'+'+2.5*n+'%'],['def','Guard','You take 4% less damage',n=>'-'+Math.round(100*(1-.96**n))+'%'],['wick','Bond','Wicks hit 7% harder and last 4% longer',n=>'+'+7*n+'%']],STMAX=20;
-const stt=k=>S.st?.[k]||0,need=l=>6+3*l;
+const stt=k=>S.st?.[k]||0,need=l=>6+3*l,PACE=.85;/* how fast you learn: 1 was the first pace */
 /* the level a steady player has by now. Far above it you learn less, far below it you learn more, so nobody has to farm and nobody falls behind */
-const fairLv=()=>{const N=S.zone*NIGHTS+S.night-1+(S.cyc||0)*NIGHTS*ZONES.length;return 1+Math.round((Math.sqrt(56+6*N*(35+.6*N))-7.5)/3)};
+const fairLv=()=>{const N=S.zone*NIGHTS+S.night-1+(S.cyc||0)*NIGHTS*ZONES.length;return 1+Math.round((Math.sqrt(56+6*PACE*N*(35+.6*N))-7.5)/3)};
 const grow=k=>1+k*(fairLv()-1);
-function learn(v){const g=(S.lvl||1)-fairLv();v*=g>3?1/(1+.35*(g-3)):g<-4?Math.min(2,1+.15*(-g-4)):1;S.xp+=LTZ.val('xp',v);let n=0;while(S.xp>=need(S.lvl)){S.xp-=need(S.lvl);S.lvl++;S.lvUp++;n++}
- if(n){const p=S.p;S.lvT=.45;ring(p.x,p.y,70,'#e6f2ff');ring(p.x,p.y,150,'#8fc0ff');fx(p.x,p.y,'#cfe3ff',34,230);word(p.x,p.y-46,'level '+S.lvl,'#cfe3ff');snd(523,.5,'sine',.08,1046);snd(784,.8,'sine',.05,1568);buzz(180,.4,.5);LTZ.fire('level',S.lvl)}}
+function learn(v){const g=(S.lvl||1)-fairLv();v*=g>3?1/(1+.35*(g-3)):g<-4?Math.min(2,1+.15*(-g-4)):1;S.xp+=LTZ.val('xp',v)*PACE;let n=0;while(S.xp>=need(S.lvl)){S.xp-=need(S.lvl);S.lvl++;S.lvUp++;n++}
+ if(n){const p=S.p;S.lvT=.45;ring(p.x,p.y,70,'#fff0c9');ring(p.x,p.y,150,'#ffb04d');fx(p.x,p.y,'#ffd28a',34,230);word(p.x,p.y-46,'level '+S.lvl,'#ffe3b0');snd(523,.5,'sine',.08,1046);snd(784,.8,'sine',.05,1568);buzz(180,.4,.5);LTZ.fire('level',S.lvl)}}
 const isAb=b=>!!ABIL[b[0]],mix=a=>a.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);
 const canGet=b=>isAb(b)?alv(b[0])<ABIL[b[0]].max:!has(b[0]);
 const evos=()=>Object.entries(EVO).filter(([k,v])=>!has(k)&&alv(v[0])>=ABIL[v[0]].max&&has(v[1])).map(([k,v])=>[k,v[2]+' (evolution)',v[3]]);
@@ -1059,12 +1076,21 @@ let miniT=0;function mini(){lookAround();drawMap($('mini').getContext('2d'),176,
 let mapFrom='play';function openMap(){if(mode!=='play'&&mode!=='pause')return;mapFrom=mode;mode='map';clearIn();$('pause').hidden=true;$('bigmap').hidden=false;const c=$('mapC');$('mapH').textContent=ZONES[S.zone].n;let n=0;for(const q of fogG)n+=q;const lit=ZONES[S.zone].altars.filter((a,i)=>altLit(i)).length;$('mapP').textContent='Altars lit: '+lit+' of '+ZONES[S.zone].altars.length+'. The map fills in where you carry your light.';drawMap(c.getContext('2d'),c.width,c.height,true);$('mapBack').focus()}
 function closeMap(){$('bigmap').hidden=true;document.activeElement?.blur();mode=mapFrom;if(mode==='pause'){$('pause').hidden=false;$('mapB').focus()}}
 $('mapBack').onclick=closeMap;$('mapB').onclick=openMap;$('mini').onclick=openMap;
+/* the wax runs forward as you learn. On a new level it first runs to the end, the seal is struck, and it starts again from the left */
+const XB={w:-1,l:0,st:null,hold:0,s:null};
+function xpSet(w){$('xpFill').style.width=$('xpTip').style.left=w+'%'}
+function xpPulse(c){const b=$('xpBar');b.classList.remove(c);if(calm)return;void b.offsetWidth;b.classList.add(c)}
+function xpShow(){const w=Math.floor(clamp(S.xp/need(S.lvl),0,1)*200)/2,l=S.lvl,same=XB.s===S;if(same&&w===XB.w&&l===XB.l)return;const up=same&&l>XB.l,more=same&&l===XB.l&&w>XB.w;XB.s=S;XB.w=w;
+ if(l!==XB.l||!same){XB.l=l;$('lvTxt').textContent='Level '+l;$('xpSeal').textContent=l;$('xpSeal').classList.toggle('big',l>99)}
+ $('xpBar').setAttribute('aria-valuenow',Math.round(w));$('xpBar').setAttribute('aria-valuetext','Level '+l+', '+Math.round(w)+' percent to the next');
+ if(up&&!calm){xpSet(100);xpPulse('level');clearTimeout(XB.hold);XB.hold=setTimeout(()=>{XB.hold=0;const f=$('xpFill'),t=$('xpTip');f.style.transition=t.style.transition='none';xpSet(0);void f.offsetWidth;f.style.transition=t.style.transition='';xpSet(XB.w)},420);return}
+ if(!same){clearTimeout(XB.hold);XB.hold=0}if(XB.hold)return;xpSet(w);if(more)xpPulse('gain')}
 function hud(){if((miniT-=1)<=0){miniT=10;mini()}const p=S.p,full=base(),m=maxL();$('lightFill').style.width=clamp(p.light/full*100,0,100)+'%';$('held').style.width=(full-m)/full*100+'%';$('lightTxt').textContent=Math.max(0,Math.ceil(p.light))+' of '+m;
  {const tl=nearChest()?'Open':nearSpot()?'Use':nearAlt()>=0?'Rest':'Give light';if($('tTithe').textContent!==tl)$('tTithe').textContent=tl;const sv=S.lamps.length?'':'hidden';if($('tSnuff').style.visibility!==sv)$('tSnuff').style.visibility=sv;const w=TE.on&&(TE.step==='move'||TE.step==='fight');$('flames').classList.toggle('wait',w);$('tTithe').classList.toggle('wait',TE.on&&TE.step!=='rest');$('tFlare').classList.toggle('wait',TE.on||S.flare<100)}
  {const f=Math.floor(S.flare)+'%';if($('flFill').style.width!==f){$('flFill').style.width=f;$('flBar').classList.toggle('full',S.flare>=100);$('flTxt').textContent=S.flare>=100?(dev==='pad'?'D-pad up':dev==='touch'?'ready':'Q'):''}const o=S.phase==='night'&&S.omen?OMENS[S.omen][0]:'';if($('omenT').textContent!==o)$('omenT').textContent=o}
  {const n=S.freed||0,h=!S.lamps.length&&!n;$('schBox').hidden=h;if(!h){$('schFill').style.width=(freeLv()>=15?100:n%FREE/FREE*100)+'%';$('schTxt').textContent=S.lamps.length+' of '+cap()+(S.kcd>0?(innerWidth<640?' ('+Math.ceil(S.kcd)+' s)':', flame back in '+Math.ceil(S.kcd)):quarrel()>0&&innerWidth>=640?', quarreling':'')}}
  const b=S.en.find(e=>e.k==='boss');$('bossBox').hidden=!b;if(b){$('bossFill').style.width=b.hp/b.max*100+'%';$('bossBox').querySelector('span').textContent=b.b?.n||'The Snuffer'}
- {const w=Math.floor(clamp(S.xp/need(S.lvl),0,1)*200)/2+'%';if($('xpFill').style.width!==w)$('xpFill').style.width=w;const q='Level '+S.lvl;if($('lvTxt').textContent!==q)$('lvTxt').textContent=q}
+ xpShow();
  {const h=!(S.cur[0]+S.cur[1]+S.cur[2])&&!Object.keys(S.buy).length;if($('curBox').hidden!==h)$('curBox').hidden=h}$('night').textContent=ZONES[S.zone].short+', '+(S.phase==='calm'?'before night ':'night ')+Math.min(S.night,NIGHTS)+' of '+NIGHTS;
  {const a=nearSpot()?-1:nearAlt(),h=a>=0&&(S.msgT<=0||S.altM&&S.msg===S.altM)&&!TE.on?(dev==='pad'?'Press '+(pb().lb||'LB')+' to rest at the altar':dev==='touch'?'Tap Rest to rest at the altar':'Press F to rest at the altar'):'';if(h){S.msg=S.altM=h;S.msgT=.3}}const n=S.en.filter(e=>!e.roam).length+S.queue.length;$('left').textContent=TE.on?'Practice. The night waits':S.phase==='calm'?'Night '+Math.min(S.night,NIGHTS)+' falls in '+Math.floor(Math.max(0,S.dusk)/60)+':'+String(Math.floor(Math.max(0,S.dusk)%60)).padStart(2,'0'):S.clear&&!n?'Night clear':n+(n===1?' enemy left':' enemies left');
  for(let g=0;g<3;g++){const t=String(S.cur[g]);if($('c'+g).textContent!==t)$('c'+g).textContent=t}
