@@ -68,7 +68,7 @@ const glowFix=(T,R)=>{T.ShaderChunk.output_fragment+=`
    code=`{float a=clamp(gl_FragColor.a,0.,1.),l=max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b));gl_FragColor.a=mix(1.-pow(1.-a,1.9),pow(a,1.8),smoothstep(.02,.4,l));}`;
   else{/* s: what this would have added to the finished picture, as linear light */
    const s=k===2?'pow(max(gl_FragColor.rgb,0.),vec3(2.2))':tm?`lk_aces(max(gl_FragColor.rgb,0.)*${ex})*pow(clamp(gl_FragColor.a,0.,1.),1.8)`:en?'1.6*max(gl_FragColor.rgb,0.)*pow(clamp(gl_FragColor.a,0.,1.),2.2)':'pow(max(gl_FragColor.rgb*gl_FragColor.a,0.),vec3(2.2))';
-   code=`{vec3 s=${s};s=lk_un(min(s,1.))*${(FX.add/(R.toneMappingExposure/.6)).toFixed(4)};float a=${k===2?'1.':k===4/* rings painted on the ground: seen, but not glowing */?'.06':'clamp(max(s.r,max(s.g,s.b)),.02,1.)'};gl_FragColor=vec4(s/a,${k===2?'gl_FragColor.a':'a'});}`;
+   code=`{vec3 s=${s};s=max(lk_un(min(s,1.))-lk_un(vec3(0.)),0.)/* nothing stays nothing, or a glow shows its square edges on a black sky */*${(FX.add/(R.toneMappingExposure/.6)).toFixed(4)};float a=${k===2?'1.':k===4/* rings painted on the ground: seen, but not glowing */?'.06':'clamp(max(s.r,max(s.g,s.b)),.02,1.)'};gl_FragColor=vec4(s/a,${k===2?'gl_FragColor.a':'a'});}`;
    f=f.replace(/void\s+main\s*\(/,`\n#define LK_TOP ${FX.top}\n${ACES}${UNACES}void main(`)}
   if(en)f=f.replace('#include <encodings_fragment>',code+'\n#include <encodings_fragment>');else{const i=f.lastIndexOf('}');f=f.slice(0,i)+code+'\n}'}
   q.fragmentShader=f}};

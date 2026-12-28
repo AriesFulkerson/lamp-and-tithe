@@ -8,23 +8,23 @@ function heroBody({T,U,TAU,G,hero3,flame3,sprite,mesh,merge,paint,clamp,turn,cal
 const HERO=window.MODELS?.hero&&window.loadRig?loadRig(T,MODELS.hero,1.75):null;
 if(!HERO)return null;{hero3.clear();hero3.add(HERO.root);hero3.u={d:0};
  /* gear dyes: the teal hood (head bones), the teal robe (everything else) and the bare hands (hand bones) can each be recolored. w = 0 keeps the model's own color */
- const dye=HERO.dye={uHood:{value:new T.Vector4(0,0,0,0)},uCloak:{value:new T.Vector4(0,0,0,0)},uGlove:{value:new T.Vector4(0,0,0,0)}}/* w starts at 0: no dye until gear asks for one */,ix=n=>HERO.bones.findIndex(b=>b.name===n);
+ const dye=HERO.dye={uHood:{value:new T.Vector4(0,0,0,0)},uCloak:{value:new T.Vector4(0,0,0,0)},uGlove:{value:new T.Vector4(0,0,0,0)},/* the flame on his head: 0 is out, 1 is lit (the opening film lights it) */uLit:{value:1}}/* w starts at 0: no dye until gear asks for one */,ix=n=>HERO.bones.findIndex(b=>b.name===n);
  const headB=['Neck','Head','HeadTop_End','headfront'].map(ix).filter(i=>i>=0),handB=HERO.bones.map((b,i)=>/Hand/.test(b.name)?i:-1).filter(i=>i>=0);
  const has=(v,L)=>'('+L.map(i=>v+'=='+i+'.').join('||')+'?1.:0.)',wsum=L=>[0,1,2,3].map(k=>'skinWeight['+k+']*'+has('skinIndex['+k+']',L)).join('+');
  HERO.mat.onBeforeCompile=q=>{Object.assign(q.uniforms,dye);
   q.vertexShader='varying float vHd;varying float vHn;varying vec3 vBp;\n'+q.vertexShader.replace('#include <skinning_vertex>','#include <skinning_vertex>\nvBp=position;vHd='+wsum(headB)+';vHn='+wsum(handB)+';');
-  q.fragmentShader='uniform vec4 uHood;uniform vec4 uCloak;uniform vec4 uGlove;varying float vHd;varying float vHn;varying vec3 vBp;\nfloat wax,flm,eye;\n'+q.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  q.fragmentShader='uniform vec4 uHood;uniform vec4 uCloak;uniform vec4 uGlove;uniform float uLit;varying float vHd;varying float vHn;varying vec3 vBp;\nfloat wax,flm,eye;\n'+q.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
   {vec3 c=diffuseColor.rgb;float L=dot(c,vec3(.2126,.7152,.0722));float teal=step(c.r*2.,c.g)*step(c.r*2.,c.b);float brown=step(c.g*1.5,c.r)*step(c.b,c.g)*step(L,.3);
    vec4 cl=vHd>.5?uHood:uCloak;if(teal>.5&&vHn<.5&&cl.w>.5)diffuseColor.rgb=cl.rgb*(L/.258);
    if(brown>.5&&vHn>.5&&uGlove.w>.5)diffuseColor.rgb=uGlove.rgb*(L/.13);
    eye=vHd*step(.07,vBp.z)*smoothstep(1.46,1.5,vBp.y)*smoothstep(1.7,1.66,vBp.y)*smoothstep(1.75,2.6,c.r/max(c.b,.01))*smoothstep(.04,.15,c.r);
    /* wax: a little darker and warmer than white, so its folds and his face stay readable in bright light */
-   flm=smoothstep(1.765,1.785,vBp.y)*step(length(vBp.xz),.08);wax=smoothstep(.36,.66,L)*(1.-flm);diffuseColor.rgb=mix(diffuseColor.rgb,pow(c,vec3(1.45))*vec3(.45,.415,.365),wax);}`)
+   flm=smoothstep(1.765,1.785,vBp.y)*step(length(vBp.xz),.08);if(flm>.5&&vBp.y>1.785+.14*uLit&&uLit<.99)discard;wax=smoothstep(.36,.66,L)*(1.-flm);diffuseColor.rgb=mix(diffuseColor.rgb,pow(c,vec3(1.45))*vec3(.45,.415,.365),wax);}`)
   .replace('#include <emissivemap_fragment>',`/* the flame shines down into the wax: orange near the top, fading toward the chin */
-  {float nr=exp(-max(0.,1.73-vBp.y)*6.);totalEmissiveRadiance+=diffuseColor.rgb*(.14+.1*wax)+wax*vec3(1.,.47,.2)*nr*.24*(.2+diffuseColor.r*1.6);
-   float fy=clamp((vBp.y-1.78)/.12,0.,1.);totalEmissiveRadiance+=flm*mix(vec3(1.5,.85,.3),vec3(1.25,.34,.04),fy);
+  {float nr=exp(-max(0.,1.73-vBp.y)*6.);totalEmissiveRadiance+=diffuseColor.rgb*(.14+.1*wax)+wax*vec3(1.,.47,.2)*nr*.24*(.2+diffuseColor.r*1.6)*uLit;
+   float fy=clamp((vBp.y-1.78)/.12,0.,1.);totalEmissiveRadiance+=flm*uLit*mix(vec3(1.5,.85,.3),vec3(1.25,.34,.04),fy);
    /* amber eyes, lit from inside */
-   totalEmissiveRadiance+=eye*vec3(1.1,.4,.05);}`)
+   totalEmissiveRadiance+=eye*uLit*vec3(1.1,.4,.05);}`)
   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.78,wax);')};
  try{HERO.cloth=window.CLOTH?.(T,HERO)||null;HERO.cloth?.dress(HERO.skin,'body','hero')}catch(e){console.warn(e);HERO.cloth=null}
  const GE=HERO.gear=heroGear(T,HERO,hero3,{merge,G,flame3,sprite});HERO.f=GE.f;HERO.lan=GE.staff;
