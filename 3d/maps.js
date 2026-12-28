@@ -112,6 +112,7 @@
     /* the zone's scattered columns. n is for the old map size, so it grows with the ground there is to stand on */
     const K = Z.cols || {}, cr = K.r || [20, 34], want = Math.round((K.n ?? 72) * 1.5 * (o.walk / .5)); for (let i = 0, n = 0; i < 9000 && n < want; i++) { const x = rr(110, W - 110), y = rr(110, H - 110), q = cr[0] + r() * (cr[1] - cr[0]), w = M.clear(x, y) - q; if (w < 0 || w > 14 && w < 62) continue; if (M.free(x, y, q, (K.gap || 170) - 40)) { M.solids.push({ x, y, r: q, loose: 1 }); n++; } }
 
+    for (const [x, y] of M.altars) M.solids.push({ x, y, r: 42, hide: true, altar: true });       // the altar itself is stone
     /* ---- can everything be reached, by the player and by the biggest bosses? ---- */
     const blocked = new Uint8Array(g.length); const block = q => { const e = q.r + 17; for (let j = Math.max(0, Math.ceil((q.y - e) / C)); j <= Math.min(NY - 1, Math.floor((q.y + e) / C)); j++) for (let i = Math.max(0, Math.ceil((q.x - e) / C)); i <= Math.min(NX - 1, Math.floor((q.x + e) / C)); i++) if (hyp(i * C - q.x, j * C - q.y) < e) blocked[j * NX + i] = 1; };
     for (const q of M.solids) block(q);
