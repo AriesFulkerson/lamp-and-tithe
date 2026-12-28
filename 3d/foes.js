@@ -17,7 +17,15 @@ function foeKit(T){
  const geo=k=>{if(!geos[k]){const m=M[k],g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(buf(m.pos)),3));g.setAttribute('normal',m.bones?new T.BufferAttribute(new Int16Array(buf(m.nor)),3,true):new T.BufferAttribute(new Float32Array(buf(m.nor)),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(buf(m.uv)),2));g.setIndex(new T.BufferAttribute(new Uint16Array(buf(m.idx)),1));g.computeBoundingBox();geos[k]=g}return geos[k]};
  const stdMat=(k,m)=>{const t=tex(k,m),q=new T.MeshStandardMaterial({map:t,emissiveMap:t,emissive:new T.Color(.16,.16,.16),roughness:.8,metalness:0});rigMaps(T,m,q);return q};
  /* enemies registered by the zone files: k -> {model,h,hover,sway,walk,near,pose} */
- const DEF={};const define=(k,d)=>{DEF[k]=d};
+ const DEF={};const define=(k,d)=>{DEF[k]=d};const define0=(k,d)=>{const m=M[k==='spit'?'spitter':k];if(m&&m.bones)DEF[k]=d};
+ /* the three basic foes with skeletons (3d/models/npc). clip() names the motion, or nothing for the usual walk, run and Punch */
+ const stag=e=>e.broken>2.9?'Stagger':null,jab=(e,o,w,n,T)=>{/* a Wick's blow lasts .25 s in the rules; its motion is played to the end */if(!e.wk)return null;if(e.jab>(w.j0||0)+.01)w.jt=T;w.j0=e.jab||0;w.jt=Math.max(0,(w.jt||0)-o.dt);return w.jt>0?n:null};
+ define0('shade',{h:1.4,hover:.2,walk:2.2,near:26,punch:1.25,sway:'robe',clip:(e,o,w)=>stag(e)||jab(e,o,w,'Punch',.8)});
+ define0('moth',{h:.55,hover:1.1,walk:2.9,min:.8,near:22,punch:1.2,sway:'flap',clip:(e,o,w)=>stag(e)||jab(e,o,w,'Punch',.6)});
+ define0('spit',{h:2.45,walk:1.5,near:-99,sway:'robe',clip:(e,o,w)=>{if(o.br)return stag(e);
+  /* the throat fills for the last .45 s before a shot and the head is flung down exactly when the bolt leaves (Spit: .45 s in) */
+  const A=w.R.act.Spit;let t=-1;if(e.wk){jab(e,o,w,'Spit',.8);if(w.jt>0)t=.45+.8-w.jt}else if(e.cd>1.5&&e.cd<=2.3)t=.45+2.3-e.cd;else if(e.cd<.45&&Math.hypot(o.p.x-e.x,o.p.y-e.y)<330)t=Math.min(.45,.45-e.cd);
+  if(t<0||!A)return w.spd<.25?'Idle':null;A.timeScale=0;w.st0=t;return'Spit'}});
  /* a vertex bend shared by the body and its shadow: uT = time, uF = wing beat */
  const bend=(mat,code,u)=>{mat.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader='uniform float uT;uniform float uF;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+code)};mat.customProgramCacheKey=()=>code;return mat};
  /* robe hem: the lower body drifts like cloth (model units, y -.5 .. .5) */
@@ -91,7 +99,7 @@ function foeKit(T){
     if(e.k==='spit'){const q=clamp01((e.cd-2.05)/.25);w.body.rotation.x=-Math.sin(q*Math.PI)*.25;w.body.scale.set(1+q*.06,1-q*.05,1+q*.06)}}
    return}
   const R=w.R,P=o.p,pd=Math.hypot(P.x-e.x,P.y-e.y);
-  if(w.df){const d=w.df,A=R.act,run=A.Running&&(br||w.spd>w.walk*1.9);if(e.stun>0&&o.S&&e.stun>o.S.t)A[w.cur].timeScale=0;else{if(!br&&A.Punch&&pd<e.r*(e.sz||1)+(P.r||14)+(d.near??30))w.play('Punch',.15);else w.play(run?'Running':'Walking',.25);if(A.Punch)A.Punch.timeScale=d.punch||1.3;A.Walking.timeScale=clamp(w.spd/w.walk,.35,2.2);if(A.Running)A.Running.timeScale=clamp(w.spd/(w.walk*2.4),.6,1.6)}v.position.y=(d.hover||0)+(d.hover?o.bob*.1:0)}
+  if(w.df){const d=w.df,A=R.act,run=A.Running&&(br||w.spd>w.walk*1.9);if(e.stun>0&&o.S&&e.stun>o.S.t)A[w.cur].timeScale=0;else{const cn=d.clip&&d.clip(e,o,w);if(cn&&A[cn]){w.play(cn,cn==='Spit'?.1:.2);if(cn==='Spit')A.Spit.time=w.st0}else if(!br&&A.Punch&&pd<e.r*(e.sz||1)+(P.r||14)+(d.near??30))w.play('Punch',.15);else w.play(run?'Running':'Walking',.25);if(A.Punch)A.Punch.timeScale=d.punch||1.3;A.Walking.timeScale=clamp(w.spd/w.walk,d.min||.35,2.2);if(A.Running)A.Running.timeScale=clamp(w.spd/(w.walk*2.4),.6,1.6)}v.position.y=(d.hover||0)+(d.hover?o.bob*.1:0)}
   else if(e.k==='husk'){if(br)w.play('Running',.2);else if(pd<e.r+(P.r||14)+30)w.play('Punch',.15);else w.play('Walking',.3);
    R.act.Walking.timeScale=clamp(w.spd/1.2,.4,1.6);R.act.Running.timeScale=1.1}
   else if(e.k==='knight'){if(br)w.play('Running',.2);else if(pd<e.r*(e.sz||1)+(P.r||14)+30)w.play('Punch',.15);else w.play('Walking',.3);
