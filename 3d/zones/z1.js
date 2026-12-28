@@ -639,7 +639,7 @@
     const S = G.S, F = S.flags;
     if (S.phase !== 'calm') return; if (F.ty?.k !== key(S)) roll(G);
     const y = F.ty; if (!y.on) return;
-    if (!window.MODELS?.z1tally && !asked) { asked = 1; const s = document.createElement('script'); s.src = 'models/z1/z1tally.js'; s.async = true; document.head.append(s); }
+    if (!window.MODELS?.z1tally && !asked) { asked = 1; const s = document.createElement('script'); s.src = (window.LTM||'models/')+'z1/z1tally.js'; s.async = true; document.head.append(s); }
     if (y.new && S.msgT <= 0) { delete y.new; G.say((y.by ? 'By the ' + y.by.replace(/^the /i, '') : 'Near the ' + y.dir + ' altar') + ', a pen is scratching.', 6); }
     if (!y.done && !S.spots.some(s => s.id === 'tally')) G.spot({ id: 'tally', x: y.x, y: y.y + 30, r: 95, label: 'read his ledger', name: 'The Tallyman', h: 3.1, use: ledger });
     const dx = S.p.x - y.x, dy = S.p.y - y.y - 8, d = Math.hypot(dx, dy); if (d < 52 && d > 0) { S.p.x = y.x + dx / d * 52; S.p.y = y.y + 8 + dy / d * 52; G.push(S.p); }
