@@ -41,7 +41,7 @@ function foeKit(T){
  /* sizes in game units: the stand-ins were about this big */
  /* elites are drawn bigger by the game (e.sz: wick 1.45 and growing, knight 1.15, thief 1.1), so these are their sizes before that */
  /* bosses: model and height before the game's e.sz (Abbot .85, Kiln-Mother .9, Bellringer 1.05, Organist .9); the name decides */
- const BOSS={abbot:4.2,kiln:4,bellringer:4.2,organist:4.6,cantor:4.8},bossOf=x=>{const q=x&&(x.b||x);if(q?.model&&M[q.model])return q.model;const n=((x&&(x.b||x).n)||'').toLowerCase();return Object.keys(BOSS).find(b=>n.includes(b)&&M[b])};
+ const BOSS={abbot:4.2,kiln:4,bellringer:4.6,organist:4.6,cantor:4.8},bossOf=x=>{const q=x&&(x.b||x);if(q?.model&&M[q.model])return q.model;const n=((x&&(x.b||x).n)||'').toLowerCase();return Object.keys(BOSS).find(b=>n.includes(b)&&M[b])};
  const H={shade:1.35,spit:2.3,moth:1.7,husk:2.1,boss:4.4,wick:1.35,knight:2.1,thief:1.6},key={shade:'shade',spit:'spitter',moth:'moth',husk:'husk',boss:'snuffer',wick:'wick',knight:'knight',thief:'thief'};
  /* a small candle flame: a glow card that always faces the camera */
  let flameTex;const flame=()=>{if(!flameTex){const c=document.createElement('canvas');c.width=32;c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(16,40,1,16,36,26);g.addColorStop(0,'rgba(255,250,220,1)');g.addColorStop(.3,'rgba(255,200,100,.9)');g.addColorStop(1,'rgba(255,120,30,0)');x.fillStyle=g;x.fillRect(0,0,32,64);flameTex=new T.CanvasTexture(c)}
@@ -60,7 +60,7 @@ function foeKit(T){
   for(const o of[pole,bell,band,cap]){o.castShadow=true;g.add(o)}g.mats=[brass,wood];return g}
  function make(k,e){const df=DEF[k],bn=k==='boss'?bossOf(e):null,name=bn||key[k]||df?.model,bd=k==='boss'?(e?.b||e):null;if(!name||!M[name])return null;const g=new T.Group(),u=g.u={k,fk:true,paint:[],eyes:new T.Object3D(),mats:[]};
   if(df&&!M[name].bones){const S=still(name,...(df.sway==='robe'?[SWAY]:df.sway==='flap'?[FLAP,FLAPN]:[])),b=new T.Group(),bb=geo(name).boundingBox,s=df.h/(bb.max.y-bb.min.y);S.me.scale.setScalar(s);S.me.position.y=-bb.min.y*s;u.S=S;u.df=df;u.mats.push(S.m);b.add(S.me);g.add(b);u.body=b;return g}
-  if(k==='husk'||k==='boss'||k==='knight'||k==='thief'||df){const R=loadRig(T,M[name],bn?(BOSS[bn]||bd?.h||4.4):df?df.h:H[k]);if(!R.mat.userData.glow){R.mat.emissiveMap=R.mat.map;R.mat.emissive=new T.Color(.16,.16,.16)}u.R=R;u.df=df;u.walk=bn?bd?.walk||1.2:df?.walk||1.2;u.mats.push(R.mat);g.add(R.root);
+  if(k==='husk'||k==='boss'||k==='knight'||k==='thief'||(k==='wick'&&M[name].bones)||df){const R=loadRig(T,M[name],bn?(BOSS[bn]||bd?.h||4.4):df?df.h:H[k]);if(!R.mat.userData.glow){R.mat.emissiveMap=R.mat.map;R.mat.emissive=new T.Color(.16,.16,.16)}u.R=R;u.df=df;u.walk=bn?bd?.walk||1.2:df?.walk||1.2;u.mats.push(R.mat);g.add(R.root);
    if(R.act.Punch_Forward_with_Both_Fists)R.act.Punch=R.act.Punch_Forward_with_Both_Fists;
    /* a hand-made skeleton may leave some motions out */
    {const any=R.clips.Walking||Object.values(R.clips)[0];for(const n of k==='boss'?['Walking','Cast','Kneel']:['Walking'])if(!R.clips[n]){R.clips[n]=any;const c=any.clone();c.name=n;R.act[n]=R.mixer.clipAction(c)}}
@@ -100,11 +100,15 @@ function foeKit(T){
    return}
   const R=w.R,P=o.p,pd=Math.hypot(P.x-e.x,P.y-e.y);
   if(w.df){const d=w.df,A=R.act,run=A.Running&&(br||w.spd>w.walk*1.9);if(e.stun>0&&o.S&&e.stun>o.S.t)A[w.cur].timeScale=0;else{const cn=d.clip&&d.clip(e,o,w);if(cn&&A[cn]){w.play(cn,cn==='Spit'?.1:.2);if(cn==='Spit')A.Spit.time=w.st0}else if(!br&&A.Punch&&pd<e.r*(e.sz||1)+(P.r||14)+(d.near??30))w.play('Punch',.15);else w.play(run?'Running':'Walking',.25);if(A.Punch)A.Punch.timeScale=d.punch||1.3;A.Walking.timeScale=clamp(w.spd/w.walk,d.min||.35,2.2);if(A.Running)A.Running.timeScale=clamp(w.spd/(w.walk*2.4),.6,1.6)}v.position.y=(d.hover||0)+(d.hover?o.bob*.1:0)}
-  else if(e.k==='husk'){if(br)w.play('Running',.2);else if(pd<e.r+(P.r||14)+30)w.play('Punch',.15);else w.play('Walking',.3);
+  else if(e.k==='husk'){if(br)w.play(e.broken>2.9&&R.act.Stagger?'Stagger':'Running',.2);else if(pd<e.r+(P.r||14)+30)w.play('Punch',.15);else w.play('Walking',.3);
    R.act.Walking.timeScale=clamp(w.spd/1.2,.4,1.6);R.act.Running.timeScale=1.1}
   else if(e.k==='knight'){if(br)w.play('Running',.2);else if(pd<e.r*(e.sz||1)+(P.r||14)+30)w.play('Punch',.15);else w.play('Walking',.3);
    R.act.Walking.timeScale=clamp(w.spd/1.1,.4,1.5);R.act.Punch.timeScale=1.3;
    w.crown.forEach((f,i)=>{const q=.85+.25*Math.sin(o.t*13+i*2.1)+.1*Math.sin(o.t*29+i);f.scale.y=f.scale.x*1.7*q;f.material.opacity=br?.3:1})}
+  else if(e.k==='wick'){/* hangs just over the floor. Drinks at a lamp, bites at you, sags over its belly when broken. What it drank swells the belly */
+   const ate=(e.eat||0)>(w.ate??(e.eat||0))+1e-4;w.ate=e.eat||0;w.gulp=ate?.35:Math.max(0,(w.gulp||0)-dt);
+   if(br)w.play('Kneel',.18,true);else if(w.gulp>0)w.play('Drink',.25);else if(pd<e.r+(P.r||14)+26)w.play('Punch',.15);else w.play('Walking',.3);
+   R.act.Walking.timeScale=clamp(w.spd/1.6,.6,1.7);v.position.y=br?0:.1+o.bob*.03;w.full=(w.full||0)+(Math.min(1,(e.eat||0)/40)-(w.full||0))*Math.min(1,dt*3)}
   else if(e.k==='thief'){const sl=w.spd<1.1&&R.act.Walking;/* slow: he sneaks */w.play(sl?'Walking':'Running',.2);if(sl)R.act.Walking.timeScale=clamp(w.spd/.34,.5,2);else R.act.Running.timeScale=clamp(w.spd/3.2,.6,1.5)}
   else{/* boss: weights move toward the state's mix; Cast and Kneel restart when their state begins */
    /* attacks (game's e.atk / e.ch): the slam's hands reach the floor (1.8 s into its motion) exactly when the wind-up ends,
@@ -124,7 +128,9 @@ function foeKit(T){
    /* stride check: this walk covers about 1.2 game units a second at full speed */
    R.act.Walking.timeScale=R.act.WalkLegs.timeScale=clamp(w.spd/(w.walk||1.2),.3,1.6)}
   /* take back last frame's flinch: the mixer only rewrites a bone when its motion changes */if(w.fqOn){R.bone.Spine.quaternion.copy(w.fq);w.fqOn=0}
-  R.mixer.update(dt);if(w.df?.pose)try{w.df.pose(v,e,o,w)}catch(x){if(!w.df.bad){w.df.bad=1;console.error('pose error',x)}}if(w.bpose)try{w.bpose(v,e,o,w)}catch(x){if(!w.bpose.bad){w.bpose.bad=1;console.error('pose error',x)}}
+  R.mixer.update(dt);if(e.k==='wick'&&R.bone.Belly){const B=R.bone,T1=R.act.Drink,q=w.cur==='Drink'?T1.time/T1.getClip().duration*18.85:0,g=(d,a)=>w.cur==='Drink'?1+a*Math.max(0,Math.sin(q-d))**2:1;
+   w.sw=(w.sw||0)+((w.cur==='Drink'?1:0)-(w.sw||0))*Math.min(1,dt*6);const n=g(1.1,.3*w.sw);B.Neck2.scale.set(n,n,1);B.Maw.scale.set(1/n,1/n,1);const f=(1+.16*(w.full||0))*g(2.6,.06*w.sw)*(1+.012*Math.sin((o.t||0)*2.2+(e.ph||0)*.01));B.Belly.scale.setScalar(f);
+   if(w.belly){v.updateMatrixWorld(true);B.Belly.getWorldPosition(w.belly.position);v.worldToLocal(w.belly.position);w.belly.position.z+=.36}}if(w.df?.pose)try{w.df.pose(v,e,o,w)}catch(x){if(!w.df.bad){w.df.bad=1;console.error('pose error',x)}}if(w.bpose)try{w.bpose(v,e,o,w)}catch(x){if(!w.bpose.bad){w.bpose.bad=1;console.error('pose error',x)}}
   /* the thief runs with the stolen lamp (the game's w.carry) hanging from its right hand */
   if(w.hand&&w.carry){v.updateMatrixWorld(true);R.bone.RightHand.getWorldPosition(w.hand);v.worldToLocal(w.hand);
    if(w.carry!==w.top?.c){w.carry.rotation.set(0,0,0);w.carry.position.set(0,0,0);v.updateMatrixWorld(true);const b=new T.Box3().setFromObject(w.carry);w.top={c:w.carry,h:(b.max.y-v.getWorldPosition(new T.Vector3()).y)/v.scale.y}}

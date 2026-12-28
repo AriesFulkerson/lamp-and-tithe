@@ -27,7 +27,7 @@ const RIM={actor:1,held:.55,prop:.22,ground:0,none:.45};
 
 /* metal by picture color: [gray steel, gold and brass, copper and rust, dark bronze trim, everything that is not black]. Models not named have none */
 const MET=(o=>{const m={};for(const k in o)for(const n of k.split(' '))m[n]=o[k];return m})({
- knight:[0,.3,0,.9,0],'thief organist bellringer':[.7,.8,0,0,0],snuffer:[.8,.9,.5,0,0],'cantor abbot z2font z1bearer z7first z7flame z7ledger z6standard z3price z3hawker':[0,.9,0,0,0],kiln:[.5,.9,0,0,0],
+ knight:[0,.3,0,.9,0],thief:[.7,.8,0,0,0],'organist bellringer':[0,.8,0,0,0],snuffer:[.8,.9,.5,0,0],'cantor abbot z2font z1bearer z7first z7flame z7ledger z6standard z3price z3hawker':[0,.9,0,0,0],kiln:[.5,.9,0,0,0],
  'z2bell z2lantern z2pipes z7lan':[0,0,0,0,.85],'z1censer z6helm z6sword':[1,1,.3,0,0],'z5chains z5hand':[0,0,0,0,.95],'z5anvil z5cage z5grate z5nails z5ingots z5crucible':[1,1,.95,0,0],'z5wall z5pillar':[.75,.9,.85,0,0],
  'z5warden z5king z5bellows':[1,.95,.75,0,0],'z5smith z5chained z5penitent':[.9,.8,.4,0,0],'z6soldier z6general z6bearer z6banner':[.95,.95,0,0,0],'z6post z6stakes z6wall z6heap':[.8,.7,0,0,0],'z3chandler z3rack z3vat':[.8,.8,.5,0,0],
  staff_ash:[0,.55,0,0,0],staff_ember:[1,.9,0,0,0],staff_pyre:[0,1,0,0,0],chest:[0,1,0,0,0],'vael korr':[0,1,0,0,.75],ysme:[0,0,0,0,.9],hero:[0,.8,0,0,0],outfit_kiln:[1,.8,.9,.5,0],
@@ -208,6 +208,8 @@ uniform sampler2D sfCk;
 #if defined(STANDARD) || defined(LAMBERT)
  #ifndef SF_GROUND
  if(sfRim.x>0.){vec3 rn=normalize(mix(geometryNormal,normal,.4));float rf=1.-saturate(dot(geometry.viewDir,rn));rf=smoothstep(.3,.95,rf);rf*=rf;
+  /* thin hems store directions that point sideways: no edge light where the real face looks at the camera */
+  {vec3 fn=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));rf*=1.-.85*smoothstep(.3,.75,abs(dot(geometry.viewDir,fn)));}
  vec3 rl=sfHeroP+vViewPosition;float rd=length(rl);
  reflectedLight.indirectDiffuse+=rf*sfRim.x*(diffuseColor.rgb*.8+.12)*(sfMoonC*(.22+.78*smoothstep(-.25,.75,dot(rn,sfMoonD)))+sfHeroC*smoothstep(-.1,.8,dot(rn,rl/rd))*smoothstep(8.5,2.,rd)*smoothstep(1.6,2.6,rd));}
  #endif
