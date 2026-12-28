@@ -105,7 +105,7 @@ function foeKit(T){
   else if(e.k==='knight'){if(br)w.play('Running',.2);else if(pd<e.r*(e.sz||1)+(P.r||14)+30)w.play('Punch',.15);else w.play('Walking',.3);
    R.act.Walking.timeScale=clamp(w.spd/1.1,.4,1.5);R.act.Punch.timeScale=1.3;
    w.crown.forEach((f,i)=>{const q=.85+.25*Math.sin(o.t*13+i*2.1)+.1*Math.sin(o.t*29+i);f.scale.y=f.scale.x*1.7*q;f.material.opacity=br?.3:1})}
-  else if(e.k==='thief'){w.play('Running',.2);R.act.Running.timeScale=clamp(w.spd/3.2,.6,1.5)}
+  else if(e.k==='thief'){const sl=w.spd<1.1&&R.act.Walking;/* slow: he sneaks */w.play(sl?'Walking':'Running',.2);if(sl)R.act.Walking.timeScale=clamp(w.spd/.34,.5,2);else R.act.Running.timeScale=clamp(w.spd/3.2,.6,1.5)}
   else{/* boss: weights move toward the state's mix; Cast and Kneel restart when their state begins */
    /* attacks (game's e.atk / e.ch): the slam's hands reach the floor (1.8 s into its motion) exactly when the wind-up ends,
       then it stays down 0.7 s; the charge crouches head-down slowly, then runs; fury (e.p2) roars once, arms thrown up */
@@ -128,7 +128,7 @@ function foeKit(T){
   /* the thief runs with the stolen lamp (the game's w.carry) hanging from its right hand */
   if(w.hand&&w.carry){v.updateMatrixWorld(true);R.bone.RightHand.getWorldPosition(w.hand);v.worldToLocal(w.hand);
    if(w.carry!==w.top?.c){w.carry.rotation.set(0,0,0);w.carry.position.set(0,0,0);v.updateMatrixWorld(true);const b=new T.Box3().setFromObject(w.carry);w.top={c:w.carry,h:(b.max.y-v.getWorldPosition(new T.Vector3()).y)/v.scale.y}}
-   w.carry.position.set(w.hand.x,w.hand.y-w.top.h*.92,w.hand.z+.05);w.carry.rotation.set(0,0,Math.sin(o.t*9)*.15)}
+   w.carry.position.set(w.hand.x,Math.max(.04,w.hand.y-w.top.h*.92),w.hand.z+.05);w.carry.rotation.set(0,0,Math.sin(o.t*9)*.15)}
   
   /* the staff stays upright in the right hand: leaning forward a little, more while casting or kneeling */
   if(w.st&&w.boss==='snuffer'){v.updateMatrixWorld(true);R.bone.RightHand.getWorldPosition(w.hand);R.bone.RightForeArm.getWorldPosition(w.arm);v.worldToLocal(w.hand);v.worldToLocal(w.arm);const fw=w.hand.clone().sub(w.arm),L=fw.length()||1;
