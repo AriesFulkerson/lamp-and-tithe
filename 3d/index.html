@@ -470,7 +470,7 @@ function spawn(k,at,mark,b){
  const hp=K.hp*(k==='boss'?1:(1+lv()*.1)*deep()*grow(.08));
  const e={k,x,y,r:K.r,hp,max:hp,cd:rnd(.5,1.5),broken:0,born:0,hit:0,ph:rnd(0,9),sum:6,sz:ESC[k]||1,fa:0,mark:mark||null};
  if(k==='knight')e.shield=true;if(K.elite)e.el=1;
- if(b){e.b=b;e.hp=e.max=b.hp*(S.zone<2?1.25:1.1)*(1+S.zone*.3+(S.cyc||0)*.8)*grow(.015);e.acd=3;e.sz=b.sz||1;e.r=K.r*e.sz;e.sum=b.every||8;if(b.li!=null){e.lair=b.li;e.home={x:at.x,y:at.y};e.x=at.x;e.y=at.y}}
+ if(b){e.b=b;/* in the first two zones your strength climbs fastest, so their bosses climb with the nights too */e.hp=e.max=b.hp*(S.zone<1?1.4:S.zone<2?1.25:1.1)*(1+S.zone*.3+(S.cyc||0)*.8)*grow(S.cyc?.015:[.14,.1][S.zone]||.015);e.acd=3;e.sz=b.sz||1;e.r=K.r*e.sz;e.sum=b.every||8;if(b.li!=null){e.lair=b.li;e.home={x:at.x,y:at.y};e.x=at.x;e.y=at.y}}
  if(mark){e.hp=e.max=hp*1.5;e.fd=0}
  S.en.push(e);
  if(mark==='bound'){const o={...e,x:clamp(x+rnd(-50,50),40,WW-40),y:clamp(y+rnd(-50,50),40,WH-40),ph:rnd(0,9)};push(o);e.mate=o;o.mate=e;S.en.push(o)}
@@ -487,7 +487,7 @@ function give(id){const it=ITEMS[id];if(!it||S.inv.includes(id))return;S.inv.pus
  setTimeout(()=>say('You found the '+it.n+' ('+SLOT[it.slot]+', '+SETS[it.set][0]+' set). '+(on?'You put it on.':'Change gear from the pause menu.'),6),S.msgT>0?2600:0)}
 /* boss attacks. e.atk = {k:'slam'|'charge', t: wind-up left}; e.ch > 0 while charging. Returns true while it is busy attacking. */
 function bossAtk(e,dt,sp){const p=S.p,B=e.b||ZONES[0].boss,pd=D(e,p),home=e.home;if(home&&Math.hypot(p.x-home.x,p.y-home.y)>760){e.atk=null;e.ch=0;return false}
- if(!e.p2&&e.hp<e.max*.6){e.p2=1;say((B.n||'The Snuffer')+' rises in fury.',4);shake=.5;buzz(400,.9,.7);snd(60,1,'sawtooth',.09,40);ring(e.x,e.y,200,'#ff5a3a');e.acd=1;if(B.phase2)LTZ.run(B.phase2,e)}
+ if(!e.p2&&e.hp<e.max*.6){e.p2=1;say((B.n||'The Snuffer')+' rises in fury.',4);shake=.5;buzz(400,.9,.7);snd(60,1,'sawtooth',.09,40);ring(e.x,e.y,200,'#ff5a3a');e.acd=2.4;e.sum=Math.min(e.sum,1.3);/* it answers at once with a roar and a burst of fire; no crouching wind-up right here, which read as giving up */if(B.phase2)LTZ.run(B.phase2,e)}
  const dmg=KINDS.boss.dmg*(1+lv()*.07);
  if(e.ch>0){e.ch-=dt;const v=560*(e.p2?1.15:1);e.x=clamp(e.x+Math.cos(e.ca)*v*dt,40,WW-40);e.y=clamp(e.y+Math.sin(e.ca)*v*dt,40,WH-40);if(Math.random()<.5)fx(e.x,e.y,'#cdb5ac',2,60);
   if(MP.pushOut(e,e.r*.75)&&!MP.sees(e.x,e.y,e.x+Math.cos(e.ca)*30,e.y+Math.sin(e.ca)*30,e.r*.6)){e.ch=0;shake=.35;fx(e.x,e.y,'#cdb5ac',16,160);snd(90,.3,'square',.05,50)}
@@ -796,7 +796,7 @@ function step(dt,inp){
   else if(e.k!=='spit'&&!(e.roam&&!e.agro)&&!(e.k==='thief'&&e.lamp)){let bd=1e9;for(const l of S.lamps)if(l.g===2){const d=D(l,e);if(d<glow(l)*.85&&d<bd&&D(e,p)>e.r+p.r+20){bd=d;tl=l}}if(tl){tx=tl.x;ty=tl.y}}
   if(e.roam&&!e.agro){if(D(e,p)<380&&(D(e,p)<150||MP.sees(e.x,e.y,p.x,p.y,2))||e.hit>0)e.agro=1;else{e.wt=(e.wt||0)-dt;if(e.wt<=0){e.wt=rnd(2,5);e.wx=e.home.x+rnd(-160,160);e.wy=e.home.y+rnd(-160,160)}tx=e.wx??e.x;ty=e.wy??e.y;sp*=.35;tl=null}}
   /* a lair boss gives up past 760 px from home, and only turns back once you are well inside again */
-  const gone=e.ret;e.ret=0;if(e.lair!=null&&Math.hypot(p.x-e.home.x,p.y-e.home.y)>(gone?580:760)){e.ret=1;tx=e.home.x;ty=e.home.y;e.hp=Math.min(e.max,e.hp+e.max*.04*dt);if(D(e,e.home)<e.r+p.r+12){e.gone=true;S.lairSt[e.lair].awake=0;say(e.b.n+' goes back to its lair.');continue}}
+  /* a boss never leaves a fight: it only goes home once you have been far away from it for a while */const gone=e.ret;e.ret=0;e.far=e.lair!=null&&D(e,p)>(gone?700:950)?(e.far||0)+dt:0;if(e.far>(gone?0:5)&&e.hit<=0){e.ret=1;tx=e.home.x;ty=e.home.y;e.hp=Math.min(e.max,e.hp+e.max*.04*dt);if(D(e,e.home)<e.r+p.r+12){e.gone=true;S.lairSt[e.lair].awake=0;say(e.b.n+' goes back to its lair.');continue}}
   if(e.k==='thief'&&e.lamp){e.esc+=dt;const a=Math.atan2(e.y-p.y,e.x-p.x)+Math.sin(e.ph*.4)*.5;tx=e.x+Math.cos(a)*200;ty=e.y+Math.sin(a)*200;sp*=1.03;
    if(e.esc>14&&(e.x<60||e.x>WW-60||e.y<60||e.y>WH-60)||e.esc>20){e.gone=true;say('The thief got away with your '+GODS[e.lamp.g].n+' Wick.',4);snd(150,.6,'sawtooth',.05,60);fx(e.x,e.y,'#8a7a9a',20,120);e.lamp=null;continue}}
   /* walls in the way: walk around them. rt = on the way round, so not yet at the target */
@@ -1159,7 +1159,7 @@ function hud(){if((miniT-=1)<=0){miniT=10;mini()}const p=S.p,full=base(),m=maxL(
  {const tl=nearChest()?'Open':nearSpot()?'Use':nearAlt()>=0?'Rest':'Give light';if($('tTithe').textContent!==tl)$('tTithe').textContent=tl;const sv=S.lamps.length?'':'hidden';if($('tSnuff').style.visibility!==sv)$('tSnuff').style.visibility=sv;const w=TE.on&&(TE.step==='move'||TE.step==='fight');$('flames').classList.toggle('wait',w);$('tTithe').classList.toggle('wait',TE.on&&TE.step!=='rest');$('tFlare').classList.toggle('wait',TE.on||S.flare<100)}
  {const f=Math.floor(S.flare)+'%';if($('flFill').style.width!==f){$('flFill').style.width=f;$('flBar').classList.toggle('full',S.flare>=100);$('flTxt').textContent=S.flare>=100?(dev==='pad'?'D-pad up':dev==='touch'?'ready':'Q'):''}const o=S.phase==='night'&&S.omen?OMENS[S.omen][0]:'';if($('omenT').textContent!==o)$('omenT').textContent=o}
  {const n=S.freed||0,h=!S.lamps.length&&!n;$('schBox').hidden=h;if(!h){$('schFill').style.width=(freeLv()>=15?100:n%FREE/FREE*100)+'%';$('schTxt').textContent=S.lamps.length+' of '+cap()+(S.kcd>0?(innerWidth<640?' ('+Math.ceil(S.kcd)+' s)':', flame back in '+Math.ceil(S.kcd)):quarrel()>0&&innerWidth>=640?', quarreling':'')}}
- const b=S.en.find(e=>e.k==='boss');$('bossBox').hidden=!b;if(b){$('bossFill').style.width=b.hp/b.max*100+'%';$('bossBox').querySelector('span').textContent=b.b?.n||'The Snuffer'}
+ const b=S.en.find(e=>e.k==='boss');$('bossBox').hidden=!b;if(b){$('bossFill').style.width=(b.broken?0:b.hp/b.max*100)+'%';$('bossBox').querySelector('span').textContent=(b.b?.n||'The Snuffer')+(b.broken?' is beaten':'')}
  xpShow();
  {const h=!(S.cur[0]+S.cur[1]+S.cur[2])&&!Object.keys(S.buy).length;if($('curBox').hidden!==h)$('curBox').hidden=h}$('night').textContent=ZONES[S.zone].short+', '+(S.phase==='calm'?'before night ':'night ')+Math.min(S.night,NIGHTS)+' of '+NIGHTS;
  {const a=nearSpot()?-1:nearAlt(),h=a>=0&&(S.msgT<=0||S.altM&&S.msg===S.altM)&&!TE.on?(dev==='pad'?'Press '+(pb().lb||'LB')+' to rest at the altar':dev==='touch'?'Tap Rest to rest at the altar':'Press F to rest at the altar'):'';if(h){S.msg=S.altM=h;S.msgT=.3}}const n=S.en.filter(e=>!e.roam).length+S.queue.length;$('left').textContent=TE.on?'Practice. The night waits':S.phase==='calm'?'Night '+Math.min(S.night,NIGHTS)+' falls in '+Math.floor(Math.max(0,S.dusk)/60)+':'+String(Math.floor(Math.max(0,S.dusk)%60)).padStart(2,'0'):S.clear&&!n?'Night clear':n+(n===1?' enemy left':' enemies left');
