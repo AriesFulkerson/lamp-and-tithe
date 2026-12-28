@@ -8,12 +8,12 @@ function heroBody({T,U,TAU,G,hero3,flame3,sprite,mesh,merge,paint,clamp,turn,cal
 const HERO=window.MODELS?.hero&&window.loadRig?loadRig(T,MODELS.hero,1.75):null;
 if(!HERO)return null;{hero3.clear();hero3.add(HERO.root);hero3.u={d:0};
  /* gear dyes: the teal hood (head bones), the teal robe (everything else) and the bare hands (hand bones) can each be recolored. w = 0 keeps the model's own color */
- const dye=HERO.dye={uHood:{value:new T.Vector4(0,0,0,0)},uCloak:{value:new T.Vector4(0,0,0,0)},uGlove:{value:new T.Vector4(0,0,0,0)},/* the flame on his head: 0 is out, 1 is lit (the opening film lights it) */uLit:{value:1}}/* w starts at 0: no dye until gear asks for one */,ix=n=>HERO.bones.findIndex(b=>b.name===n);
+ const dye=HERO.dye={uHood:{value:new T.Vector4(0,0,0,0)},uCloak:{value:new T.Vector4(0,0,0,0)},uGlove:{value:new T.Vector4(0,0,0,0)},/* the flame on his head: 0 is out, 1 is lit (the opening film lights it) */uLit:{value:1},/* and his eyes, which open a moment after it */uEye:{value:1}}/* w starts at 0: no dye until gear asks for one */,ix=n=>HERO.bones.findIndex(b=>b.name===n);
  const headB=['Neck','Head','HeadTop_End','headfront'].map(ix).filter(i=>i>=0),handB=HERO.bones.map((b,i)=>/Hand/.test(b.name)?i:-1).filter(i=>i>=0);
  const has=(v,L)=>'('+L.map(i=>v+'=='+i+'.').join('||')+'?1.:0.)',wsum=L=>[0,1,2,3].map(k=>'skinWeight['+k+']*'+has('skinIndex['+k+']',L)).join('+');
  HERO.mat.onBeforeCompile=q=>{Object.assign(q.uniforms,dye);
   q.vertexShader='varying float vHd;varying float vHn;varying vec3 vBp;\n'+q.vertexShader.replace('#include <skinning_vertex>','#include <skinning_vertex>\nvBp=position;vHd='+wsum(headB)+';vHn='+wsum(handB)+';');
-  q.fragmentShader='uniform vec4 uHood;uniform vec4 uCloak;uniform vec4 uGlove;uniform float uLit;varying float vHd;varying float vHn;varying vec3 vBp;\nfloat wax,flm,eye;\n'+q.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  q.fragmentShader='uniform vec4 uHood;uniform vec4 uCloak;uniform vec4 uGlove;uniform float uLit;uniform float uEye;varying float vHd;varying float vHn;varying vec3 vBp;\nfloat wax,flm,eye;\n'+q.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
   {vec3 c=diffuseColor.rgb;float L=dot(c,vec3(.2126,.7152,.0722));float teal=step(c.r*2.,c.g)*step(c.r*2.,c.b);float brown=step(c.g*1.5,c.r)*step(c.b,c.g)*step(L,.3);
    vec4 cl=vHd>.5?uHood:uCloak;if(teal>.5&&vHn<.5&&cl.w>.5)diffuseColor.rgb=cl.rgb*(L/.258);
    if(brown>.5&&vHn>.5&&uGlove.w>.5)diffuseColor.rgb=uGlove.rgb*(L/.13);
@@ -24,7 +24,7 @@ if(!HERO)return null;{hero3.clear();hero3.add(HERO.root);hero3.u={d:0};
   {float nr=exp(-max(0.,1.73-vBp.y)*6.);totalEmissiveRadiance+=diffuseColor.rgb*(.14+.1*wax)+wax*vec3(1.,.47,.2)*nr*.24*(.2+diffuseColor.r*1.6)*uLit;
    float fy=clamp((vBp.y-1.78)/.12,0.,1.);totalEmissiveRadiance+=flm*uLit*mix(vec3(1.5,.85,.3),vec3(1.25,.34,.04),fy);
    /* amber eyes, lit from inside */
-   totalEmissiveRadiance+=eye*uLit*vec3(1.1,.4,.05);}`)
+   totalEmissiveRadiance+=eye*uEye*vec3(1.1,.4,.05);}`)
   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.78,wax);')};
  try{HERO.cloth=window.CLOTH?.(T,HERO)||null;HERO.cloth?.dress(HERO.skin,'body','hero')}catch(e){console.warn(e);HERO.cloth=null}
  const GE=HERO.gear=heroGear(T,HERO,hero3,{merge,G,flame3,sprite});HERO.f=GE.f;HERO.lan=GE.staff;
@@ -52,7 +52,7 @@ function heroPose(p,dt,t,fl,dead,k){const{S,mode}=now(),H=HERO,A=H.act,ease=1-Ma
   point3(b.RightArm,-.3,-1+f*.55,.22+f*.7,H.hold*.95);point3(b.RightForeArm,-.06,-.12+f*.35+sway,1,H.hold*.95);
   point3(b.LeftArm,.3,-1,.22,H.hold*.9);point3(b.LeftForeArm,K.fore[0],K.fore[1],K.fore[2],H.hold*.9)}
  /* the hands keep some hold on the staff and book through a dash, a cast or a flinch, so the props don't flail */
- H.gear.pose(st==='Dead'?H.hold:Math.max(H.hold,st==='Roll_Dodge_1'?.45:.65),H.hold>.01?clamp(p.cd/.2,0,1):0);const fq=.3*(H.gear.fs||1);H.f.scale.set(fq,fq*fl(1)*1.1,fq);
+ if(H.over)H.over(hero3,st);/* the opening film moves him itself */else H.gear.pose(st==='Dead'?H.hold:Math.max(H.hold,st==='Roll_Dodge_1'?.45:.65),H.hold>.01?clamp(p.cd/.2,0,1):0);const fq=.3*(H.gear.fs||1);H.f.scale.set(fq,fq*fl(1)*1.1,fq);
  if(H.cloth){hero3.updateMatrixWorld(true);H.cloth.wear(...(H.gear.cloth||[H.skin,null]));H.cloth.step(dt,calm)}}
 heroPose.H=HERO;return heroPose}
 /* the book of names: worn red leather with a gold sun pressed into it, a round ribbed spine, uneven pages, corner guards and a clasp */
@@ -102,27 +102,27 @@ function heroGear(T,H,hero3,{merge,G,flame3,sprite}){
  function aim(sd,a,Z,w,keepY){if(w<.01)return;const k=keepY?by:bx;k.copy(a).normalize();bz.copy(Z).addScaledVector(k,-Z.dot(k)).normalize();if(keepY)bx.crossVectors(by,bz);else by.crossVectors(bz,bx);
   hero3.getWorldQuaternion(qh);qa.setFromRotationMatrix(M.makeBasis(bx,by,bz)).premultiply(qh).multiply(grip[sd].inv);const h=bone[sd+'Hand'];h.parent.getWorldQuaternion(qb).invert();h.quaternion.slerp(qb.multiply(qa),w);h.updateMatrixWorld(true)}
  const sa=V(),sz=V();
- function pose(hold,f){curl('Right',K.curlR,K.thumbR);curl('Left',K.curlL,K.thumbL);
-  aim('Right',sa.set(-.12,1,.12+f*1.1),sz.set(1,0,.35),hold);aim('Left',sa.fromArray(K.bookY),sz.fromArray(K.bookZ),hold*.9,true);
+ function pose(hold,f,palm){curl('Right',K.curlR,K.thumbR);curl('Left',K.curlL,K.thumbL);
+  aim('Right',sa.set(-.12,1,.12+f*1.1),palm?sz.fromArray(palm):sz.set(1,0,.35),hold);aim('Left',sa.fromArray(K.bookY),sz.fromArray(K.bookZ),hold*.9,true);
   staff.position.copy(grip.Right.hole).add(sa.fromArray(K.staff));staff.quaternion.setFromUnitVectors(xa,tilt(K.staffTilt));bookH.position.copy(grip.Left.hole).add(sa.fromArray(K.book));bookH.quaternion.setFromUnitVectors(xa,tilt(K.bookTilt))}
  /* a tilt [toward z, toward y] in degrees turns the grip's x axis */
  function tilt([a,b]){a*=Math.PI/180;b*=Math.PI/180;return sz.set(Math.cos(a)*Math.cos(b),Math.sin(b),Math.sin(a)*Math.cos(b))}
 
  /* ---- lantern looks: HERO.gear.set(tier, god). tier 0 Ash (plain), 1 Ember, 2 Pyre; god -1 none, 0 Vael, 1 Ysme, 2 Korr.
     The staff itself is the Meshy model for the tier; the god you pleased most colors its flame and light (Vael ember red, Ysme pale blue, Korr gold). */
- if(gl.material)gl.material=gl.material.clone();let lk='',cur=[0,-1];const api={staff,book,f,pl,grip,pose,set,kit,fs:1},SM={};
+ if(gl.material)gl.material=gl.material.clone();let lk='',cur=[0,-1];const api={/* the lantern's glass: middle, half height, -, how lit */glass:{value:new T.Vector4(.65,.13,0,0)},K,staff,book,f,pl,grip,pose,set,kit,fs:1},SM={};
  /* one mesh per Meshy staff, made the first time its tier is shown */
  function staffMesh(id){if(SM[id])return SM[id];const m=window.MODELS?.[id];if(!m)return null;const buf=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0)).buffer,g=new T.BufferGeometry();
   g.setAttribute('position',new T.BufferAttribute(new Float32Array(buf(m.pos)),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(buf(m.nor)),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(buf(m.uv)),2));g.setIndex(new T.BufferAttribute(new Uint16Array(buf(m.idx)),1));
   const tx=new T.TextureLoader().load(m.map);tx.encoding=T.sRGBEncoding;tx.flipY=false;tx.anisotropy=8;
-  const sm=new T.MeshStandardMaterial({map:tx,roughness:.55,metalness:.15});sm.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*(.16+smoothstep(.55,.85,dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)))*.9);')};/* the candle and lit glass glow */
+  const sm=new T.MeshStandardMaterial({map:tx,roughness:.55,metalness:.15});sm.onBeforeCompile=q=>{q.uniforms.uGlass=api.glass;q.vertexShader='varying vec3 vSp;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSp=position;');q.fragmentShader='uniform vec4 uGlass;varying vec3 vSp;\n'+q.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*(.16+smoothstep(.55,.85,dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)))*.9);\n{/* lit glass: the pale, colorless part of the lantern (the opening film turns it up) */vec3 c=diffuseColor.rgb;float hi=max(c.r,max(c.g,c.b)),gls=(1.-smoothstep(.3,.62,(hi-min(c.r,min(c.g,c.b)))/max(hi,.01)))*smoothstep(.02,.09,hi)*(1.-smoothstep(uGlass.y*.7,uGlass.y,abs(vSp.y-uGlass.x)));totalEmissiveRadiance+=uGlass.w*gls*vec3(1.5,.72,.2)*(.55+.9*(1.-smoothstep(0.,uGlass.y,abs(vSp.y-uGlass.x+.02))));}')};/* the candle and lit glass glow */
   const o=new T.Mesh(g,sm);o.castShadow=o.receiveShadow=true;return SM[id]=o}
  window.STAFFS_READY?.then(()=>{lk='';set(cur[0],cur[1])});
  const FL=['#ffc46a','#ff7a3a','#cdeeff','#ffe066'];
  function set(t,g){t=Math.max(0,Math.min(2,t|0));g=g==null||g<0?-1:g|0;const k=t+','+g;if(k===lk)return;lk=k;
   const fc=FL[g+1];
   f.outer?.material.color.set(fc);gl.material?.color?.set(fc);pl.color.set(fc);cur=[t,g];
-  const st=K.tiers[t],sm=staffMesh(st.m),L=(st.lan-st.grip)*st.k,d=st.lw*st.k/.1;poleG.clear();if(sm){sm.scale.setScalar(st.k);sm.position.y=-st.grip*st.k;poleG.add(sm)}
+  const st=K.tiers[t],sm=staffMesh(st.m),L=(st.lan-st.grip)*st.k,d=st.lw*st.k/.1;poleG.clear();if(sm){sm.scale.setScalar(st.k);sm.position.y=-st.grip*st.k;poleG.add(sm)}api.glass.value.x=st.lan;
   f.position.y=L-.06*d;gl.position.y=pl.position.y=L;
   api.fs=[1,1.25,1.5][t];pl.intensity=[1.5,1.8,2.1][t];pl.distance=[4,4.6,5.2][t];
 }
@@ -204,7 +204,7 @@ function heroGear(T,H,hero3,{merge,G,flame3,sprite}){
  const boots=[];for(const sd of['Left','Right']){const e=sd==='Left'?1:-1,sk=H.skin.skeleton,x=e*.21,on=(b,parts)=>{const i=sk.bones.findIndex(q=>q.name===sd+b);if(i<0)return;const m=P(parts);m.geometry.applyMatrix4(sk.boneInverses[i]);sk.bones[i].add(m);boots.push(m)};
   on('Leg',[[new T.CylinderGeometry(.085,.066,.34,14),'#2a1d18',[x,.29,.03]],[new T.CylinderGeometry(.096,.086,.07,14),'#4a2a1c',[x,.45,.03]],[new T.TorusGeometry(.078,.011,6,18),'#7a4a28',[x,.27,.03],[Math.PI/2,0,0]]]);
   on('Foot',[[new T.SphereGeometry(.078,16,12),'#2e201a',[x,.1,.03],[0,0,0],[.95,1.15,1.05]],[new T.SphereGeometry(.082,18,12),'#38261d',[x,.062,.15],[0,0,0],[.92,.72,1.5]],[new T.SphereGeometry(.086,18,10),'#120c0a',[x,.022,.11],[0,0,0],[.95,.26,1.85]],[new T.TorusGeometry(.066,.012,6,16),'#7a4a28',[x,.105,.1],[.75,0,0]]])}
- api.piece=piece;
+ api.piece=piece;api.boots=boots;
  /* builds the two shaders every piece uses (with and without glowing parts) before the first one is found, so putting it on never stalls. on=false hides the stand-ins; they are kept so the shaders stay built */
  let wm=null;api.warmPieces=on=>{if(!wm){const c=document.createElement('canvas');c.width=c.height=1;const tx=s=>{const t=new T.CanvasTexture(c);t.flipY=false;if(s)t.encoding=T.sRGBEncoding;return t},g=new T.BufferGeometry(),hg=H.skin.geometry;for(const k in hg.attributes)g.setAttribute(k,hg.attributes[k]);g.setIndex([0,1,2]);
    wm=[0,1].map(e=>{const mt=new T.MeshStandardMaterial({map:tx(1),normalMap:tx(),roughness:.75,metalness:0,side:T.DoubleSide});if(e){mt.emissiveMap=tx(1);mt.emissive.setRGB(1,1,1)}mt.onBeforeCompile=pieceFx;H.cloth?.cloth(mt,'piece');const o=new T.SkinnedMesh(g,mt);o.bind(H.skin.skeleton,H.skin.bindMatrix.clone());o.frustumCulled=false;o.castShadow=o.receiveShadow=true;H.skin.parent.add(o);return o})}

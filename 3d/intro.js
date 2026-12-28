@@ -6,7 +6,7 @@ window.INTRO=g=>{
 const{T,U,scene3,eye,R3,hero3,calm,lite}=g,TAU=Math.PI*2,$=i=>document.getElementById(i),cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),ss=(a,b,v)=>{v=cl((v-a)/(b-a));return v*v*(3-2*v)},mix=(a,b,k)=>a+(b-a)*k,V=(...a)=>new T.Vector3(...a);
 const GC=['#ff5a3a','#a9e2ff','#ffd23e'],F={on:false,dead:false,fx:0,fz:0};
 /* when each part begins, in seconds */
-const AT={sun:0,near:8.2,brk:11.6,vael:18.6,ysme:21.1,korr:23.6,dark:26.2,wake:33.4,title:48,end:52.6};
+const AT={sun:0,near:8.2,brk:11.6,vael:18.6,ysme:21.1,korr:23.6,dark:26.2,wake:33.4,title:49,end:53.6};
 const SEED=+(/film=(\d+)/.exec(location.hash)||[0,30])[1];
 let t=0,go=false,ending=false,A=null,cues=[],qi=0,keep=null,last='';
 
@@ -54,8 +54,8 @@ const CUES=[[.1,()=>{strings([38,45],9,.16,{a:3,lp:240,lp2:700});air(9,.05,300,5
  [18.6,()=>{flame(50);tone(hz(26),2.4,.24,{a:.05})}],[21.1,()=>{flame(57);choir([69,72],2.4,.08)}],[23.6,()=>{flame(53);boom(.35,.06)}],
  [26.2,()=>{strings([38,39],7,.17,{a:2,lp:200,lp2:800});air(6.6,.12,180,900,{a:5,q:2})}],...[26.9,28.1,29.1,30,30.7,31.3,31.8,32.2,32.6].map((s,i)=>[s,()=>thump(.32+i*.045)]),[27.6,()=>air(2,.06,2600,1500,{q:6})],[29.4,()=>{air(1.8,.08,1900,3000,{q:7});tone(hz(51),3.8,.05,{type:'sawtooth',lp:300,lp2:1600,a:2.4})}],[30.6,()=>{boom(.6);choir([50,51,57],2.7,.26)}],
  [33,()=>{boom(1);air(.5,.3,3000,200,{a:.01})}],[34.4,()=>air(7,.05,350,420,{a:2.5})],[35.2,()=>bell(62,.06,5)],[37.4,()=>{bell(65,.055,5);tone(hz(86),2.8,.018,{a:1.2})}],[39,()=>bell(69,.05,4)],
- [40.3,()=>{flame(74);strings([50,57,62],8,.17,{a:1.5,lp:300,lp2:1800})}],[42,()=>choir([62,65,69],6,.16)],[43.8,()=>{strings([46,53,58,62],4.4,.2,{a:1.4,lp:500,lp2:2200});bell(77,.06,4)}],[46.2,()=>{strings([45,52,57,61],2.2,.2,{a:1,lp:800,lp2:3000});air(1.9,.2,200,3000,{a:1.7,q:.6})}],
- [48,()=>{boom(1.2);bell(50,.42,7);bell(38,.3,7);strings([38,45,50,53,57],6,.22,{a:.06,lp:1800,lp2:500});choir([62,65,69],5.4,.2)}]];
+ [40.3,()=>{flame(74);strings([50,57,62],8,.17,{a:1.5,lp:300,lp2:1800})}],[41.3,()=>air(1.7,.16,500,1500,{a:1.1,q:2})],[41.9,()=>bell(74,.05,3)],[42.6,()=>choir([62,65,69],6,.16)],[43.4,()=>thump(.4)],[45.5,()=>{flame(69);thump(.5)}],[44.2,()=>{strings([46,53,58,62],4.4,.2,{a:1.4,lp:500,lp2:2200});bell(77,.06,4)}],[47.2,()=>{strings([45,52,57,61],2.2,.2,{a:1,lp:800,lp2:3000});air(1.9,.2,200,3000,{a:1.7,q:.6})}],
+ [49,()=>{boom(1.2);bell(50,.42,7);bell(38,.3,7);strings([38,45,50,53,57],6,.22,{a:.06,lp:1800,lp2:500});choir([62,65,69],5.4,.2)}]];
 
 /* ---------- the sun, hung over a city ---------- */
 let sky=null;
@@ -136,14 +136,13 @@ function cam(){if(!F.on||t<AT.vael&&go)return;const S=g.S(),p=S.p;if(eye.view?.e
  if(t<AT.dark){/* one lamp, close and low, then the next */const i=t<AT.ysme?0:t<AT.korr?1:2,s=(t-[AT.vael,AT.ysme,AT.korr][i])/2.5,al=g.altar();if(al){const L=al.ls[i];L.getWorldPosition(v1);const a=i*TAU/3-Math.PI/2+[-.5,-.45,.4][i]+(calm?0:(s-.5)*[.34,.34,-.34][i]),r=mix(4.1,3.5,calm?.5:s)*(A2<1?1.2:1);
    look(v1.x+Math.cos(a)*r,.42+i*.1,v1.z+Math.sin(a)*r,v1.x,.68,v1.z,36);fx=v1.x;fz=v1.z}}
  else if(t<AT.wake){const s=(t-AT.dark)/(AT.wake-AT.dark),x=p.x/U,z=p.y/U-4.25,k=calm?.5:s;look(x+mix(-.9,.5,k),mix(.62,.95,k),z+mix(2.6,.9,k),x+mix(-.3,.05,k),mix(.95,2.05,ss(.45,.9,k)),z-5,mix(40,36,k),36);fx=x;fz=z-4}
- else{const s=t-AT.wake,x=p.x/U,z=p.y/U;fx=x;fz=z;const rise=ss(7.4,10.6,s),k=calm?1:cl(s/7);
-  /* lying in the ash: from above, sinking toward his face; then round and down as he gets up */
-  const a=mix(2.5,1.25,calm?.5:ss(0,13.5,s)),r=mix(mix(3.4,1.75,k),4,ss(7.8,12.3,s)),h=mix(mix(2.9,1.05,k),.95,ss(7.4,11,s)),back=ss(12.2,14.8,s),kx=1-ss(7.8,10.6,s);
-  look(x+HX.x*kx+Math.cos(a)*(r+back*1.6),h+back*.5,z+HX.z*kx+Math.sin(a)*(r+back*1.6),x+HX.x*kx,mix(.08,Math.max(.3,HY*mix(.9,.74,ss(9.5,12,s))-.04),ss(7.4,8,s)),z+HX.z*kx,38,26)}
+ else{const s=t-AT.wake,x=p.x/U,z=p.y/U;fx=x;fz=z;
+  /* on his knees in the ash: a slow push in to the cold wick, a held breath on his face, then back and down as he stands over us */
+  const push=calm?1:ss(.6,6.7,s),pull=ss(8.9,12.4,s),a=p.face+mix(mix(-1.15,-.36,push),-.6,pull)+(calm?0:(s-7)*.012),r=mix(mix(3.7,1.75,push),3.9,pull)*(A2<1?1.12:1),h=mix(mix(1.35,1.5,push),mix(1.05,.62,pull),ss(7.4,10,s)),cx=mix(HX.x*.5,HX.x,push)*(1-pull),cz=mix(HX.z*.5,HX.z,push)*(1-pull);
+  look(x+cx+Math.cos(a)*r,h,z+cz+Math.sin(a)*r,x+cx,mix(mix(.72,HY-.14,push),.98,pull),z+cz,38,26)}
  eye.position.copy(shot.p);if(sway){eye.position.x+=Math.sin(t*.9)*.02;eye.position.y+=Math.sin(t*1.3)*.015}eye.lookAt(shot.l);
  let f=shot.f;if(shot.min){const h=2*Math.atan(Math.tan(f*Math.PI/360)*A2)*180/Math.PI;if(h<shot.min)f=2*Math.atan(Math.tan(shot.min*Math.PI/360)/A2)*180/Math.PI}if(eye.near!==.08||eye.fov!==f){eye.near=.08;eye.fov=Math.min(f,74);eye.updateProjectionMatrix()}eye.updateMatrixWorld();g.focus.set(fx,0,fz);g.chunks(fx*U,fz*U);
- /* he gets up by falling down backward */
- F.dead=go&&t>=AT.wake&&t<AT.wake+10.1;if(H&&F.dead){const D=H.act.Dead,len=D.getClip().duration;D.paused=true;D.time=mix(len-.02,.25,ss(7.6,10.1,t-AT.wake))}}
+}
 const HX=V(0,0,0),WICK=V(0,1.8,0);/* the tip of the wick, in the model's own size */let HY=.3;
 /* lights and glow, after the game has set its own and just before the picture is taken */
 function stage(){if(!F.on||!C0)return;const L=g.lamps,hl=g.heroLight,S=g.S(),al=g.altar();for(const l of L)l.intensity=0;const fl=i=>calm?1:1+Math.sin(t*9+i*2)*.05+Math.sin(t*23+i)*.03,lit=(l,x,y,z,c,i,d)=>{l.color.set(c);l.position.set(x,y,z);l.intensity=i;l.distance=d;if(l.castShadow)l.shadow.needsUpdate=true};
@@ -151,23 +150,67 @@ function stage(){if(!F.on||!C0)return;const L=g.lamps,hl=g.heroLight,S=g.S(),al=
  if(t<AT.dark){const i=t<AT.ysme?0:t<AT.korr?1:2,s=t-[AT.vael,AT.ysme,AT.korr][i],k=ss(.05,.55,s);if(al)al.ls.forEach((v,j)=>{const u=v.u,o=j===i?k:0;u.fw_=u.fw_||v.children[1];u.fw_.visible=o>.02;const base=u.fs_=u.fs_||u.fw_.scale.x;u.fw_.scale.setScalar(base*(.2+.8*o)*(1+.9*Math.exp(-Math.max(0,s-.2)*2.2)*o)*(j?1:1.35));if(j===i){v.getWorldPosition(v1);lit(L[0],v1.x+(eye.position.x-v1.x)*.32,1.75,v1.z+(eye.position.z-v1.z)*.32,GC[i],k*2.6*fl(i)*(1+Math.exp(-s*3)),6.5);U1.l.value.set(v1.x,1.3,v1.z,3);U1.w.value=k}});if(al)al.b.visible=al.d.visible=false}
  else if(t<AT.wake){const s=t-AT.dark,x=S.p.x/U,z=S.p.y/U-4.25,k=ss(.2,2.4,s),up=ss(4,5.6,s);/* a lantern held out into the dark: then it shows what is standing at the back */
   lit(L[0],x+(calm?0:Math.sin(s*1.1)*.5),1.35,z-1.2,'#ffb765',k*2.3*fl(1)*(1-ss(6.5,6.8,s)),5.2+up*2);lit(L[1],x+.8,3.3,z-6.6,'#8fa6ff',up*1.9*(1-ss(6.5,6.8,s)),7);lit(L[2],x-2.8,2,z-8.5,'#ff5a3a',up*1.3*(1-ss(6.5,6.8,s)),6);U1.l.value.set(x,1.3,z-2,4);U1.w.value=k*.6;mo=.03;if(foes)for(const e of foes){e.ph+=calm?0:.03;e.y=e.y0+(calm?30:s*(e.k==='boss'?5:13))}haze.position.set(x+.3,1.9,z-14.5);haze.material.opacity=up*.42}
- else{const s=t-AT.wake,x=S.p.x/U,z=S.p.y/U,b=H?.bone.Head;if(b){b.updateWorldMatrix(true,false);v1.copy(WICK).applyMatrix4(H.skin.skeleton.boneInverses[H.bones.indexOf(b)]).applyMatrix4(b.matrixWorld);if(s<7.4){v2.set(v1.x-x,0,v1.z-z);HX.done?HX.lerp(v2,.08):HX.copy(v2);HX.done=s>.3}}else v1.set(x,.3,z);
-  const land=6.9,on=ss(land,land+.7,s);wick=s<land?0:on;HY+=(v1.y-HY)*(s<.5?1:.3);lant=ss(8.8,10.4,s);mo=mix(.5,.2,on);he=.1;
+ else{const s=t-AT.wake,x=S.p.x/U,z=S.p.y/U,b=H?.bone.Head;if(b){b.updateWorldMatrix(true,false);v1.copy(WICK).applyMatrix4(H.skin.skeleton.boneInverses[H.bones.indexOf(b)]).applyMatrix4(b.matrixWorld);v2.set(v1.x-x,0,v1.z-z);HX.done?HX.lerp(v2,.06):HX.copy(v2);HX.done=s>.3;}else v1.set(x,.3,z);
+  const land=6.9,on=ss(land,land+.7,s);wick=s<land?0:on;HY+=(v1.y-HY)*(s<.5?1:.08);lant=ss(12.1,13,s);if(H?.dye.uEye)H.dye.uEye.value=calm?ss(8,8.6,s):ss(7.95,8.1,s)*.7*(1-ss(8.15,8.3,s))+ss(8.45,8.9,s)*(1+.5*Math.exp(-Math.max(0,s-8.9)*2));mo=mix(.5,.2,on);he=.1;
   /* the ember comes down turning, slow, and settles on his wick */
-  if(s>2.6&&s<land+.5){const k=cl((s-2.6)/(land-2.6)),e=ss(0,1,k)*.5+k*.5,r=(1-e)*.6,a=s*1.5;coal.position.set(v1.x+Math.cos(a)*r,v1.y+.03+(1-e)*1.25,v1.z+Math.sin(a)*r);const q=1-ss(land,land+.5,s);coal.scale.setScalar(q*(.8+.2*fl(3)));lit(L[0],coal.position.x,coal.position.y+.25,coal.position.z,'#ff9d45',.9*q*ss(2.6,3.6,s),3.2)}
-  lit(hl,v1.x,v1.y+.75,v1.z+.25,'#ffb765',on*(1.9+1.8*Math.exp(-Math.max(0,s-land-.2)*2))*fl(0),4+on*6);if(al)al.ls.forEach((v,j)=>{const u=v.u;if(u.fw_){u.fw_.visible=s>11;u.fw_.scale.setScalar(u.fs_*ss(11,12.4,s))}});
-  if(L[2]){lit(L[2],C0.x,2.4,C0.z,'#ff9a55',ss(11,13,s)*1.6,8)}U1.l.value.set(v1.x,v1.y,v1.z,3.2);U1.w.value=on;U1.cold.value=.3}
+  if(s>2.6&&s<land+.5){const k=cl((s-2.6)/(land-2.6)),e=ss(0,1,k)*.5+k*.5,r=(1-e)*.55,a=s*1.5;coal.position.set(v1.x+Math.cos(a)*r,v1.y+.03+(1-e)*1.5,v1.z+Math.sin(a)*r);const q=1-ss(land,land+.5,s);coal.scale.setScalar(q*(.8+.2*fl(3)));lit(L[0],coal.position.x,coal.position.y+.25,coal.position.z,'#ff9d45',.9*q*ss(2.6,3.6,s),3.2)}
+  lit(hl,v1.x,v1.y+.75,v1.z+.25,'#ffb765',on*(1.9+1.8*Math.exp(-Math.max(0,s-land-.2)*2))*fl(0),4+on*6);if(al)al.ls.forEach((v,j)=>{const u=v.u;if(u.fw_){u.fw_.visible=s>12.2;u.fw_.scale.setScalar(u.fs_*ss(12.2,13.4,s))}});
+  if(L[2]){lit(L[2],C0.x,2.4,C0.z,'#ff9a55',ss(12.2,13.6,s)*1.6,8)}if(L[1]){v2.set(-Math.cos(S.p.face-.5),0,-Math.sin(S.p.face-.5));lit(L[1],x+v2.x*1.5,2.2,z+v2.z*1.5,'#7f97ff',ss(.3,2,s)*1.7,4.5)}/* moonlight on his back, so he reads against the dark */U1.l.value.set(v1.x,v1.y,v1.z,3.2);U1.w.value=on;U1.cold.value=.3}
  if(g.moon){g.moon.intensity=base.mo*0+mo;g.hemi.intensity=he}
- if(H){if(H.dye.uLit)H.dye.uLit.value=wick;H.f.visible=lant>.02;H.f.scale.multiplyScalar(Math.max(.01,lant));for(const l of lan)l.intensity=(l._i??(l._i=l.intensity))*lant}}
+ if(H){if(H.dye.uLit){H.dye.uLit.value=wick;if(t<AT.wake)H.dye.uEye.value=1}H.f.visible=lant>.02;H.gear.glass.value.w=t<AT.wake?0:lant*fl(4);H.gear.staff.traverse(o=>{if(o.isSprite){o._o=o._o??o.material.opacity;o.material.opacity=o._o*lant}});H.f.scale.multiplyScalar(Math.max(.01,lant));for(const l of lan)l.intensity=(l._i??(l._i=l.intensity))*lant}}
+
+/* ---------- how he wakes ----------
+   He died on his knees, holding himself up by a staff he had set on the floor. The staff stays where it stands and he climbs it:
+   the wick catches, he draws a breath, his eyes open, his head comes up, he gets a foot under him and stands.
+   Every part starts from the straight pose he was modeled in and is moved by k (1 = as he died, 0 = standing). His idle motion is not used: it looks about. */
+const pa=V(),pb=V(),pc=V(),pd3=V(),pe=V(),pn=V(),Q1=new T.Quaternion(),Q2=new T.Quaternion(),Q3=new T.Quaternion(),AX=V(),UP=V(0,1,0),keepQ=[],hipP=V();let plant=null,off=V(),held=false;
+const at=(b,o)=>b.getWorldPosition(o),inHero=(o,x,y,z)=>o.set(x,y,z).applyQuaternion(hero3.quaternion).add(hero3.position);
+/* turn a bone in world space */
+function turnW(b,qw){b.parent.getWorldQuaternion(Q2);Q3.copy(Q2).invert();b.quaternion.premultiply(Q3.multiply(qw).multiply(Q2));b.updateWorldMatrix(false,true)}
+function swing(b,ch,to){at(b,pd3);at(ch,pe).sub(pd3).normalize();pn.copy(to).sub(pd3).normalize();turnW(b,Q1.setFromUnitVectors(pe,pn))}
+/* reach: two bones bend so the end lands on 'to', with the joint toward 'pole' (a point) */
+function reach(up,lo,en,to,pole){at(up,pa);at(lo,pb);at(en,pc);const l1=pa.distanceTo(pb),l2=pb.distanceTo(pc),d=V().copy(to).sub(pa),D=cl(d.length(),Math.abs(l1-l2)+.01,(l1+l2)*.998);d.normalize();const x=(l1*l1-l2*l2+D*D)/(2*D),y=Math.sqrt(Math.max(0,l1*l1-x*x)),n=V().copy(pole).sub(pa);n.addScaledVector(d,-n.dot(d)).normalize();
+ const e=V().copy(pa).addScaledVector(d,D);swing(up,lo,V().copy(pa).addScaledVector(d,x).addScaledVector(n,y));swing(lo,en,e)}
+let rest=null;const PALM=[.2,0,-1],GRIP={staff:[-.03,-.08,-.03],curlR:[1.6,1.8,1.3]};let gripWas=null;/* his fist goes round the front of the pole, knuckles out */
+/* how each bone sits in the pose he was modeled in: [bone, turn inside its parent], the hips [bone, turn in the model] */
+function resting(){if(rest)return rest;const I=H.skin.skeleton.boneInverses,W=I.map(m=>new T.Matrix4().copy(m).invert()),M=new T.Matrix4(),s=V(),p=V();rest={q:[],p:{}};H.bones.forEach((b,i)=>{const j=H.bones.indexOf(b.parent),q=new T.Quaternion();(j<0?M.copy(W[i]):M.multiplyMatrices(I[j],W[i])).decompose(p,q,s);rest.q[i]=q;rest.p[b.name]=V().setFromMatrixPosition(W[i])});return rest}
+function waking(){const s=t-AT.wake,b=H.bone,G=H.gear;H.bones.forEach((o,i)=>(keepQ[i]=keepQ[i]||new T.Quaternion()).copy(o.quaternion));hipP.copy(b.Hips.position);held=true;const GK=G.K;gripWas=gripWas||{staff:GK.staff,curlR:GK.curlR};Object.assign(GK,GRIP);const R0=resting();
+ H.root.rotation.y=0;H.legs=0;hero3.updateMatrixWorld(true);H.bones.forEach((o,i)=>{if(o!==b.Hips&&!/Hand./.test(o.name))o.quaternion.copy(R0.q[i])});b.Hips.parent.getWorldQuaternion(Q2).invert();b.Hips.quaternion.copy(Q2).multiply(hero3.quaternion).multiply(R0.q[H.bones.indexOf(b.Hips)]);H.root.updateMatrixWorld(true);
+ const up=ss(10,12.4,s),k=1-up,dip=Math.sin(cl((s-9.7)/1)*Math.PI)*.035,br=calm?0:Math.sin(cl((s-7.8)/1.5)*Math.PI)*.1,/* the first breath */shake=calm?0:Math.sin(s*31)*.006*ss(10,10.5,s)*(1-ss(11.3,12,s));
+ AX.set(1,0,0).applyQuaternion(hero3.quaternion);
+ /* where his feet and hands are when he stands */
+ const P={};for(const n of['LeftFoot','RightFoot','LeftLeg','RightLeg'])P[n]=at(b[n],V());P.LeftHand=inHero(V(),.36,.66,.1);P.LeftForeArm=inHero(V(),.6,.8,-.5);P.RightHand=inHero(V(),-.3,.8,.3);P.RightForeArm=inHero(V(),-.7,.4,-.2);const fq={};for(const n of['LeftFoot','RightFoot'])fq[n]=b[n].getWorldQuaternion(new T.Quaternion());
+ if(!plant){plant=inHero(V(),-.3,0,.36);off.set(0,0,0)}
+ /* hips */
+ const br2=calm?0:Math.sin((s-12)*1.7)*.006*ss(12,13,s);at(b.Hips,pa);const hy=pa.y;inHero(pb,.02,.36,-.06);pa.lerp(pb,k);pa.y=mix(hy-.012,.36,k)-dip+shake+br2;b.Hips.position.copy(b.Hips.parent.worldToLocal(pa));b.Hips.updateWorldMatrix(false,true);
+ /* back, neck and head: hanging, then lifting, then leaning into the climb */
+ const lean=Math.sin(cl((s-10)/2.3)*Math.PI)*.3,sp=mix(.46,.22,ss(8.2,9.9,s))*k+lean*.8-br-.03*(1-k)-br2*3,hd=mix(.56,-.16,ss(8.7,9.9,s))*k-lean*.45-br*.6,nod=calm?0:Math.sin(cl((s-7)/.7)*Math.PI)*.07;
+ for(const[n,w]of[['Spine',.35],['Spine1',.3],['Spine2',.35]])turnW(b[n],Q1.setFromAxisAngle(AX,sp*w));turnW(b.Neck,Q1.setFromAxisAngle(AX,hd*.4));turnW(b.Head,Q1.setFromAxisAngle(AX,hd*.6+nod));
+ /* legs: both knees are on the floor. The left foot comes under him first, then the right */
+ const kr=1-ss(10.9,12.2,s),kl=1-ss(10.1,11.4,s),stp=Math.sin(kr*Math.PI)*.07;
+ for(const o of G.boots||[])o.visible=s>11.9;/* his boots would poke through the robe while he kneels */inHero(pc,.14,.11,-.32);const LF=V().copy(P.LeftFoot).lerp(pc,kl),LP=inHero(V(),.2,-.05,1);reach(b.LeftUpLeg,b.LeftLeg,b.LeftFoot,LF,LP.lerp(P.LeftLeg,1-kl));
+ inHero(pc,-.15,.11,-.3);const RF=V().copy(P.RightFoot).lerp(pc,kr);RF.y+=stp;reach(b.RightUpLeg,b.RightLeg,b.RightFoot,RF,inHero(V(),-.2,-.1,1).lerp(P.RightLeg,1-kr));
+ for(const[n,q,r]of[['LeftFoot',fq.LeftFoot,1.15*kl],['RightFoot',fq.RightFoot,1.15*kr]]){Q1.setFromAxisAngle(AX,r).multiply(q);b[n].parent.getWorldQuaternion(Q2).invert();b[n].quaternion.copy(Q2.multiply(Q1));b[n].updateWorldMatrix(false,true)}
+ /* left arm: hanging, with the book resting on the floor */
+ const ka=1-ss(10.3,12.3,s);reach(b.LeftArm,b.LeftForeArm,b.LeftHand,V().copy(P.LeftHand).lerp(inHero(pc,.36,.45,.1),ka),inHero(V(),.9,.5,-.6).lerp(P.LeftForeArm,1-ka));
+ /* right arm: the fist stays on the staff, and the staff stays on the floor until he is up */
+ const pw=1,st=G.staff,ST=V(plant.x,.775,plant.z),pole=inHero(V(),-.9,.3,-.1).lerp(P.RightForeArm,up),qa=b.RightArm.quaternion.clone(),qf=b.RightForeArm.quaternion.clone(),qh=b.RightHand.quaternion.clone();
+ for(let i=0;i<3;i++){b.RightArm.quaternion.copy(qa);b.RightForeArm.quaternion.copy(qf);b.RightHand.quaternion.copy(qh);b.RightArm.updateWorldMatrix(false,true);
+  reach(b.RightArm,b.RightForeArm,b.RightHand,V().copy(P.RightHand).lerp(V().copy(ST).add(off),pw),pole);G.pose(1,0,PALM);st.updateWorldMatrix(true,true);
+  /* stand the staff truly upright */
+  st.getWorldQuaternion(Q1);pe.set(1,0,0).applyQuaternion(Q1);Q3.setFromUnitVectors(pe,UP);Q2.identity().slerp(Q3,pw).multiply(Q1);st.parent.getWorldQuaternion(Q3).invert();st.quaternion.copy(Q3.multiply(Q2));st.updateWorldMatrix(false,true);
+  if(pw>.99){at(st,pd3);at(b.RightHand,off).sub(pd3)}}}
+/* after the picture is taken his bones go back, or the changes would add up */
+function letGo(){if(!held)return;held=false;Object.assign(H.gear.K,gripWas);H.bones.forEach((o,i)=>o.quaternion.copy(keepQ[i]));H.bone.Hips.position.copy(hipP)}
 
 /* ---------- running it ---------- */
 const FADE=[[0,1,0,1.6],[AT.near-.12,1,AT.near,.35],[AT.vael-.5,.4,AT.vael,.4],[AT.ysme-.16,.14,AT.ysme,.2],[AT.korr-.16,.14,AT.korr,.2],[AT.dark-.5,.4,AT.dark+.1,.8],[32.96,.04,AT.wake+.5,2.2],[AT.title-.06,.05,99,1]];
 function black(){let o=0;for(const[a,i,b,u]of FADE)if(t>=a)o=t<b?cl((t-a)/i):1-cl((t-b)/u);if(t<.05)o=1;return o}
 let part='';
 function frame(dt){if(!F.on)return;if(!go){gateTick();return}pads();if(!F.on)return;const t0=t;t+=ending?0:dt;while(qi<CUES.length&&CUES[qi][0]<=t){if(A&&t-CUES[qi][0]<.5)try{CUES[qi][1]()}catch(e){}qi++}
- const w=t<AT.vael?'sky':t<AT.dark?'gods':t<AT.wake?'dark':t<AT.title?'wake':'title';if(w!==part){part=w;const S=g.S();if(w==='gods'){S.en=[];S.lamps=[];S.p.x=C0.x*U;S.p.y=C0.z*U+900}if(w==='dark')cast();if(w==='wake'){S.en=[];S.p.x=C0.x*U+30;S.p.y=C0.z*U+235;S.p.face=1.9;HX.done=false}}
+ const w=t<AT.vael?'sky':t<AT.dark?'gods':t<AT.wake?'dark':t<AT.title?'wake':'title';if(w!==part){part=w;const S=g.S();if(w==='gods'){S.en=[];S.lamps=[];S.p.x=C0.x*U;S.p.y=C0.z*U+900}if(w==='dark')cast();if(w==='wake'){S.en=[];S.p.x=C0.x*U+30;S.p.y=C0.z*U+235;S.p.face=1.9;HX.done=false;plant=null;hero3.rotation.y=Math.PI/2-1.9}if(H)H.over=w==='wake'?waking:null}
  words();op(q.bk,black());op(q.fl,calm?0:t>=AT.brk&&t<AT.brk+1.2?Math.exp(-(t-AT.brk)*4.2)*.95:0);const h=t-AT.title;op(q.h,h<0?0:Math.min(ss(0,.5,h),1-ss(3.6,4.4,h)));if(h>0&&!calm)q.h.style.letterSpacing=(h*.0022).toFixed(4)+'em';
- if(w==='sky')skyShot(dt);else if(w!=='title')g.draw(t+100,dt);
+ if(w==='sky')skyShot(dt);else if(w!=='title'){g.draw(t+100,dt);letGo()}
  if(t>=AT.end)stop()}
 /* Browsers allow no sound until the first touch, so the film waits behind one small flame. The Android app may start by itself. */
 let ready=false,seen=0;
@@ -183,10 +226,10 @@ const key=e=>{if(!F.on)return;e.stopImmediatePropagation();if(/^F\d|Tab/.test(e.
 F.start=wait=>{if(F.on)return;page();F.on=true;$('title').hidden=true;base={mo:g.moon.intensity,he:g.hemi.intensity};try{g.S().seed=SEED;g.land();sky=makeSky();build()}catch(e){console.warn('no opening film',e);stop();return}
  q.say.textContent=g.coarse?'Tap to light the lamp':'Press any key to light the lamp';if(g.app)q.say.textContent='';op(q.bk,1);addEventListener('keydown',key,true);addEventListener('keyup',key,true);document.addEventListener('visibilitychange',away);
  el.addEventListener('pointerup',e=>{e.stopPropagation();if(e.target!==q.skip)press('tap')});for(const n of['pointerdown','click','touchstart'])el.addEventListener(n,e=>e.stopPropagation());q.skip.onclick=()=>press('tap',true);el.focus({preventScroll:true});
- Promise.race([wait,new Promise(r=>setTimeout(r,6000))]).then(()=>setTimeout(()=>{if(!F.on)return;/* draw every shot once behind the black, so none of them stutters */try{for(const a of[2,AT.near+1,AT.brk+2]){t=a;skyShot(0)}go=true;t=AT.vael+1;const S=g.S();S.en=[];S.lamps=[];g.draw(0,.016);t=AT.dark+5;cast();g.draw(0,.016);S.en=[];t=AT.wake+5;g.draw(0,.016)}catch(e){console.warn(e)}go=false;t=0;part='';F.dead=false;ready=true;seen=performance.now();if(hurry)play()},g.app?250:500))};
+ Promise.race([wait,new Promise(r=>setTimeout(r,6000))]).then(()=>setTimeout(()=>{if(!F.on)return;/* draw every shot once behind the black, so none of them stutters */try{for(const a of[2,AT.near+1,AT.brk+2]){t=a;skyShot(0)}go=true;t=AT.vael+1;const S=g.S();S.en=[];S.lamps=[];g.draw(0,.016);t=AT.dark+5;cast();g.draw(0,.016);S.en=[];t=AT.wake+5;if(H)H.over=waking;g.draw(0,.016);letGo()}catch(e){console.warn(e)}go=false;t=0;part='';plant=null;if(H)H.over=null;ready=true;seen=performance.now();if(hurry)play()},g.app?250:500))};
 function stop(){if(!F.on)return;F.on=false;F.dead=false;removeEventListener('keydown',key,true);removeEventListener('keyup',key,true);document.removeEventListener('visibilitychange',away);
  try{if(A){const C=A.C,n=C.currentTime;A.m.gain.setTargetAtTime(0,n,t>=AT.end?1.2:.25);const a=A;setTimeout(()=>{for(const x of a.all)x.disconnect()},5000);A=null}
- g.moon.intensity=base.mo;g.hemi.intensity=base.he;for(const l of lan)if(l._i!=null)l.intensity=l._i;if(H){if(H.dye.uLit)H.dye.uLit.value=1;H.f.visible=true;const D=H.act.Dead;D.paused=false}
+ g.moon.intensity=base.mo;g.hemi.intensity=base.he;for(const l of lan)if(l._i!=null)l.intensity=l._i;if(H){H.over=null;letGo();H.gear.glass.value.w=0;H.gear.staff.traverse(o=>{if(o._o!=null)o.material.opacity=o._o});for(const o of H.gear.boots||[])o.visible=true;if(H.dye.uLit)H.dye.uLit.value=H.dye.uEye.value=1;H.f.visible=true}
  const al=g.altar();if(al){al.b.visible=al.d.visible=true;for(const v of al.ls)if(v.u.fw_){v.u.fw_.visible=true;v.u.fw_.scale.setScalar(v.u.fs_)}}
  for(const o of[ash,coal,haze])if(o)scene3.remove(o);haze?.material.map.dispose();if(al)al.g.visible=true;ash?.geometry.dispose();ash?.material.dispose();if(sky){sky.s.traverse(o=>{o.geometry?.dispose();const m=o.material;if(m){m.uniforms?.t?.value?.dispose?.();m.dispose()}});sky=null}
  eye.near=.5;eye.fov=38;eye.updateProjectionMatrix()}catch(e){console.warn(e)}
