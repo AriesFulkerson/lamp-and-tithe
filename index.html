@@ -7,7 +7,7 @@
 <meta name="description" content="You carry the last light. Beat your enemies down, set a god's flame inside them, and they rise to fight for you. Survive seven nights in each of seven places. Free, in your browser, on keyboard, mouse or controller.">
 <meta property="og:title" content="The Lamp and the Tithe">
 <meta property="og:description" content="You carry the last light. Feed three hungry gods, survive seven nights, and carry the ember down to where the sun fell. Free in your browser.">
-<meta property="og:image" content="site/img/share.jpg?v=3">
+<meta property="og:image" content="site/img/share.jpg?v=4">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#170d15">
@@ -77,7 +77,7 @@ section{padding:clamp(70px,11vw,130px) 0}
 .god{--c:var(--v);background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;transition:transform .25s,box-shadow .25s}
 .god:hover{transform:translateY(-4px);box-shadow:0 18px 50px -10px color-mix(in srgb,var(--c) 45%,transparent)}
 .god.y{--c:var(--y)}.god.k{--c:var(--k)}
-.plate{background:radial-gradient(circle at 50% 60%,#e9e6e2,#bdb9b6);aspect-ratio:1;display:grid;place-items:center;overflow:hidden}
+.plate{background:#170d15;aspect-ratio:1;display:grid;place-items:center;overflow:hidden}
 .plate img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
 .god:hover .plate img,.foe:hover .plate img{transform:scale(1.05)}
 .god .txt{padding:18px 20px 22px}
@@ -101,7 +101,7 @@ section{padding:clamp(70px,11vw,130px) 0}
 /* lore */
 .lore{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,64px);align-items:start}
 .lore .who{display:flex;gap:18px;align-items:center;margin-top:24px}
-.lore .who .plate{width:190px;aspect-ratio:3/4;border-radius:12px;flex:none;background:#d9d9dc;border:1px solid var(--line);box-shadow:0 14px 40px #0008}
+.lore .who .plate{width:190px;aspect-ratio:3/4;border-radius:12px;flex:none;background:#170d15;border:1px solid var(--line);box-shadow:0 14px 40px #0008}
 .lore .who .plate img{object-position:50% 30%}
 @media (max-width:520px){.lore .who{flex-direction:column;align-items:flex-start}.lore .who .plate{width:min(260px,100%)}}
 .quotes{display:grid;gap:14px}
@@ -112,7 +112,7 @@ blockquote cite{display:block;margin-top:6px;font-style:normal;font-size:14px;co
 /* bestiary */
 .foes{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:30px}
 .foe{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.foe .plate{aspect-ratio:1.1}
+.foe .plate{aspect-ratio:1}
 .foe div.t{padding:12px 14px 14px}
 .foe b{font-family:"Grenze Gotisch",serif;font-weight:600;font-size:24px;display:block}
 .foe span{font-size:15px;color:var(--dim);line-height:1.35;display:block}
@@ -124,19 +124,21 @@ blockquote cite{display:block;margin-top:6px;font-style:normal;font-size:14px;co
 @media (max-width:640px){.foes{grid-template-columns:1fr 1fr}}
 
 /* road */
-.road{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:30px}
-.zone{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 12px;min-height:130px;position:relative}
+.road{display:grid;grid-template-columns:repeat(12,1fr);gap:14px;margin-top:30px}
+.zone{grid-column:span 4;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 14px 14px;position:relative;overflow:hidden}
+.zone:nth-child(-n+4){grid-column:span 3}
+.zone img{width:calc(100% + 28px);max-width:none;margin:0 -14px 12px;aspect-ratio:16/10;object-fit:cover}
 .zone i{font-style:normal;font-family:"Grenze Gotisch",serif;font-size:30px;color:#6a4650;display:block;line-height:1}
 .zone b{display:block;font-size:17px;margin:6px 0 4px;line-height:1.2}
 .zone span{font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
 .zone.on{border-color:var(--warm);background:linear-gradient(#3a2420,var(--panel))}
 .zone.on i{color:var(--warm)}.zone.on span{color:var(--light)}
-@media (max-width:960px){.road{grid-template-columns:repeat(4,1fr)}}
-@media (max-width:560px){.road{grid-template-columns:1fr 1fr}}
+@media (max-width:960px){.zone,.zone:nth-child(-n+4){grid-column:span 6}.zone:last-child{grid-column:1/-1}}
+@media (max-width:560px){.road{gap:10px}.zone,.zone:nth-child(-n+4){padding:0 10px 12px}.zone img{width:calc(100% + 20px);margin:0 -10px 10px}}
 
 /* play */
 .play{position:relative;text-align:center;overflow:hidden}
-.play::before{content:"";position:absolute;inset:0;background:url(site/img/title.jpg?v=3) center/cover;opacity:.22}
+.play::before{content:"";position:absolute;inset:0;background:url(site/img/title.jpg?v=4) center/cover;opacity:.22}
 .play::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,#170d1555,#170d15 75%)}
 .play .wrap{position:relative;z-index:1}
 .play h2{font-size:clamp(44px,7vw,84px)}
@@ -169,8 +171,8 @@ footer a{color:var(--dim)}footer a:hover{color:var(--ink)}
 
 <header class="hero" id="top">
   <picture>
-    <source media="(max-width:760px)" srcset="site/img/hero-m.jpg?v=3">
-    <img src="site/img/hero.jpg?v=3" alt="The candle-headed Lamplighter stands in a ruined cloister with burning Wicks close by, while a Shade and a stone Husk wait in the dark.">
+    <source media="(max-width:760px)" srcset="site/img/hero-m.jpg?v=4">
+    <img src="site/img/hero.jpg?v=4" alt="The candle-headed Lamplighter stands at a lit altar of three flames, with the enemies and bosses of the game gathered behind it in the dark.">
   </picture>
   <div class="glow" aria-hidden="true"></div>
   <div class="wrap">
@@ -199,7 +201,7 @@ footer a{color:var(--dim)}footer a:hover{color:var(--ink)}
         <div><b>1 ember</b><span>that remembers the sun, and grows stronger as you go.</span></div>
       </div>
     </div>
-    <div class="shot rise"><img src="site/img/night.jpg?v=3" alt="The Lamplighter in the Ash Cloister with burning Wicks at their side, facing enemies in the dark." loading="lazy"></div>
+    <div class="shot rise"><img src="site/img/night.jpg?v=4" alt="The Lamplighter fights in the Ash Cloister with three Wicks alongside, burning red, blue and gold." loading="lazy"></div>
   </div>
 </section>
 
@@ -212,7 +214,7 @@ footer a{color:var(--dim)}footer a:hover{color:var(--ink)}
     </div>
     <div class="gods">
       <article class="god rise">
-        <div class="plate"><img src="site/img/lamp-vael.jpg" alt="Vael's lamp: dark iron with red flame-tipped spikes." loading="lazy"></div>
+        <div class="plate"><img src="site/img/kindled-vael.jpg?v=4" alt="A Husk kindled for Vael, a tall red flame burning on its head." loading="lazy"></div>
         <div class="txt">
           <h3>Vael</h3>
           <div class="want">Wants kills.</div>
@@ -221,7 +223,7 @@ footer a{color:var(--dim)}footer a:hover{color:var(--ink)}
         </div>
       </article>
       <article class="god y rise">
-        <div class="plate"><img src="site/img/lamp-ysme.jpg" alt="Ysme's lamp: pale silver, a crescent held up by two open hands." loading="lazy"></div>
+        <div class="plate"><img src="site/img/kindled-ysme.jpg?v=4" alt="A small hooded Shade kindled for Ysme, a blue flame burning above its hood." loading="lazy"></div>
         <div class="txt">
           <h3>Ysme</h3>
           <div class="want">Wants mercy.</div>
@@ -230,7 +232,7 @@ footer a{color:var(--dim)}footer a:hover{color:var(--ink)}
         </div>
       </article>
       <article class="god k rise">
-        <div class="plate"><img src="site/img/lamp-korr.jpg" alt="Korr's lamp: a brass bowl on a stone pillar, bound with heavy chains." loading="lazy"></div>
+        <div class="plate"><img src="site/img/kindled-korr.jpg?v=4" alt="A Tallow Knight kindled for Korr, a golden flame burning on its helmet." loading="lazy"></div>
         <div class="txt">
           <h3>Korr</h3>
           <div class="want">Wants your pain.</div>
@@ -266,7 +268,7 @@ footer a{color:var(--dim)}footer a:hover{color:var(--ink)}
       <p class="lead">You wake in the Ash Cloister holding a lantern with a strange ember inside. The Order of Lamplighters has paid the gods their tithe for as long as anyone remembers, and the gods have held the dark back in return.</p>
       <p class="lead">The story comes in pieces: a line at each dawn, a few words from the things you fight, notes scratched into stone by the Lamplighter who came before you. Every run finds them in a different order.</p>
       <div class="who">
-        <div class="plate"><img src="site/img/lamplighter.jpg?v=3" alt="The Lamplighter: a keeper with a lit candle for a head and glowing eyes, in a dark wax-dripped robe, holding a lantern staff and a book with a gold sun." loading="lazy"></div>
+        <div class="plate"><img src="site/img/lamplighter.jpg?v=4" alt="The Lamplighter: a keeper with a lit candle for a head, in a dark wax-dripped coat, holding a lantern staff with a brass-bound book at the hip." loading="lazy"></div>
         <p style="margin:0;color:var(--dim)"><b style="color:var(--ink)">You are not the first.</b> Every Lamplighter wakes here. None has reached the place where the sun fell.</p>
       </div>
     </div>
@@ -287,14 +289,14 @@ footer a{color:var(--dim)}footer a:hover{color:var(--ink)}
       <p class="lead">From the third night on, elites arrive with marks that change how they fight. Beat one, by killing or sparing it, and it leaves a lantern shard behind. Shards make your lantern burn brighter.</p>
     </div>
     <div class="foes">
-      <div class="foe rise"><div class="plate"><img src="site/img/shade.jpg" alt="A Shade: a purple hooded wraith with long bony fingers." loading="lazy"></div><div class="t"><b>Shade</b><span>People who died in the dark. Not angry. Only cold.</span></div></div>
-      <div class="foe rise"><div class="plate"><img src="site/img/moth.jpg" alt="A Moth: a large grey moth with eye spots on its wings." loading="lazy"></div><div class="t"><b>Moth</b><span>Pilgrims who walked toward the light too long. They go for your Wicks.</span></div></div>
-      <div class="foe rise"><div class="plate"><img src="site/img/spitter.jpg" alt="A Spitter: a thin pink creature with small horns, in a hooded robe." loading="lazy"></div><div class="t"><b>Spitter</b><span>Hangs back and attacks from range.</span></div></div>
-      <div class="foe rise"><div class="plate"><img src="site/img/husk.jpg" alt="A Husk: a hulking grey figure of cracked stone." loading="lazy"></div><div class="t"><b>Husk</b><span>Lamplighters who tithed until nothing was left. Slow, and they hit hard.</span></div></div>
-      <div class="foe elite rise"><div class="plate"><img src="site/img/wick.jpg" alt="The Wick-Eater: a purple hooded creature clutching a carved, glowing lantern." loading="lazy"></div><div class="t"><b>Wick-Eater</b><span>Comes to drink your Wicks. Kill it and the light comes back.</span></div></div>
-      <div class="foe elite rise"><div class="plate"><img src="site/img/knight.jpg" alt="The Tallow Knight: a bulky knight made of pale wax, with candles on its head." loading="lazy"></div><div class="t"><b>Tallow Knight</b><span>Its shield blocks shots from the front. Get behind it.</span></div></div>
-      <div class="foe elite rise"><div class="plate"><img src="site/img/thief.jpg" alt="The Lantern Thief: a lanky green creature with a sack on its back." loading="lazy"></div><div class="t"><b>Lantern Thief</b><span>Steals a Wick and runs. Catch it.</span></div></div>
-      <div class="foe boss rise"><div class="plate"><img src="site/img/snuffer.jpg" alt="The Snuffer: a small purple-robed warden with glowing eyes." loading="lazy"></div><div class="t"><b>The Snuffer</b><span>Once Warden Aldous. When he kneels, strike him down, or let him leave.</span></div></div>
+      <div class="foe rise"><div class="plate"><img src="site/img/shade.jpg?v=4" alt="A Shade: a hooded purple wraith with glowing red eyes and long bony hands." loading="lazy"></div><div class="t"><b>Shade</b><span>People who died in the dark. Not angry. Only cold.</span></div></div>
+      <div class="foe rise"><div class="plate"><img src="site/img/moth.jpg?v=4" alt="A Moth: a pale moth with thin arms and eye spots on its ragged wings." loading="lazy"></div><div class="t"><b>Moth</b><span>Pilgrims who walked toward the light too long. They go for your Wicks.</span></div></div>
+      <div class="foe rise"><div class="plate"><img src="site/img/spitter.jpg?v=4" alt="A Spitter: a horned figure in a red robe and a long-beaked mask, holding a glowing flask." loading="lazy"></div><div class="t"><b>Spitter</b><span>Hangs back and attacks from range.</span></div></div>
+      <div class="foe rise"><div class="plate"><img src="site/img/husk.jpg?v=4" alt="A Husk: a hulking body of melted wax and ribs, with an ember burning in its chest." loading="lazy"></div><div class="t"><b>Husk</b><span>Lamplighters who tithed until nothing was left. Slow, and they hit hard.</span></div></div>
+      <div class="foe elite rise"><div class="plate"><img src="site/img/wick.jpg?v=4" alt="The Wick-Eater: a purple hooded creature with a round, toothed mouth, clutching a caged belly and a lit candle." loading="lazy"></div><div class="t"><b>Wick-Eater</b><span>Comes to drink your Wicks. Kill it and the light comes back.</span></div></div>
+      <div class="foe elite rise"><div class="plate"><img src="site/img/knight.jpg?v=4" alt="The Tallow Knight: a tall knight in armor of pale wax, with a crown of lit candles." loading="lazy"></div><div class="t"><b>Tallow Knight</b><span>Its wax armor stops shots from the front. Get behind it.</span></div></div>
+      <div class="foe elite rise"><div class="plate"><img src="site/img/thief.jpg?v=4" alt="The Lantern Thief: a hunched, long-armed creature in a pointed hood, with stolen lanterns on its back." loading="lazy"></div><div class="t"><b>Lantern Thief</b><span>Steals a Wick and runs. Catch it.</span></div></div>
+      <div class="foe boss rise"><div class="plate"><img src="site/img/snuffer.jpg?v=4" alt="The Snuffer: a tall warden in black with a metal mask, holding a long staff with a bell-shaped snuffer." loading="lazy"></div><div class="t"><b>The Snuffer</b><span>Once Warden Aldous. When he kneels, strike him down, or let him leave.</span></div></div>
     </div>
   </div>
 </section>
@@ -304,16 +306,16 @@ footer a{color:var(--dim)}footer a:hover{color:var(--ink)}
     <div class="rise">
       <div class="kicker">The road ahead</div>
       <h2>Seven places. Down to where the sun fell.</h2>
-      <p class="lead">Each place has seven nights and three bosses: two hidden ones you have to find, and one that comes for you on the last night. Carry the ember all the way down and relight the sun. Whose flame you relight it with is the ending.</p>
+      <p class="lead">Each place has seven nights and three bosses: two hidden ones you have to find, and one that comes for you on the last night. Carry the ember all the way down and relight the sun. What you do there decides which of five endings you get.</p>
     </div>
     <div class="road">
-      <div class="zone on rise"><i>I</i><b>The Ash Cloister</b><span>Playable now</span></div>
-      <div class="zone on rise"><i>II</i><b>The Sunken Choir</b><span>Playable now</span></div>
-      <div class="zone on rise"><i>III</i><b>The Tallow Market</b><span>Playable now</span></div>
-      <div class="zone on rise"><i>IV</i><b>The Moth Orchard</b><span>Playable now</span></div>
-      <div class="zone on rise"><i>V</i><b>The Penitent Forge</b><span>Playable now</span></div>
-      <div class="zone on rise"><i>VI</i><b>The Red Vigil</b><span>Playable now</span></div>
-      <div class="zone on rise"><i>VII</i><b>The Hearth</b><span>Playable now</span></div>
+      <div class="zone on rise"><img src="site/img/place-1.jpg" alt="The Snuffer waits among stone shelves of urns." loading="lazy"><i>I</i><b>The Ash Cloister</b><span>Playable now</span></div>
+      <div class="zone on rise"><img src="site/img/place-2.jpg" alt="The Drowned Cantor among pools of green water in a sunken cathedral." loading="lazy"><i>II</i><b>The Sunken Choir</b><span>Playable now</span></div>
+      <div class="zone on rise"><img src="site/img/place-3.jpg" alt="The Chandler, crowned with candles, on the cobbles of the market." loading="lazy"><i>III</i><b>The Tallow Market</b><span>Playable now</span></div>
+      <div class="zone on rise"><img src="site/img/place-4.jpg" alt="The Mother of Moths spreads her wings over a pale orchard." loading="lazy"><i>IV</i><b>The Moth Orchard</b><span>Playable now</span></div>
+      <div class="zone on rise"><img src="site/img/place-5.jpg" alt="The Penitent King in chains above a burst of forge fire." loading="lazy"><i>V</i><b>The Penitent Forge</b><span>Playable now</span></div>
+      <div class="zone on rise"><img src="site/img/place-6.jpg" alt="Vael's Hound among red war banners." loading="lazy"><i>VI</i><b>The Red Vigil</b><span>Playable now</span></div>
+      <div class="zone on rise"><img src="site/img/place-7.jpg" alt="A fight on cracked black glass lit by glowing seams." loading="lazy"><i>VII</i><b>The Hearth</b><span>Playable now</span></div>
     </div>
   </div>
 </section>
