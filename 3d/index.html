@@ -155,6 +155,11 @@ button:not(.go):hover,button:not(.go):focus,button:not(.go):active{border-image-
 @media(min-width:641px) and (min-height:481px){#lvl #lvU button:not(.go){padding-top:17px;padding-bottom:17px}}
 /*END GEMS*/
 /*END MENUS*/
+/* TITLE */
+/* the starting screen: the menu stands beside the picture, or under it on an upright phone */
+@media(orientation:landscape){#title{place-items:center start;padding-left:max(3vw,env(safe-area-inset-left),14px);background:linear-gradient(90deg,rgba(8,3,8,.6),rgba(8,3,8,0) 58%)}#title .card{width:min(430px,42vw)}#title .card h1{font-size:clamp(30px,4.6vw,58px)}#titleB{flex-wrap:wrap}#titleB .go{flex:1 1 100%}#titleB button:not(.go){flex:1 1 40%;padding-left:8px;padding-right:8px}}
+@media(orientation:portrait){#title{place-items:end center;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(rgba(8,3,8,0) 45%,rgba(8,3,8,.75))}#title .card h1{font-size:clamp(29px,8.4vw,60px);text-wrap:balance}#title .card p{font-size:clamp(16px,4.4vw,20px);margin-top:6px;margin-bottom:6px}#titleB{margin:10px 0 4px}#titleB .go{flex:1 1 100%}#titleB button:not(.go){flex:1 1 40%;padding-left:8px;padding-right:8px}}
+@media(orientation:landscape) and (max-height:480px){#title .card p{font-size:15px;margin:4px 0}#titleB{margin:8px 0 2px;gap:7px}#titleB .go{min-height:46px;font-size:23px;margin-bottom:8px!important}#titleB button:not(.go){font-size:15px}}
 </style></head><body>
 <canvas id="c"></canvas><canvas id="o"></canvas>
 <div id="hud" hidden><div id="xpBar" role="progressbar" aria-label="Experience" aria-valuemin="0" aria-valuemax="100"><div class="rail"></div><div id="xpFill"></div><div id="xpTip"><b></b></div><div id="xpSeal"></div></div>
@@ -216,7 +221,7 @@ button:not(.go):hover,button:not(.go):focus,button:not(.go):active{border-image-
 <script src="cloth.js?v=12240300"></script>
 <script src="hero.js?v=12280300"></script>
 <script>for(const f of 'perks/wisp.js?v=12280100 perks/pember.js?v=12280100 perks/pwheel.js?v=12280100 perks/pcomet.js?v=12280100 perks/pbell.js?v=12280100 perks/pnova.js?v=12280100 perks/plance.js?v=12280100 perks/pchain.js?v=12280100 perks/pshell.js?v=12280100 perks/pcinder.js?v=12280100 altar.js?v=12272100 shade.js?v=12281200 spitter.js?v=12281200 moth.js?v=12281200 husk.js?v=12281700 snuffer.js?v=12281700 wick.js?v=12281700 knight.js?v=12182100 thief.js?v=12281400 abbot.js?v=12281700 kiln.js?v=12281700 bellringer.js?v=12281700 organist.js?v=12281700 cantor.js?v=12281400 chest.js?v=12180640 column.js?v=12180640 wall.js?v=12180640 floor.js?v=12180640'.split(' '))document.write('<script src="'+LTM+f+'"><\/script>')</script>
-<script src="foes.js?v=12281700"></script>
+<script src="foes.js?v=12281900"></script>
 <script src="soft.js?v=12281700"></script>
 <script>
 /* The zone kit: every zone file (zones/z1.js .. z7.js) registers its places, enemies, bosses, gear and hazards here,
@@ -250,7 +255,8 @@ window.LTZ = {
 <script src="maps.js?v=12272100"></script>
 <script src="shots.js?v=12221100"></script>
 <script src="juice.js?v=1"></script>
-<script src="intro.js?v=12272130"></script>
+<script src="cast.js?v=12281900"></script>
+<script src="intro.js?v=12281900"></script>
 <script>for(const f of 'flame.js?v=12191101'.split(' '))document.write('<script src="'+LTM+f+'"><\/script>')</script>
 <script src="fire.js?v=12191200"></script>
 <script>
@@ -1057,7 +1063,7 @@ function drawShape(s,col,q,o){const pts=[];q=clamp(q,0,1);const C=(x,y,r,a0=0,a1
  if(!pts.length)return;X.save();X.beginPath();pts.forEach((c,i)=>i?X.lineTo(c.x,c.y):X.moveTo(c.x,c.y));X.closePath();X.fillStyle=col;X.globalAlpha=(.12+.26*q)*o;X.fill();X.globalAlpha=(.5+.5*q)*o;X.strokeStyle=col;X.lineWidth=3;if(!s.ring)X.stroke();X.restore()}
 let bossCam=0;
 function overlay(t){
- X.setTransform(over.d,0,0,over.d,0,0);X.clearRect(0,0,W,H);if(mode==='title')return;
+ X.setTransform(over.d,0,0,over.d,0,0);X.clearRect(0,0,W,H);if(mode==='title'||S.front)return;
  X.textAlign='center';X.lineWidth=4;X.lineJoin='round';
  for(const w of S.warn){const q=1-w.t/(w.T||(w.T=w.t||1));drawShape(shapeOf(w),w.mine?w.c:(w.c||'#ff6a4a'),q,w.mine?.35:1)}
  for(const e of S.en){const A=e.atk;if(!A||e.gone)continue;if(A.m){if(A.m.tele){let L=null;try{L=A.m.tele(e,A)}catch(x){}for(const s of L||[])drawShape(s,'#ff6a4a',1-A.t/A.T,1)}continue}X.save();
@@ -1084,11 +1090,11 @@ let blobM=null;function blobs(seen){if(!blobM){const c=document.createElement('c
  let n=0;const put=(o,r)=>{if(n<90){tm.makeScale(r,1,r).setPosition(o.x/U,.035,o.y/U);blobM.setMatrixAt(n++,tm)}};put(S.p,1.5);for(const l of S.lamps)put(l,(l.r||13)/U*4);for(const e of seen)if(!e.hid)put(e,(e.r||13)/U*4*(e.k==='moth'?.8:1));blobM.count=n;blobM.instanceMatrix.needsUpdate=true}
 /* the opening film (intro.js) */let IN=null;
 function draw(t,dt){try{window.FIRE?.tick(t)}catch(e){}
- const p=S.p,k=1-Math.exp(-dt*9),title=mode==='title',fl=i=>calm?1:1+Math.sin(t*9+i*2)*.04+Math.sin(t*23+i)*.025,dead=mode==='end'&&p.light<=0||!!IN?.dead;
+ const p=S.p,k=1-Math.exp(-dt*9),title=mode==='title'||!!S.front,fl=i=>calm?1:1+Math.sin(t*9+i*2)*.04+Math.sin(t*23+i)*.025,dead=mode==='end'&&p.light<=0||!!IN?.dead;
  /* camera */
  const portrait=W<H,hx=portrait?6:11,hz=portrait?9:7.5;tv.set(clamp(p.x/U,hx,WW/U-hx),0,clamp(p.y/U,hz,WH/U-hz+1));if(title)tv.set(WW/2/U,0,WH/2/U+.6);{/* a tall boss close by: step back and look a little toward it, so its head stays on screen */const b=title?null:S.en.find(e=>e.k==='boss'&&!e.gone&&D(e,p)<520),up=b?clamp((p.y-b.y)/200+.35,0,1):0;bossCam+=((b?1:0)-bossCam)*Math.min(1,k*.5);tv.z-=up*2.2;if(b)tv.x+=clamp((b.x-p.x)/U*.25,-2,2)}focus.lerp(tv,title?1:k*.8);
  const dist=title?17:clamp(19*Math.sqrt(1.5/eye.aspect),18,27)*(1+.12*bossCam),sway=title&&!calm?Math.sin(t*.15)*.25:0,sk=calm?0:shake;eye.position.set(focus.x+Math.sin(sway)*dist*.6+rnd(-1,1)*sk*.7,dist*(title?.6:.82),focus.z+Math.cos(sway)*dist*(title?.75:.58)+rnd(-1,1)*sk*.7);eye.lookAt(focus.x,.3,focus.z);showChunks(focus.x*U,focus.z*U,title||bossCam>.3||W/H>2);
- if(title&&W>=1000)eye.setViewOffset(W,H,-W*.2,0,W,H);else if(eye.view?.enabled)eye.clearViewOffset();eye.updateMatrixWorld();if(IN?.on)IN.cam();
+ if(title&&W>=1000)eye.setViewOffset(W,H,-W*.2,0,W,H);else if(eye.view?.enabled)eye.clearViewOffset();eye.updateMatrixWorld();if(IN?.on)IN.cam();else if(title)CA?.cam(t);else CA?.off();
  /* hero */
  {/* the hit flicker hides his meshes through layers, never the whole group: hiding the staff's light changed the light count and
    made the graphics card rebuild every shader on screen, a freeze on each hit */
@@ -1124,13 +1130,13 @@ function draw(t,dt){try{window.FIRE?.tick(t)}catch(e){}
  shotP([...S.shots,...S.bolts],(m,s)=>{m.position.set(s.x/U,s.h!=null?s.h+(.95-s.h)*Math.min(1,(.8-s.t)*2.5):.95,s.y/U);const bad=S.bolts.includes(s);if(window.SHOTS)return SHOTS.pose(m,s,{bad,t});const c='rgb('+s.c+')';m.children[0].material=basic(bad?'#ffc2d4':'#fff3cf');m.children[1].material=haloMat(bad&&s.c!==GODS[0].rgb?'#ff5f92':c,.95);m.children[1].scale.setScalar(bad?1.5:1.2)});
  emberP(S.embers,(m,e)=>{m.position.set(e.x/U,.4+Math.sin(e.ph)*.1,e.y/U);m.rotation.y=e.ph*.6;m.scale.setScalar((e.t<3?.6+.3*Math.sin(t*12):1)*(.8+e.v*.03))});
  ringP(S.fx.filter(f=>f.ring),(m,f)=>{m.position.x=f.x/U;m.position.z=f.y/U;m.scale.setScalar(Math.max(.01,f.r/U*(1.02-Math.max(0,f.t))));m.material.color.set(f.c);m.material.opacity=clamp(f.t*2,0,1)});
- if(mode!=='title'){if(ZONES[S.zone].draw)r3(ZONES[S.zone].draw,t,dt);LTZ.fire('draw',G3,t,dt)}cometP(PK?[]:S.warn.filter(w=>w.sky),(m,w)=>{const k=w.t/w.T;m.position.set(w.x/U+k*2.2,.3+k*9,w.y/U-k*1.5)});wardM.visible=S.ward>0||!PK&&!!S.shell;if(S.shell&&!(S.ward>0)){wardM.position.set(p.x/U,.9,p.y/U);wardM.material.opacity=.12+.03*Math.sin(t*3)}if(S.ward>0){wardM.position.set(p.x/U,.9,p.y/U);wardM.material.opacity=Math.min(1,S.ward)*(.3+.08*Math.sin(t*9))}
+ if(!title){if(ZONES[S.zone].draw)r3(ZONES[S.zone].draw,t,dt);LTZ.fire('draw',G3,t,dt)}cometP(PK?[]:S.warn.filter(w=>w.sky),(m,w)=>{const k=w.t/w.T;m.position.set(w.x/U+k*2.2,.3+k*9,w.y/U-k*1.5)});wardM.visible=S.ward>0||!PK&&!!S.shell;if(S.shell&&!(S.ward>0)){wardM.position.set(p.x/U,.9,p.y/U);wardM.material.opacity=.12+.03*Math.sin(t*3)}if(S.ward>0){wardM.position.set(p.x/U,.9,p.y/U);wardM.material.opacity=Math.min(1,S.ward)*(.3+.08*Math.sin(t*9))}
  fireP(S.fires,(m,f)=>{const q=Math.min(1,f.t/.5,(f.T-f.t)*4+.2);m.position.set(f.x/U,.05,f.y/U);m.scale.set(.42*q,.5*q*fl(f.ph),.42*q)});
  trailP(S.trail,(m,f)=>{const q=f.t/f.T,w=(f.hot?1.5:.8)*Math.sqrt(q);m.position.set(f.x/U+Math.sin(f.ph)*.09,.28+(1-q)*.25,f.y/U+Math.cos(f.ph)*.09);m.scale.set(w,w*(1.1+(calm?0:Math.sin(t*26+f.ph)*.2)),w);m.outer.material.color.set(f.hot?'#ff5a1f':'#ffb04d');m.children[2].material=haloMat(f.hot?'#ff6a26':'#ffc46a',f.hot?.3:.25)});
  ghostP(S.trail.filter(f=>f.g),(m,f)=>{if(m.k){if(!f.snap)freeze3(f);if(m.f!==f){m.f=f;if(m.b&&f.snap.body&&m.body!==f.snap.body){const bd=f.snap.body,a=bd.skeleton,k=new T.Skeleton(a.bones,a.boneInverses);k.computeBoneTexture();k.update=()=>{};m.k.dispose();m.b.geometry=bd.geometry;m.b.bind(k,bd.bindMatrix.clone());m.k=k;m.body=bd}m.k.boneMatrices.set(f.snap.b);m.k.boneTexture.needsUpdate=true;if(m.c&&f.snap.c){const q=m.c.geometry.attributes.position;q.array.set(f.snap.c);q.needsUpdate=true;m.c.matrix.copy(f.snap.m);m.c.matrixWorldNeedsUpdate=true}}}
   else{m.position.set(f.x/U,0,f.y/U);m.rotation.set(.5,Math.PI/2-f.a,0,'YXZ')}m.mat.color.set(f.hot?'#b0430f':'#8a5c2c');m.mat.opacity=.45*f.t/f.T});
  let n=0;for(const f of S.fx)if(!f.ring&&!f.word&&n<260){f.h=Math.max(.04,(f.h??.8)+(f.vh=(f.vh??rnd(1,3.5))-9*dt)*dt);const s=f.r/U*1.1*clamp(f.t*3,.1,1);tm.makeScale(s,s,s).setPosition(f.x/U,f.h,f.y/U);bits.setMatrixAt(n,tm);bits.setColorAt(n++,tc.set(f.c))}bits.count=n;bits.instanceMatrix.needsUpdate=true;bits.instanceColor.needsUpdate=true;
- JU.draw();if(water3)try{water3.draw({scene:scene3,eye,S,t,dt,level:look?look.level:0,coarse,calm,title,ground})}catch(e){water3.on=false;water3=null;console.error('water stopped',e)}if(lite)blobs(seen);else try{SOFT.frame(focus,look?look.level:0)}catch(e){}if(IN?.on)IN.stage();R3.render(scene3,eye);overlay(t)}
+ JU.draw();if(water3)try{water3.draw({scene:scene3,eye,S,t,dt,level:look?look.level:0,coarse,calm,title,ground})}catch(e){water3.on=false;water3=null;console.error('water stopped',e)}if(lite)blobs(seen);else try{SOFT.frame(focus,look?look.level:0)}catch(e){}if(IN?.on)IN.stage();else if(title)CA?.stage(t);R3.render(scene3,eye);overlay(t)}
 function tickFx(dt){JU.tick(dt);shake=Math.max(0,shake-dt);for(const f of S.fx){f.t-=dt;if(!f.ring){f.x+=f.vx*dt;f.y+=f.vy*dt}}S.fx=S.fx.filter(f=>f.t>0);for(const f of S.trail)f.t-=dt;S.trail=S.trail.filter(f=>f.t>0)}
 $('flames').innerHTML=GODS.map((g,i)=>`<button data-g="${i}" style="border-color:${g.c}"><svg viewBox="0 0 30 34" aria-hidden="true"><path d="M16 1c7 9 11 13 10 21-1 7-6 11-11 11S5 29 4 22C3 15 12 10 16 1z" fill="${g.c}"/><path d="${['M15 14v15M10 24h10','M19 17a6 6 0 1 0 0 10','M10 15l6 5-3 2 6 7'][i]}" fill="none" stroke="#1d0f17" stroke-width="3" stroke-linecap="round"/></svg><b><u></u>${g.n}</b><span>${g.want}</span></button>`).join('');
 $('flames').onclick=e=>{const b=e.target.closest('button');if(b){kindle(+b.dataset.g);b.blur()}};
@@ -1266,11 +1272,11 @@ $('cycB').onclick=()=>{const o=S;begin();S.cyc=(o.cyc||0)+1;S.lvl=o.lvl;S.xp=o.x
 if(best)$('best').textContent=best>ZONES.length*NIGHTS?'You have reached the end of the road, for now.':'Best so far: '+ZONES[Math.min(ZONES.length-1,(best-1)/NIGHTS|0)].short+', night '+((best-1)%NIGHTS+1);
 
 /* backdrop scene and boot */
-function scene(){S=fresh();const ox=(WW-1700)/2,oy=(WH-1200)/2;S.lamps=[['shade',0,640,470],['spit',1,1050,450],['husk',2,860,790]].map(([k,g,x,y])=>({...WICK0,k,g,x:x+ox,y:y+oy,r:KINDS[k].r,zeal:g?0:60,fa:1.57,ph:x}));for(const[k,x,y]of[['shade',560,680],['husk',1120,760],['spit',470,450],['moth',980,320],['shade',1220,520]])S.en.push({k,x:x+ox,y:y+oy,r:KINDS[k].r,hp:9,max:9,born:2,hit:0,ph:x,broken:0,sz:1})}
+let CA=null;function scene(){S=fresh();if(!CA)try{CA=CASTING({pose:heroPose,T,U,eye,calm,lite,views,focus,lamps:lampLights,S:()=>S,M:()=>MP,altar:()=>altV[0],chunks:(x,y)=>showChunks(x,y,true)})}catch(e){console.warn('no cast',e)}if(CA){/* always the same courtyard, picked so nothing blocks the view */S.seed=30;S.front=1;/* the picture stays up behind How to play and Visit any zone */setZone(0);CA.title()}}
 let last=0;
 let loopErr=0;
 let fpsN=0,fpsT=0;function loop(n){requestAnimationFrame(loop);if(mode!==mode0){mode0=mode;modeAt=performance.now()}const dt=Math.min(.05,(n-last)/1000||0);fpsN++;fpsT+=(n-last)/1000||0;if(fpsT>=.5){$('fps').textContent=Math.round(fpsN/fpsT)+' fps';fpsN=0;fpsT=0}last=n;try{if(IN?.on){IN.frame(dt);return}pollPad(dt);if(mode==='play'){let sd=dt;if(JU.stop>0){/* a great blow holds the moment for a blink */JU.stop-=dt;if(!calm)sd=dt*.12}for(let r=sd;r>1e-5&&mode==='play';){const d=Math.min(r,1/60);step(d,control());r-=d}if(mode==='play'&&S.lvUp>0&&(S.lvT-=dt)<=0)openLevel()}
- music(dt);if(mode!=='pause')tickFx(dt);if(mode==='title'&&!calm)for(const e of S.en)e.ph+=dt*4;draw(n/1000,dt);pace(dt);if(mode!=='title')hud();}catch(e){if(loopErr++<5)console.error('frame error',e)}}
+ music(dt);if(mode!=='pause')tickFx(dt);if(mode==='title'&&!calm)for(const e of S.en)e.ph+=dt*2.4;draw(n/1000,dt);pace(dt);if(mode!=='title')hud();}catch(e){if(loopErr++<5)console.error('frame error',e)}}
 /* warm(): the first time a model is seen, the graphics card must build its shaders and upload its pictures, which froze the game
    for a moment each time a new kind of enemy, a boss, a lamp or a new staff appeared. On the title screen we build one of each, show
    them to the renderer once (with shadows), then hide them, so play never waits for that work. */
@@ -1293,7 +1299,7 @@ function start(d){let back=false;try{const r=sessionStorage.getItem('lt-resume')
  /* after the title has drawn once, and again once the Meshy staffs have loaded */
  setTimeout(()=>{warm();(window.STAFFS_READY||Promise.resolve()).then(()=>setTimeout(warm,50));(window.OUTFITS_READY||Promise.resolve()).then(()=>setTimeout(warmSuits,80))},120)}
 /* plays at every start of the game, but not when a night is being picked up again after a reload */
-function film(d){if(!window.INTRO||d&&d.night)return;try{IN=INTRO({T,U,scene3,eye,R3,hero3,calm,lite,coarse,app:!!window.LTAPP,pose:heroPose,focus,heroLight,lamps:lampLights,moon,hemi:hemi3,live3,sprite,ord,draw,wake,look:()=>look,land:()=>setZone(0),S:()=>S,M:()=>MP,AC:()=>AC,muted:()=>muted,altar:()=>altV[0],chunks:(x,y)=>showChunks(x,y,true),done:()=>{if(mode==='title'){scene();$('title').hidden=false;$('contB').hidden?$('startB').focus({preventScroll:true}):$('contB').focus({preventScroll:true})}}});
+function film(d){if(!window.INTRO||d&&d.night)return;try{IN=INTRO({cast:CA,views,T,U,scene3,eye,R3,hero3,calm,lite,coarse,app:!!window.LTAPP,pose:heroPose,focus,heroLight,lamps:lampLights,moon,hemi:hemi3,live3,sprite,ord,draw,wake,look:()=>look,land:()=>setZone(0),S:()=>S,M:()=>MP,AC:()=>AC,muted:()=>muted,altar:()=>altV[0],chunks:(x,y)=>showChunks(x,y,true),done:()=>{if(mode==='title'){scene();$('title').hidden=false;$('contB').hidden?$('startB').focus({preventScroll:true}):$('contB').focus({preventScroll:true})}}});
  if(window.LTAPP)wake();IN.start(Promise.all([window.STAFFS_READY,window.OUTFITS_READY]).then(()=>new Promise(r=>setTimeout(r,250))))}catch(e){console.warn('no opening film',e);IN=null}}
 LTZ.api={pb:()=>pb(),learn,stat:stt,wickDmg,kindle,makeWick,endWick,hurtWick,wickHit,cap,kindleT,power,shard:e=>shard(e||S.p),get S(){return S},get mode(){return mode},get dev(){return dev},WW,WH,U,TAU,GODS,NIGHTS,ZONES,KINDS,D,rnd,clamp,push,get M(){return MP},clear:(x,y)=>MP.clear(x,y),sees:(a,b,r=3)=>MP.sees(a.x,a.y,b.x,b.y,r),snap:(x,y,r=16)=>MP.snap(x,y,r),reach:(x,y,a,L)=>MP.reach(x,y,a,L),known,lv,setN,glow,tier,maxL,hurt,hurtEnemy,heal:n=>{S.p.light=Math.min(maxL(),S.p.light+n);word(S.p.x,S.p.y-30,'+'+Math.round(n),'#fff0c9')},spawn:(k,at,m)=>spawn(k,at,m),
  bolt:(x,y,a,v,d,c,t=2.5)=>{const b={x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t,d:d*(1+lv()*.03),c:c||'255,95,146'};S.bolts.push(b);if(S.bolts.length>260)S.bolts.shift();return b},shot:(x,y,a,v,d,c,t=.9)=>{const b={x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t,d,c:c||'255,240,200',by:'you'};S.shots.push(b);return b},

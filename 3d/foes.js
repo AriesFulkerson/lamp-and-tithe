@@ -128,6 +128,7 @@ function foeKit(T){
    /* stride check: this walk covers about 1.2 game units a second at full speed */
    R.act.Walking.timeScale=R.act.WalkLegs.timeScale=clamp(w.spd/(w.walk||1.2),.3,1.6)}
   /* take back last frame's flinch: the mixer only rewrites a bone when its motion changes */if(w.fqOn){R.bone.Spine.quaternion.copy(w.fq);w.fqOn=0}
+  /* somebody who only stands and waits (starting screen, opening film): one moment of the walk, held, breathing a little */if(e.still!=null)for(const n of['Walking','WalkLegs','Running']){const a=R.act[n];if(a){a.timeScale=0;a.time=Math.max(0,e.still+.022*Math.sin((o.t||0)*1.3+(e.ph0||(e.ph0=e.r+e.x))))*a.getClip().duration}}
   R.mixer.update(dt);if(e.k==='wick'&&R.bone.Belly){const B=R.bone,T1=R.act.Drink,q=w.cur==='Drink'?T1.time/T1.getClip().duration*18.85:0,g=(d,a)=>w.cur==='Drink'?1+a*Math.max(0,Math.sin(q-d))**2:1;
    w.sw=(w.sw||0)+((w.cur==='Drink'?1:0)-(w.sw||0))*Math.min(1,dt*6);const n=g(1.1,.3*w.sw);B.Neck2.scale.set(n,n,1);B.Maw.scale.set(1/n,1/n,1);const f=(1+.16*(w.full||0))*g(2.6,.06*w.sw)*(1+.012*Math.sin((o.t||0)*2.2+(e.ph||0)*.01));B.Belly.scale.setScalar(f);
    if(w.belly){v.updateMatrixWorld(true);B.Belly.getWorldPosition(w.belly.position);v.worldToLocal(w.belly.position);w.belly.position.z+=.36}}if(w.df?.pose)try{w.df.pose(v,e,o,w)}catch(x){if(!w.df.bad){w.df.bad=1;console.error('pose error',x)}}if(w.bpose)try{w.bpose(v,e,o,w)}catch(x){if(!w.bpose.bad){w.bpose.bad=1;console.error('pose error',x)}}
